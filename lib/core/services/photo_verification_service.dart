@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../legal/legal_documents.dart';
 import 'supabase_service.dart';
 
 enum PhotoVerificationState {
@@ -21,6 +22,7 @@ class PhotoVerificationStatus {
     required this.state,
     required this.canSubmit,
     this.regionRestricted = false,
+    this.consentRequired = false,
     this.submittedAt,
     this.reviewDeadline,
     this.reviewedAt,
@@ -35,6 +37,7 @@ class PhotoVerificationStatus {
       : state = PhotoVerificationState.notStarted,
         canSubmit = true,
         regionRestricted = false,
+        consentRequired = false,
         submittedAt = null,
         reviewDeadline = null,
         reviewedAt = null,
@@ -50,6 +53,9 @@ class PhotoVerificationStatus {
   /// The member's state regulates face-geometry processing, so the server
   /// does not offer the check there and the camera must not be opened.
   final bool regionRestricted;
+
+  /// US members must give written consent before the camera opens.
+  final bool consentRequired;
   final DateTime? submittedAt;
   final DateTime? reviewDeadline;
   final DateTime? reviewedAt;
@@ -100,6 +106,7 @@ class PhotoVerificationService {
       state: _parseState(row['status']?.toString()),
       canSubmit: row['can_submit'] as bool? ?? true,
       regionRestricted: row['region_restricted'] as bool? ?? false,
+      consentRequired: row['consent_required'] as bool? ?? false,
       submittedAt: _date(row['submitted_at']),
       reviewDeadline: _date(row['review_deadline']),
       reviewedAt: _date(row['reviewed_at']),
@@ -108,6 +115,14 @@ class PhotoVerificationService {
       photoVerifiedAt: _date(row['photo_verified_at']),
       pausedAt: _date(row['paused_at']),
       pauseReason: _text(row['pause_reason']),
+    );
+  }
+
+  /// Records the member's written consent to the photo-check notice.
+  Future<void> recordConsent() async {
+    await SupabaseService.client.rpc(
+      'record_photo_check_consent',
+      params: {'p_policy_version': LegalDocuments.version},
     );
   }
 

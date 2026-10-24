@@ -3,6 +3,10 @@
 /// Machine-assisted; native-speaker review is required before marketing.
 const northAmericaUiCopy = <String, Map<String, String>>{
   'ar': {
+    'Your consent for the photo check': 'موافقتك على فحص الصورة',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'قبل فتح الكاميرا: لتوجيه فحص الصورة، يكتشف هاتفك وجهك لفترة وجيزة ويقدّر ما إذا كانت عيناك مفتوحتين وما إذا كنت تبتسم. تبقى هذه التقديرات على هاتفك. يقارن مراجع من Silarah الصور الثلاث بصورة ملفك الشخصي للتأكد من أنها تُظهرك. لا ننشئ قوالب للوجه، ولا نبيع هذه المعلومات أبدًا، ونحذف الصور بعد المراجعة وفي موعد أقصاه 48 ساعة من بدء الفحص. النقر على «أوافق» هو موافقتك الكتابية. يمكنك إغلاق هذه الشاشة لتخطي الفحص دون التأثير على أي شيء آخر.',
+    'I agree': 'أوافق',
     'Before you start chatting': 'قبل أن تبدأ المحادثة',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'لا تُجري Silarah فحوصات للسجل الجنائي للأعضاء. أبقِ المحادثات داخل التطبيق حتى تنشأ الثقة، ولا ترسل المال أو تشارك تفاصيلك المالية أبدًا، وأشرك أشخاصًا تثق بهم، والتقِ في أماكن عامة فقط. أبلغ عن أي شخص يجعلك تشعر بعدم الأمان.',
@@ -33,6 +37,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'ابحث عن أي مدينة كندية',
   },
   'bn': {
+    'Your consent for the photo check': 'ছবি যাচাইয়ের জন্য আপনার সম্মতি',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'ক্যামেরা খোলার আগে: ছবি যাচাই পরিচালনা করতে আপনার ফোন অল্প সময়ের জন্য আপনার মুখ শনাক্ত করে এবং আপনার চোখ খোলা কি না ও আপনি হাসছেন কি না তা অনুমান করে। এই অনুমানগুলো আপনার ফোনেই থাকে। Silarah-এর একজন পর্যালোচক তিনটি ছবি আপনার প্রোফাইল ছবির সাথে মিলিয়ে নিশ্চিত করেন যে সেটি আপনারই। আমরা মুখের টেমপ্লেট তৈরি করি না, এই তথ্য কখনো বিক্রি করি না এবং পর্যালোচনার পরে, শুরু করার সর্বোচ্চ ৪৮ ঘণ্টার মধ্যে ছবিগুলো মুছে ফেলি। “আমি সম্মত” ট্যাপ করাই আপনার লিখিত সম্মতি। অন্য কিছু প্রভাবিত না করে যাচাই এড়াতে এই স্ক্রিন বন্ধ করতে পারেন।',
+    'I agree': 'আমি সম্মত',
     'Before you start chatting': 'চ্যাট শুরু করার আগে',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah সদস্যদের অপরাধমূলক পটভূমি যাচাই করে না। বিশ্বাস তৈরি না হওয়া পর্যন্ত কথোপকথন অ্যাপেই রাখুন, কখনো টাকা পাঠাবেন না বা আর্থিক তথ্য শেয়ার করবেন না, বিশ্বস্ত মানুষদের যুক্ত করুন এবং শুধু প্রকাশ্য স্থানে দেখা করুন। কেউ আপনাকে অনিরাপদ বোধ করালে রিপোর্ট করুন।',
@@ -63,6 +71,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'কানাডার যেকোনো শহর খুঁজুন',
   },
   'de': {
+    'Your consent for the photo check': 'Deine Einwilligung zur Fotoprüfung',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'Bevor sich die Kamera öffnet: Um die Fotoprüfung anzuleiten, erkennt dein Telefon kurz dein Gesicht und schätzt, ob deine Augen geöffnet sind und ob du lächelst. Diese Schätzungen bleiben auf deinem Telefon. Eine Prüferin oder ein Prüfer von Silarah vergleicht die drei Fotos mit deinem Profilfoto, um zu bestätigen, dass es dich zeigt. Wir erstellen keine Gesichtsvorlagen, verkaufen diese Informationen nie und löschen die Fotos nach der Prüfung, spätestens 48 Stunden nach dem Start. Mit „Ich stimme zu“ erteilst du deine schriftliche Einwilligung. Du kannst diesen Bildschirm schließen, um die Prüfung zu überspringen, ohne dass sich sonst etwas ändert.',
+    'I agree': 'Ich stimme zu',
     'Before you start chatting': 'Bevor du zu chatten beginnst',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah führt keine Überprüfung von Vorstrafen bei Mitgliedern durch. Bleib im Chat der App, bis Vertrauen entstanden ist, sende niemals Geld oder Finanzdaten, beziehe Vertrauenspersonen ein und triff dich nur an öffentlichen Orten. Melde alle, bei denen du dich unsicher fühlst.',
@@ -93,6 +105,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Beliebige kanadische Stadt suchen',
   },
   'fr': {
+    'Your consent for the photo check': 'Votre consentement à la vérification photo',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'Avant l’ouverture de la caméra : pour guider la vérification photo, votre téléphone détecte brièvement votre visage et estime si vos yeux sont ouverts et si vous souriez. Ces estimations restent sur votre téléphone. Un vérificateur de Silarah compare les trois photos à votre photo de profil pour confirmer qu’elle vous représente. Nous ne créons aucun gabarit facial, ne vendons jamais ces informations et supprimons les photos après la vérification, au plus tard 48 heures après le début. Toucher « J’accepte » constitue votre consentement écrit. Vous pouvez fermer cet écran pour ignorer la vérification sans aucune autre conséquence.',
+    'I agree': 'J’accepte',
     'Before you start chatting': 'Avant de commencer à discuter',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah ne procède à aucune vérification des antécédents criminels des membres. Gardez les conversations dans l’application jusqu’à ce que la confiance s’installe, n’envoyez jamais d’argent ni de données financières, impliquez des proches de confiance et rencontrez-vous uniquement dans des lieux publics. Signalez toute personne qui vous fait sentir en danger.',
@@ -123,6 +139,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Rechercher une ville canadienne',
   },
   'hi': {
+    'Your consent for the photo check': 'फ़ोटो जाँच के लिए आपकी सहमति',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'कैमरा खुलने से पहले: फ़ोटो जाँच में मार्गदर्शन के लिए आपका फ़ोन कुछ पलों के लिए आपका चेहरा पहचानता है और अनुमान लगाता है कि आपकी आँखें खुली हैं या नहीं और आप मुस्कुरा रहे हैं या नहीं। ये अनुमान आपके फ़ोन पर ही रहते हैं। Silarah का एक समीक्षक तीनों तस्वीरों की तुलना आपकी प्रोफ़ाइल तस्वीर से करता है ताकि पुष्टि हो सके कि वह आपकी है। हम चेहरे का कोई टेम्पलेट नहीं बनाते, यह जानकारी कभी नहीं बेचते और समीक्षा के बाद, शुरू करने के अधिकतम 48 घंटे के भीतर तस्वीरें हटा देते हैं। “मैं सहमत हूँ” पर टैप करना आपकी लिखित सहमति है। किसी और चीज़ को प्रभावित किए बिना जाँच छोड़ने के लिए आप यह स्क्रीन बंद कर सकते हैं।',
+    'I agree': 'मैं सहमत हूँ',
     'Before you start chatting': 'चैट शुरू करने से पहले',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah सदस्यों की आपराधिक पृष्ठभूमि की जाँच नहीं करता। भरोसा बनने तक बातचीत ऐप में ही रखें, कभी पैसे न भेजें और न ही वित्तीय जानकारी साझा करें, भरोसेमंद लोगों को शामिल करें और केवल सार्वजनिक स्थानों पर मिलें। जो भी आपको असुरक्षित महसूस कराए, उसकी रिपोर्ट करें।',
@@ -153,6 +173,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'कनाडा का कोई भी शहर खोजें',
   },
   'id': {
+    'Your consent for the photo check': 'Persetujuan Anda untuk pemeriksaan foto',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'Sebelum kamera terbuka: untuk memandu pemeriksaan foto, ponsel Anda mendeteksi wajah Anda sebentar dan memperkirakan apakah mata Anda terbuka dan apakah Anda tersenyum. Perkiraan ini tetap di ponsel Anda. Peninjau Silarah membandingkan tiga foto dengan foto profil Anda untuk memastikan foto itu memang Anda. Kami tidak membuat templat wajah, tidak pernah menjual informasi ini, dan menghapus foto setelah peninjauan, paling lambat 48 jam setelah Anda memulai. Mengetuk “Saya setuju” adalah persetujuan tertulis Anda. Anda dapat menutup layar ini untuk melewati pemeriksaan tanpa memengaruhi hal lain.',
+    'I agree': 'Saya setuju',
     'Before you start chatting': 'Sebelum mulai mengobrol',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah tidak melakukan pemeriksaan latar belakang kriminal terhadap anggota. Tetap mengobrol di aplikasi hingga kepercayaan terbangun, jangan pernah mengirim uang atau membagikan data keuangan, libatkan orang tepercaya, dan bertemu hanya di tempat umum. Laporkan siapa pun yang membuat Anda merasa tidak aman.',
@@ -183,6 +207,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari kota di Kanada',
   },
   'ms': {
+    'Your consent for the photo check': 'Persetujuan anda untuk semakan foto',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'Sebelum kamera dibuka: untuk membimbing semakan foto, telefon anda mengesan wajah anda seketika dan menganggarkan sama ada mata anda terbuka dan sama ada anda tersenyum. Anggaran ini kekal dalam telefon anda. Penyemak Silarah membandingkan tiga foto dengan foto profil anda untuk mengesahkan foto itu menunjukkan anda. Kami tidak mencipta templat wajah, tidak pernah menjual maklumat ini dan memadam foto selepas semakan, selewat-lewatnya 48 jam selepas anda bermula. Mengetik “Saya setuju” ialah persetujuan bertulis anda. Anda boleh menutup skrin ini untuk melangkau semakan tanpa menjejaskan perkara lain.',
+    'I agree': 'Saya setuju',
     'Before you start chatting': 'Sebelum anda mula berbual',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah tidak menjalankan semakan latar belakang jenayah ke atas ahli. Kekalkan perbualan dalam aplikasi sehingga kepercayaan terbina, jangan sekali-kali menghantar wang atau berkongsi butiran kewangan, libatkan orang yang dipercayai dan bertemu hanya di tempat awam. Laporkan sesiapa yang membuatkan anda berasa tidak selamat.',
@@ -213,6 +241,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari mana-mana bandar Kanada',
   },
   'tr': {
+    'Your consent for the photo check': 'Fotoğraf kontrolü için onayınız',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'Kamera açılmadan önce: fotoğraf kontrolüne rehberlik etmek için telefonunuz yüzünüzü kısa süreliğine algılar ve gözlerinizin açık olup olmadığını ve gülümseyip gülümsemediğinizi tahmin eder. Bu tahminler telefonunuzda kalır. Bir Silarah incelemecisi, profil fotoğrafının sizi gösterdiğini doğrulamak için üç fotoğrafı profil fotoğrafınızla karşılaştırır. Yüz şablonu oluşturmayız, bu bilgileri asla satmayız ve fotoğrafları inceleme sonrasında, başlattıktan en geç 48 saat sonra sileriz. “Kabul ediyorum”a dokunmak yazılı onayınızdır. Başka hiçbir şeyi etkilemeden kontrolü atlamak için bu ekranı kapatabilirsiniz.',
+    'I agree': 'Kabul ediyorum',
     'Before you start chatting': 'Sohbete başlamadan önce',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah üyeler için sabıka kaydı kontrolü yapmaz. Güven oluşana kadar konuşmaları uygulamada tutun, asla para göndermeyin veya finansal bilgilerinizi paylaşmayın, güvendiğiniz kişileri dahil edin ve yalnızca halka açık yerlerde buluşun. Kendinizi güvende hissetmemenize neden olan herkesi bildirin.',
@@ -243,6 +275,10 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Herhangi bir Kanada şehri ara',
   },
   'ur': {
+    'Your consent for the photo check': 'تصویر کی جانچ کے لیے آپ کی رضامندی',
+    'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
+        'کیمرہ کھلنے سے پہلے: تصویر کی جانچ میں رہنمائی کے لیے آپ کا فون مختصر وقت کے لیے آپ کا چہرہ پہچانتا ہے اور اندازہ لگاتا ہے کہ آپ کی آنکھیں کھلی ہیں یا نہیں اور آپ مسکرا رہے ہیں یا نہیں۔ یہ اندازے آپ کے فون پر ہی رہتے ہیں۔ Silarah کا ایک جائزہ کار تینوں تصاویر کا موازنہ آپ کی پروفائل تصویر سے کرتا ہے تاکہ تصدیق ہو کہ وہ آپ ہی کی ہے۔ ہم چہرے کے سانچے نہیں بناتے، یہ معلومات کبھی فروخت نہیں کرتے اور جائزے کے بعد، شروع کرنے کے زیادہ سے زیادہ 48 گھنٹوں کے اندر تصاویر حذف کر دیتے ہیں۔ “میں متفق ہوں” پر ٹیپ کرنا آپ کی تحریری رضامندی ہے۔ کسی اور چیز کو متاثر کیے بغیر جانچ چھوڑنے کے لیے آپ یہ اسکرین بند کر سکتے ہیں۔',
+    'I agree': 'میں متفق ہوں',
     'Before you start chatting': 'چیٹ شروع کرنے سے پہلے',
     'Silarah does not conduct criminal background checks on members. Keep conversations in the app until trust develops, never send money or share financial details, involve trusted people, and meet only in public places. Report anyone who makes you feel unsafe.':
         'Silarah اراکین کے مجرمانہ پس منظر کی جانچ نہیں کرتا۔ اعتماد قائم ہونے تک بات چیت ایپ میں ہی رکھیں، کبھی پیسے نہ بھیجیں یا مالی تفصیلات شیئر نہ کریں، قابلِ اعتماد لوگوں کو شامل کریں اور صرف عوامی مقامات پر ملیں۔ جو بھی آپ کو غیر محفوظ محسوس کرائے اس کی رپورٹ کریں۔',

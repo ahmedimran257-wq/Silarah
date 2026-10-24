@@ -24,6 +24,7 @@ enum _ScreenState {
   approved,
   failed,
   unavailable,
+  consent,
 }
 
 enum _GuideStep { neutral, smile, blink }
@@ -87,6 +88,10 @@ class _BadgeVerificationScreenState extends State<BadgeVerificationScreen>
       }
       if (status.regionRestricted) {
         setState(() => _state = _ScreenState.unavailable);
+        return;
+      }
+      if (status.consentRequired) {
+        setState(() => _state = _ScreenState.consent);
         return;
       }
       if (status.isPending) {
@@ -410,6 +415,7 @@ class _BadgeVerificationScreenState extends State<BadgeVerificationScreen>
           ),
         _ScreenState.failed => _failedView(),
         _ScreenState.unavailable => _unavailableView(),
+        _ScreenState.consent => _consentView(),
         _ScreenState.uploading => _uploadingView(),
         _ => _cameraView(),
       },
@@ -578,6 +584,27 @@ class _BadgeVerificationScreenState extends State<BadgeVerificationScreen>
         color: AppColors.slateMist,
         onAction: () => Navigator.of(context).pop(),
       );
+
+  Widget _consentView() => _resultView(
+        icon: Icons.privacy_tip_outlined,
+        title: 'Your consent for the photo check',
+        message:
+            'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.',
+        color: AppColors.champagneGold,
+        actionLabel: 'I agree',
+        onAction: _acceptConsent,
+      );
+
+  Future<void> _acceptConsent() async {
+    setState(() => _state = _ScreenState.loading);
+    try {
+      await _service.recordConsent();
+      if (!mounted) return;
+      await _initializeCamera();
+    } catch (error) {
+      _showFailure(_message(error));
+    }
+  }
 
   Widget _resultView({
     required IconData icon,

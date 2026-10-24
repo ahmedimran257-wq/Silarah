@@ -152,6 +152,11 @@ async function startSubmission(
         error: "Your current profile photo is already verified.",
       });
     }
+    if (String(error?.message ?? "").includes("photo_check_consent_required")) {
+      return response(409, {
+        error: "Please review and accept the photo check notice first.",
+      });
+    }
     if (String(error?.message ?? "").includes("photo_check_region_unavailable")) {
       return response(409, {
         error: "The photo trust check is not available in your state.",

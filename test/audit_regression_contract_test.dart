@@ -80,7 +80,7 @@ void main() {
   test('policy reminders use current metadata with honest signup compatibility',
       () {
     final migration = File(
-      'supabase/migrations/264_policy_250_compatible_consent_rollout.sql',
+      'supabase/migrations/271_policy_260_regional_consents.sql',
     ).readAsStringSync();
     final legalDocuments =
         File('lib/core/legal/legal_documents.dart').readAsStringSync();
@@ -89,8 +89,8 @@ void main() {
       'lib/features/home/widgets/policy_reminder_sheet.dart',
     ).readAsStringSync();
 
-    expect(legalDocuments, contains("static const version = '2.5.0'"));
-    expect(migration, contains("'2.4.0', '2.5.0'"));
+    expect(legalDocuments, contains("static const version = '2.6.0'"));
+    expect(migration, contains("'2.4.0', '2.5.0', '2.6.0'"));
     final priorReminderMigration = File(
       'supabase/migrations/214_policy_230_subscription_and_privacy_consents.sql',
     ).readAsStringSync();

@@ -77,22 +77,22 @@ void main() {
       'supabase/migrations/134_versioned_legal_policy_consents.sql',
     ).readAsStringSync();
     final currentConsentMigration = File(
-      'supabase/migrations/264_policy_250_compatible_consent_rollout.sql',
+      'supabase/migrations/271_policy_260_regional_consents.sql',
     ).readAsStringSync();
 
     expect(settings, contains('LegalDocuments.all'));
     expect(legalGate, contains('community-guidelines'));
     expect(consentService, contains('LegalDocuments.version'));
     expect(originalConsentMigration, contains("'community_guidelines'"));
-    expect(currentConsentMigration, contains("'2.4.0', '2.5.0'"));
+    expect(currentConsentMigration, contains("'2.4.0', '2.5.0', '2.6.0'"));
     expect(currentConsentMigration, contains(LegalDocuments.version));
     expect(LegalDocuments.operatorName, 'Silarah');
     expect(LegalDocuments.grievanceOfficerName, 'Silarah Grievance Desk');
   });
 
-  test('2.5 privacy commitments are honest and aligned across app and site',
+  test('2.6 privacy commitments are honest and aligned across app and site',
       () {
-    expect(LegalDocuments.version, '2.5.0');
+    expect(LegalDocuments.version, '2.6.0');
     final app = LegalDocuments.privacy.sections.map((s) => s.body).join(' ');
     final rights =
         LegalDocuments.privacyRights.sections.map((s) => s.body).join(' ');
@@ -121,7 +121,7 @@ void main() {
       expect(copy, contains('does not anonymise the request text'));
     }
     final migration = File(
-            'supabase/migrations/264_policy_250_compatible_consent_rollout.sql')
+            'supabase/migrations/271_policy_260_regional_consents.sql')
         .readAsStringSync();
     expect(migration, contains('VALUES (v_version, p_acceptances)'));
     expect(migration, contains('required.consent_type, v_tx.policy_version'));
@@ -131,7 +131,7 @@ void main() {
         contains('ON CONFLICT (user_id, consent_type, version) DO NOTHING'));
     expect(migration, isNot(contains('SET revoked_at = NULL')));
     expect(migration, isNot(contains('UPDATE public.user_consents')));
-    expect(migration, contains("SELECT '2.5.0'::text"));
+    expect(migration, contains("SELECT '2.6.0'::text"));
   });
 
   test('account deletion never claims app-store billing is cancelled', () {
