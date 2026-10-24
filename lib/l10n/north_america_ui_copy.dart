@@ -3,6 +3,9 @@
 /// Machine-assisted; native-speaker review is required before marketing.
 const northAmericaUiCopy = <String, Map<String, String>>{
   'ar': {
+    'Photo check unavailable in your state': 'فحص الصورة غير متاح في ولايتك',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'لا يُتاح فحص الثقة بالصورة للأعضاء في إلينوي وتكساس وواشنطن. لا يتأثر ملفك الشخصي أو توافقاتك.',
     'All United States': 'جميع أنحاء الولايات المتحدة',
     'View all profiles from the United States':
         'عرض جميع الملفات من الولايات المتحدة',
@@ -21,6 +24,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'ابحث عن أي مدينة كندية',
   },
   'bn': {
+    'Photo check unavailable in your state': 'আপনার রাজ্যে ছবি যাচাই উপলভ্য নয়',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'ইলিনয়, টেক্সাস বা ওয়াশিংটনের সদস্যদের জন্য ছবি বিশ্বাসযোগ্যতা যাচাই দেওয়া হয় না। আপনার প্রোফাইল ও ম্যাচ প্রভাবিত হবে না।',
     'All United States': 'সমগ্র যুক্তরাষ্ট্র',
     'View all profiles from the United States':
         'যুক্তরাষ্ট্রের সব প্রোফাইল দেখুন',
@@ -39,6 +45,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'কানাডার যেকোনো শহর খুঁজুন',
   },
   'de': {
+    'Photo check unavailable in your state': 'Fotoprüfung in deinem Bundesstaat nicht verfügbar',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'Die Foto-Vertrauensprüfung wird Mitgliedern in Illinois, Texas oder Washington nicht angeboten. Dein Profil und deine Matches sind nicht betroffen.',
     'All United States': 'Ganze USA',
     'View all profiles from the United States':
         'Alle Profile aus den USA anzeigen',
@@ -57,6 +66,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Beliebige kanadische Stadt suchen',
   },
   'fr': {
+    'Photo check unavailable in your state': 'Vérification photo indisponible dans votre État',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'La vérification de confiance par photo n’est pas proposée aux membres de l’Illinois, du Texas ou de l’État de Washington. Votre profil et vos correspondances ne sont pas touchés.',
     'All United States': 'Tous les États-Unis',
     'View all profiles from the United States':
         'Voir tous les profils des États-Unis',
@@ -75,6 +87,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Rechercher une ville canadienne',
   },
   'hi': {
+    'Photo check unavailable in your state': 'आपके राज्य में फ़ोटो जाँच उपलब्ध नहीं है',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'इलिनॉय, टेक्सस या वॉशिंगटन के सदस्यों को फ़ोटो भरोसा जाँच नहीं दी जाती। आपकी प्रोफ़ाइल और मैच प्रभावित नहीं होंगे।',
     'All United States': 'पूरा अमेरिका',
     'View all profiles from the United States':
         'अमेरिका की सभी प्रोफ़ाइल देखें',
@@ -93,6 +108,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'कनाडा का कोई भी शहर खोजें',
   },
   'id': {
+    'Photo check unavailable in your state': 'Pemeriksaan foto tidak tersedia di negara bagian Anda',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'Pemeriksaan kepercayaan foto tidak tersedia bagi anggota di Illinois, Texas, atau Washington. Profil dan kecocokan Anda tidak terpengaruh.',
     'All United States': 'Seluruh Amerika Serikat',
     'View all profiles from the United States':
         'Lihat semua profil dari Amerika Serikat',
@@ -111,6 +129,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari kota di Kanada',
   },
   'ms': {
+    'Photo check unavailable in your state': 'Semakan foto tidak tersedia di negeri anda',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'Semakan kepercayaan foto tidak ditawarkan kepada ahli di Illinois, Texas atau Washington. Profil dan padanan anda tidak terjejas.',
     'All United States': 'Seluruh Amerika Syarikat',
     'View all profiles from the United States':
         'Lihat semua profil dari Amerika Syarikat',
@@ -129,6 +150,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari mana-mana bandar Kanada',
   },
   'tr': {
+    'Photo check unavailable in your state': 'Fotoğraf kontrolü eyaletinizde kullanılamıyor',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'Fotoğraf güven kontrolü Illinois, Teksas veya Washington’daki üyelere sunulmaz. Profiliniz ve eşleşmeleriniz etkilenmez.',
     'All United States': 'Tüm ABD',
     'View all profiles from the United States':
         'ABD’deki tüm profilleri görüntüle',
@@ -147,6 +171,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Herhangi bir Kanada şehri ara',
   },
   'ur': {
+    'Photo check unavailable in your state': 'آپ کی ریاست میں تصویر کی جانچ دستیاب نہیں',
+    'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
+        'الینوائے، ٹیکساس یا واشنگٹن کے اراکین کو تصویر پر اعتماد کی جانچ پیش نہیں کی جاتی۔ آپ کی پروفائل اور میچز متاثر نہیں ہوں گے۔',
     'All United States': 'پورا امریکہ',
     'View all profiles from the United States':
         'امریکہ کی تمام پروفائلز دیکھیں',

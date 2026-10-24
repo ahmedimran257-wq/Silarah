@@ -16,7 +16,15 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 
-enum _ScreenState { loading, guiding, uploading, pending, approved, failed }
+enum _ScreenState {
+  loading,
+  guiding,
+  uploading,
+  pending,
+  approved,
+  failed,
+  unavailable,
+}
 
 enum _GuideStep { neutral, smile, blink }
 
@@ -75,6 +83,10 @@ class _BadgeVerificationScreenState extends State<BadgeVerificationScreen>
       if (!mounted) return;
       if (status.isApproved) {
         setState(() => _state = _ScreenState.approved);
+        return;
+      }
+      if (status.regionRestricted) {
+        setState(() => _state = _ScreenState.unavailable);
         return;
       }
       if (status.isPending) {
@@ -397,6 +409,7 @@ class _BadgeVerificationScreenState extends State<BadgeVerificationScreen>
             color: AppColors.verifiedTeal,
           ),
         _ScreenState.failed => _failedView(),
+        _ScreenState.unavailable => _unavailableView(),
         _ScreenState.uploading => _uploadingView(),
         _ => _cameraView(),
       },
@@ -555,6 +568,15 @@ class _BadgeVerificationScreenState extends State<BadgeVerificationScreen>
         color: AppColors.softCoral,
         actionLabel: 'Try again',
         onAction: _initializeCamera,
+      );
+
+  Widget _unavailableView() => _resultView(
+        icon: Icons.location_off_outlined,
+        title: 'Photo check unavailable in your state',
+        message:
+            'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.',
+        color: AppColors.slateMist,
+        onAction: () => Navigator.of(context).pop(),
       );
 
   Widget _resultView({

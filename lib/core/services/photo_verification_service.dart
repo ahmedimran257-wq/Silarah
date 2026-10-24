@@ -20,6 +20,7 @@ class PhotoVerificationStatus {
   const PhotoVerificationStatus({
     required this.state,
     required this.canSubmit,
+    this.regionRestricted = false,
     this.submittedAt,
     this.reviewDeadline,
     this.reviewedAt,
@@ -33,6 +34,7 @@ class PhotoVerificationStatus {
   const PhotoVerificationStatus.notStarted()
       : state = PhotoVerificationState.notStarted,
         canSubmit = true,
+        regionRestricted = false,
         submittedAt = null,
         reviewDeadline = null,
         reviewedAt = null,
@@ -44,6 +46,10 @@ class PhotoVerificationStatus {
 
   final PhotoVerificationState state;
   final bool canSubmit;
+
+  /// The member's state regulates face-geometry processing, so the server
+  /// does not offer the check there and the camera must not be opened.
+  final bool regionRestricted;
   final DateTime? submittedAt;
   final DateTime? reviewDeadline;
   final DateTime? reviewedAt;
@@ -93,6 +99,7 @@ class PhotoVerificationService {
     return PhotoVerificationStatus(
       state: _parseState(row['status']?.toString()),
       canSubmit: row['can_submit'] as bool? ?? true,
+      regionRestricted: row['region_restricted'] as bool? ?? false,
       submittedAt: _date(row['submitted_at']),
       reviewDeadline: _date(row['review_deadline']),
       reviewedAt: _date(row['reviewed_at']),

@@ -152,6 +152,11 @@ async function startSubmission(
         error: "Your current profile photo is already verified.",
       });
     }
+    if (String(error?.message ?? "").includes("photo_check_region_unavailable")) {
+      return response(409, {
+        error: "The photo trust check is not available in your state.",
+      });
+    }
     if (String(error?.message ?? "").includes("primary_photo")) {
       return response(409, {
         error: "Add an approved primary profile photo first.",
