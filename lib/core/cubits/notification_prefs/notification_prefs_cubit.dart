@@ -31,16 +31,26 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
     if (userId == null) return;
 
     try {
-      final row = await SupabaseService.client
-          .from('notification_prefs')
-          .select(
-            'new_interest, interest_accepted, new_message, profile_view, profile_live, '
-            'new_compatible_profiles, discovery_digest_frequency, '
-            'interest_expiring, inactive_nudge, boost_available, '
-            'quiet_start, quiet_end',
-          )
-          .eq('user_id', userId)
-          .maybeSingle();
+      final results = await Future.wait([
+        SupabaseService.client
+            .from('notification_prefs')
+            .select(
+              'new_interest, interest_accepted, new_message, profile_view, profile_live, '
+              'new_compatible_profiles, discovery_digest_frequency, '
+              'interest_expiring, inactive_nudge, boost_available, '
+              'promotional_messages, quiet_start, quiet_end',
+            )
+            .eq('user_id', userId)
+            .maybeSingle(),
+        SupabaseService.client
+            .from('users')
+            .select('country_code')
+            .eq('id', userId)
+            .maybeSingle(),
+      ]);
+      final row = results[0];
+      final country =
+          (results[1]?['country_code'] as String?)?.trim().toUpperCase();
 
       if (!isClosed) {
         final data = row ?? const <String, dynamic>{};
@@ -58,6 +68,9 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
           interestExpiring: (data['interest_expiring'] as bool?) ?? true,
           inactiveNudge: (data['inactive_nudge'] as bool?) ?? true,
           boostAvailable: (data['boost_available'] as bool?) ?? true,
+          promotionalMessages: data['promotional_messages'] as bool?,
+          // CASL: Canadian members are opted out until they choose.
+          promotionalDefault: country != 'CA' && country != 'CAN',
           quietStartHour: _timeToHour(data['quiet_start'] as String?, 23),
           quietEndHour: _timeToHour(data['quiet_end'] as String?, 8),
           isLoaded: true,
@@ -128,6 +141,10 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
     _emitChange(state.copyWith(boostAvailable: value));
   }
 
+  void togglePromotionalMessages(bool value) {
+    _emitChange(state.copyWith(promotionalMessages: value));
+  }
+
   // Quiet hours
   void setQuietHours({required int startHour, required int endHour}) {
     _emitChange(state.copyWith(
@@ -192,6 +209,7 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
         'interest_expiring': snapshot.interestExpiring,
         'inactive_nudge': snapshot.inactiveNudge,
         'boost_available': snapshot.boostAvailable,
+        'promotional_messages': snapshot.promotionalMessages,
         'quiet_start':
             '${snapshot.quietStartHour.toString().padLeft(2, '0')}:00',
         'quiet_end': '${snapshot.quietEndHour.toString().padLeft(2, '0')}:00',

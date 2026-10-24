@@ -38,6 +38,12 @@ class NotificationPrefsState extends Equatable {
   final bool inactiveNudge;
   final bool boostAvailable;
 
+  /// Offers and announcements. `null` means the member has not chosen yet,
+  /// in which case [promotionalDefault] applies (off in Canada under CASL).
+  final bool? promotionalMessages;
+  final bool promotionalDefault;
+  bool get promotionalEnabled => promotionalMessages ?? promotionalDefault;
+
   /// Quiet hours — 23:00 to 08:00 (database defaults)
   final int quietStartHour; // 23
   final int quietEndHour; // 8
@@ -57,6 +63,8 @@ class NotificationPrefsState extends Equatable {
     this.interestExpiring = true,
     this.inactiveNudge = true,
     this.boostAvailable = true,
+    this.promotionalMessages,
+    this.promotionalDefault = true,
     this.quietStartHour = 23,
     this.quietEndHour = 8,
     this.isLoaded = false,
@@ -76,6 +84,8 @@ class NotificationPrefsState extends Equatable {
     bool? interestExpiring,
     bool? inactiveNudge,
     bool? boostAvailable,
+    bool? promotionalMessages,
+    bool? promotionalDefault,
     int? quietStartHour,
     int? quietEndHour,
     bool? isLoaded,
@@ -96,6 +106,8 @@ class NotificationPrefsState extends Equatable {
       interestExpiring: interestExpiring ?? this.interestExpiring,
       inactiveNudge: inactiveNudge ?? this.inactiveNudge,
       boostAvailable: boostAvailable ?? this.boostAvailable,
+      promotionalMessages: promotionalMessages ?? this.promotionalMessages,
+      promotionalDefault: promotionalDefault ?? this.promotionalDefault,
       quietStartHour: quietStartHour ?? this.quietStartHour,
       quietEndHour: quietEndHour ?? this.quietEndHour,
       isLoaded: isLoaded ?? this.isLoaded,
@@ -119,6 +131,8 @@ class NotificationPrefsState extends Equatable {
         interestExpiring,
         inactiveNudge,
         boostAvailable,
+        promotionalMessages,
+        promotionalDefault,
         quietStartHour,
         quietEndHour,
         isLoaded,

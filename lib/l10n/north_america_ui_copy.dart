@@ -3,6 +3,9 @@
 /// Machine-assisted; native-speaker review is required before marketing.
 const northAmericaUiCopy = <String, Map<String, String>>{
   'ar': {
+    'Offers and announcements': 'العروض والإعلانات',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'أخبار وعروض عرضية من Silarah. تُرسل إشعارات الحساب والأمان دائمًا.',
     'Photo check unavailable in your state': 'فحص الصورة غير متاح في ولايتك',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'لا يُتاح فحص الثقة بالصورة للأعضاء في إلينوي وتكساس وواشنطن. لا يتأثر ملفك الشخصي أو توافقاتك.',
@@ -24,6 +27,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'ابحث عن أي مدينة كندية',
   },
   'bn': {
+    'Offers and announcements': 'অফার ও ঘোষণা',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Silarah থেকে মাঝে মাঝে খবর ও অফার। অ্যাকাউন্ট ও নিরাপত্তা বিজ্ঞপ্তি সবসময় পাঠানো হয়।',
     'Photo check unavailable in your state': 'আপনার রাজ্যে ছবি যাচাই উপলভ্য নয়',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'ইলিনয়, টেক্সাস বা ওয়াশিংটনের সদস্যদের জন্য ছবি বিশ্বাসযোগ্যতা যাচাই দেওয়া হয় না। আপনার প্রোফাইল ও ম্যাচ প্রভাবিত হবে না।',
@@ -45,6 +51,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'কানাডার যেকোনো শহর খুঁজুন',
   },
   'de': {
+    'Offers and announcements': 'Angebote und Ankündigungen',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Gelegentliche Neuigkeiten und Angebote von Silarah. Konto- und Sicherheitshinweise werden immer gesendet.',
     'Photo check unavailable in your state': 'Fotoprüfung in deinem Bundesstaat nicht verfügbar',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Die Foto-Vertrauensprüfung wird Mitgliedern in Illinois, Texas oder Washington nicht angeboten. Dein Profil und deine Matches sind nicht betroffen.',
@@ -66,6 +75,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Beliebige kanadische Stadt suchen',
   },
   'fr': {
+    'Offers and announcements': 'Offres et annonces',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Nouvelles et offres occasionnelles de Silarah. Les avis de compte et de sécurité sont toujours envoyés.',
     'Photo check unavailable in your state': 'Vérification photo indisponible dans votre État',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'La vérification de confiance par photo n’est pas proposée aux membres de l’Illinois, du Texas ou de l’État de Washington. Votre profil et vos correspondances ne sont pas touchés.',
@@ -87,6 +99,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Rechercher une ville canadienne',
   },
   'hi': {
+    'Offers and announcements': 'ऑफ़र और घोषणाएँ',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Silarah से कभी-कभार समाचार और ऑफ़र। खाते और सुरक्षा की सूचनाएँ हमेशा भेजी जाती हैं।',
     'Photo check unavailable in your state': 'आपके राज्य में फ़ोटो जाँच उपलब्ध नहीं है',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'इलिनॉय, टेक्सस या वॉशिंगटन के सदस्यों को फ़ोटो भरोसा जाँच नहीं दी जाती। आपकी प्रोफ़ाइल और मैच प्रभावित नहीं होंगे।',
@@ -108,6 +123,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'कनाडा का कोई भी शहर खोजें',
   },
   'id': {
+    'Offers and announcements': 'Penawaran dan pengumuman',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Berita dan penawaran sesekali dari Silarah. Pemberitahuan akun dan keamanan selalu dikirim.',
     'Photo check unavailable in your state': 'Pemeriksaan foto tidak tersedia di negara bagian Anda',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Pemeriksaan kepercayaan foto tidak tersedia bagi anggota di Illinois, Texas, atau Washington. Profil dan kecocokan Anda tidak terpengaruh.',
@@ -129,6 +147,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari kota di Kanada',
   },
   'ms': {
+    'Offers and announcements': 'Tawaran dan pengumuman',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Berita dan tawaran sekali-sekala daripada Silarah. Notis akaun dan keselamatan sentiasa dihantar.',
     'Photo check unavailable in your state': 'Semakan foto tidak tersedia di negeri anda',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Semakan kepercayaan foto tidak ditawarkan kepada ahli di Illinois, Texas atau Washington. Profil dan padanan anda tidak terjejas.',
@@ -150,6 +171,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari mana-mana bandar Kanada',
   },
   'tr': {
+    'Offers and announcements': 'Teklifler ve duyurular',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Silarah’tan ara sıra haberler ve teklifler. Hesap ve güvenlik bildirimleri her zaman gönderilir.',
     'Photo check unavailable in your state': 'Fotoğraf kontrolü eyaletinizde kullanılamıyor',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Fotoğraf güven kontrolü Illinois, Teksas veya Washington’daki üyelere sunulmaz. Profiliniz ve eşleşmeleriniz etkilenmez.',
@@ -171,6 +195,9 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Herhangi bir Kanada şehri ara',
   },
   'ur': {
+    'Offers and announcements': 'پیشکشیں اور اعلانات',
+    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
+        'Silarah کی طرف سے کبھی کبھار خبریں اور پیشکشیں۔ اکاؤنٹ اور حفاظتی اطلاعات ہمیشہ بھیجی جاتی ہیں۔',
     'Photo check unavailable in your state': 'آپ کی ریاست میں تصویر کی جانچ دستیاب نہیں',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'الینوائے، ٹیکساس یا واشنگٹن کے اراکین کو تصویر پر اعتماد کی جانچ پیش نہیں کی جاتی۔ آپ کی پروفائل اور میچز متاثر نہیں ہوں گے۔',

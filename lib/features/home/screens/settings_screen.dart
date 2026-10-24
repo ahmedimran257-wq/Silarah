@@ -303,6 +303,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       .toggleBoostAvailable(v),
                 ),
                 _Divider(),
+                _ToggleTile(
+                  icon: Icons.campaign_outlined,
+                  label: context.uiCopy('Offers and announcements'),
+                  caption: context.uiCopy(
+                    'Occasional news and offers from Silarah. Account and safety notices are always sent.',
+                  ),
+                  value: prefs.promotionalEnabled,
+                  onChanged: (v) => context
+                      .read<NotificationPrefsCubit>()
+                      .togglePromotionalMessages(v),
+                ),
+                _Divider(),
                 _NavTile(
                   icon: Icons.bedtime_outlined,
                   label: l10n.settings_notify_quietHours,
