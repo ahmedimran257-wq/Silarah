@@ -15,9 +15,13 @@ import '../../../core/theme/app_typography.dart';
 /// Terms, Privacy and Refund have official French versions. They open in
 /// French when the app language is French and can be switched either way.
 class LegalDocScreen extends StatefulWidget {
-  const LegalDocScreen({super.key, required this.type});
+  const LegalDocScreen({super.key, required this.type, this.preferFrench});
 
   final String type;
+
+  /// Opens the French version first when one exists (Quebec Charter of the
+  /// French language). `null` follows the app language.
+  final bool? preferFrench;
 
   @override
   State<LegalDocScreen> createState() => _LegalDocScreenState();
@@ -31,7 +35,9 @@ class _LegalDocScreenState extends State<LegalDocScreen> {
     final english = LegalDocuments.fromType(widget.type);
     final frenchVersion = LegalDocumentsFr.forSlug(english.slug);
     final french = frenchVersion != null &&
-        (_french ?? Localizations.localeOf(context).languageCode == 'fr');
+        (_french ??
+            widget.preferFrench ??
+            Localizations.localeOf(context).languageCode == 'fr');
     final document = french ? frenchVersion : english;
     return Scaffold(
       backgroundColor: AppColors.obsidianNight,

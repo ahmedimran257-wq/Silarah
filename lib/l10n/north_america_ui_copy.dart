@@ -3,6 +3,8 @@
 /// Machine-assisted; native-speaker review is required before marketing.
 const northAmericaUiCopy = <String, Map<String, String>>{
   'ar': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'لا تُجري Silarah فحوصات للسجل الجنائي لأعضائها.',
     'Your consent for the photo check': 'موافقتك على فحص الصورة',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'قبل فتح الكاميرا: لتوجيه فحص الصورة، يكتشف هاتفك وجهك لفترة وجيزة ويقدّر ما إذا كانت عيناك مفتوحتين وما إذا كنت تبتسم. تبقى هذه التقديرات على هاتفك. يقارن مراجع من Silarah الصور الثلاث بصورة ملفك الشخصي للتأكد من أنها تُظهرك. لا ننشئ قوالب للوجه، ولا نبيع هذه المعلومات أبدًا، ونحذف الصور بعد المراجعة وفي موعد أقصاه 48 ساعة من بدء الفحص. النقر على «أوافق» هو موافقتك الكتابية. يمكنك إغلاق هذه الشاشة لتخطي الفحص دون التأثير على أي شيء آخر.',
@@ -14,8 +16,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'ينشر صورة حميمة أو يهدد بنشرها دون موافقة',
     'Offers and announcements': 'العروض والإعلانات',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'أخبار وعروض عرضية من Silarah. تُرسل إشعارات الحساب والأمان دائمًا.',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'أخبار وعروض عرضية من Silarah ‏(support@silarah.com). يمكنك إيقاف ذلك في أي وقت؛ وتُرسل إشعارات الحساب والأمان دائمًا.',
     'Photo check unavailable in your state': 'فحص الصورة غير متاح في ولايتك',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'لا يُتاح فحص الثقة بالصورة للأعضاء في إلينوي وتكساس وواشنطن. لا يتأثر ملفك الشخصي أو توافقاتك.',
@@ -37,6 +39,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'ابحث عن أي مدينة كندية',
   },
   'bn': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah তার সদস্যদের অপরাধমূলক পটভূমি যাচাই করে না।',
     'Your consent for the photo check': 'ছবি যাচাইয়ের জন্য আপনার সম্মতি',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'ক্যামেরা খোলার আগে: ছবি যাচাই পরিচালনা করতে আপনার ফোন অল্প সময়ের জন্য আপনার মুখ শনাক্ত করে এবং আপনার চোখ খোলা কি না ও আপনি হাসছেন কি না তা অনুমান করে। এই অনুমানগুলো আপনার ফোনেই থাকে। Silarah-এর একজন পর্যালোচক তিনটি ছবি আপনার প্রোফাইল ছবির সাথে মিলিয়ে নিশ্চিত করেন যে সেটি আপনারই। আমরা মুখের টেমপ্লেট তৈরি করি না, এই তথ্য কখনো বিক্রি করি না এবং পর্যালোচনার পরে, শুরু করার সর্বোচ্চ ৪৮ ঘণ্টার মধ্যে ছবিগুলো মুছে ফেলি। “আমি সম্মত” ট্যাপ করাই আপনার লিখিত সম্মতি। অন্য কিছু প্রভাবিত না করে যাচাই এড়াতে এই স্ক্রিন বন্ধ করতে পারেন।',
@@ -48,8 +52,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'সম্মতি ছাড়া অন্তরঙ্গ ছবি শেয়ার করে বা শেয়ার করার হুমকি দেয়',
     'Offers and announcements': 'অফার ও ঘোষণা',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Silarah থেকে মাঝে মাঝে খবর ও অফার। অ্যাকাউন্ট ও নিরাপত্তা বিজ্ঞপ্তি সবসময় পাঠানো হয়।',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Silarah (support@silarah.com) থেকে মাঝে মাঝে খবর ও অফার। আপনি যেকোনো সময় এটি বন্ধ করতে পারেন; অ্যাকাউন্ট ও নিরাপত্তা বিজ্ঞপ্তি সবসময় পাঠানো হয়।',
     'Photo check unavailable in your state': 'আপনার রাজ্যে ছবি যাচাই উপলভ্য নয়',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'ইলিনয়, টেক্সাস বা ওয়াশিংটনের সদস্যদের জন্য ছবি বিশ্বাসযোগ্যতা যাচাই দেওয়া হয় না। আপনার প্রোফাইল ও ম্যাচ প্রভাবিত হবে না।',
@@ -71,6 +75,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'কানাডার যেকোনো শহর খুঁজুন',
   },
   'de': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah führt keine Überprüfung von Vorstrafen seiner Mitglieder durch.',
     'Your consent for the photo check': 'Deine Einwilligung zur Fotoprüfung',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'Bevor sich die Kamera öffnet: Um die Fotoprüfung anzuleiten, erkennt dein Telefon kurz dein Gesicht und schätzt, ob deine Augen geöffnet sind und ob du lächelst. Diese Schätzungen bleiben auf deinem Telefon. Eine Prüferin oder ein Prüfer von Silarah vergleicht die drei Fotos mit deinem Profilfoto, um zu bestätigen, dass es dich zeigt. Wir erstellen keine Gesichtsvorlagen, verkaufen diese Informationen nie und löschen die Fotos nach der Prüfung, spätestens 48 Stunden nach dem Start. Mit „Ich stimme zu“ erteilst du deine schriftliche Einwilligung. Du kannst diesen Bildschirm schließen, um die Prüfung zu überspringen, ohne dass sich sonst etwas ändert.',
@@ -82,8 +88,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'Teilt ein intimes Bild ohne Einwilligung oder droht damit',
     'Offers and announcements': 'Angebote und Ankündigungen',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Gelegentliche Neuigkeiten und Angebote von Silarah. Konto- und Sicherheitshinweise werden immer gesendet.',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Gelegentliche Neuigkeiten und Angebote von Silarah (support@silarah.com). Du kannst dies jederzeit ausschalten; Konto- und Sicherheitshinweise werden immer gesendet.',
     'Photo check unavailable in your state': 'Fotoprüfung in deinem Bundesstaat nicht verfügbar',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Die Foto-Vertrauensprüfung wird Mitgliedern in Illinois, Texas oder Washington nicht angeboten. Dein Profil und deine Matches sind nicht betroffen.',
@@ -105,6 +111,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Beliebige kanadische Stadt suchen',
   },
   'fr': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah n’effectue aucune vérification des antécédents criminels de ses membres.',
     'Your consent for the photo check': 'Votre consentement à la vérification photo',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'Avant l’ouverture de la caméra : pour guider la vérification photo, votre téléphone détecte brièvement votre visage et estime si vos yeux sont ouverts et si vous souriez. Ces estimations restent sur votre téléphone. Un vérificateur de Silarah compare les trois photos à votre photo de profil pour confirmer qu’elle vous représente. Nous ne créons aucun gabarit facial, ne vendons jamais ces informations et supprimons les photos après la vérification, au plus tard 48 heures après le début. Toucher « J’accepte » constitue votre consentement écrit. Vous pouvez fermer cet écran pour ignorer la vérification sans aucune autre conséquence.',
@@ -116,8 +124,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'Partage, ou menace de partager, une image intime sans consentement',
     'Offers and announcements': 'Offres et annonces',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Nouvelles et offres occasionnelles de Silarah. Les avis de compte et de sécurité sont toujours envoyés.',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Nouvelles et offres occasionnelles de Silarah (support@silarah.com). Vous pouvez désactiver cette option en tout temps; les avis de compte et de sécurité sont toujours envoyés.',
     'Photo check unavailable in your state': 'Vérification photo indisponible dans votre État',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'La vérification de confiance par photo n’est pas proposée aux membres de l’Illinois, du Texas ou de l’État de Washington. Votre profil et vos correspondances ne sont pas touchés.',
@@ -139,6 +147,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Rechercher une ville canadienne',
   },
   'hi': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah अपने सदस्यों की आपराधिक पृष्ठभूमि की जाँच नहीं करता।',
     'Your consent for the photo check': 'फ़ोटो जाँच के लिए आपकी सहमति',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'कैमरा खुलने से पहले: फ़ोटो जाँच में मार्गदर्शन के लिए आपका फ़ोन कुछ पलों के लिए आपका चेहरा पहचानता है और अनुमान लगाता है कि आपकी आँखें खुली हैं या नहीं और आप मुस्कुरा रहे हैं या नहीं। ये अनुमान आपके फ़ोन पर ही रहते हैं। Silarah का एक समीक्षक तीनों तस्वीरों की तुलना आपकी प्रोफ़ाइल तस्वीर से करता है ताकि पुष्टि हो सके कि वह आपकी है। हम चेहरे का कोई टेम्पलेट नहीं बनाते, यह जानकारी कभी नहीं बेचते और समीक्षा के बाद, शुरू करने के अधिकतम 48 घंटे के भीतर तस्वीरें हटा देते हैं। “मैं सहमत हूँ” पर टैप करना आपकी लिखित सहमति है। किसी और चीज़ को प्रभावित किए बिना जाँच छोड़ने के लिए आप यह स्क्रीन बंद कर सकते हैं।',
@@ -150,8 +160,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'बिना सहमति के अंतरंग तस्वीर साझा करता है या साझा करने की धमकी देता है',
     'Offers and announcements': 'ऑफ़र और घोषणाएँ',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Silarah से कभी-कभार समाचार और ऑफ़र। खाते और सुरक्षा की सूचनाएँ हमेशा भेजी जाती हैं।',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Silarah (support@silarah.com) से कभी-कभार समाचार और ऑफ़र। आप इसे कभी भी बंद कर सकते हैं; खाते और सुरक्षा की सूचनाएँ हमेशा भेजी जाती हैं।',
     'Photo check unavailable in your state': 'आपके राज्य में फ़ोटो जाँच उपलब्ध नहीं है',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'इलिनॉय, टेक्सस या वॉशिंगटन के सदस्यों को फ़ोटो भरोसा जाँच नहीं दी जाती। आपकी प्रोफ़ाइल और मैच प्रभावित नहीं होंगे।',
@@ -173,6 +183,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'कनाडा का कोई भी शहर खोजें',
   },
   'id': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah tidak melakukan pemeriksaan latar belakang kriminal terhadap anggotanya.',
     'Your consent for the photo check': 'Persetujuan Anda untuk pemeriksaan foto',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'Sebelum kamera terbuka: untuk memandu pemeriksaan foto, ponsel Anda mendeteksi wajah Anda sebentar dan memperkirakan apakah mata Anda terbuka dan apakah Anda tersenyum. Perkiraan ini tetap di ponsel Anda. Peninjau Silarah membandingkan tiga foto dengan foto profil Anda untuk memastikan foto itu memang Anda. Kami tidak membuat templat wajah, tidak pernah menjual informasi ini, dan menghapus foto setelah peninjauan, paling lambat 48 jam setelah Anda memulai. Mengetuk “Saya setuju” adalah persetujuan tertulis Anda. Anda dapat menutup layar ini untuk melewati pemeriksaan tanpa memengaruhi hal lain.',
@@ -184,8 +196,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'Membagikan, atau mengancam membagikan, gambar intim tanpa persetujuan',
     'Offers and announcements': 'Penawaran dan pengumuman',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Berita dan penawaran sesekali dari Silarah. Pemberitahuan akun dan keamanan selalu dikirim.',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Berita dan penawaran sesekali dari Silarah (support@silarah.com). Anda dapat menonaktifkannya kapan saja; pemberitahuan akun dan keamanan selalu dikirim.',
     'Photo check unavailable in your state': 'Pemeriksaan foto tidak tersedia di negara bagian Anda',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Pemeriksaan kepercayaan foto tidak tersedia bagi anggota di Illinois, Texas, atau Washington. Profil dan kecocokan Anda tidak terpengaruh.',
@@ -207,6 +219,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari kota di Kanada',
   },
   'ms': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah tidak menjalankan semakan latar belakang jenayah ke atas ahlinya.',
     'Your consent for the photo check': 'Persetujuan anda untuk semakan foto',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'Sebelum kamera dibuka: untuk membimbing semakan foto, telefon anda mengesan wajah anda seketika dan menganggarkan sama ada mata anda terbuka dan sama ada anda tersenyum. Anggaran ini kekal dalam telefon anda. Penyemak Silarah membandingkan tiga foto dengan foto profil anda untuk mengesahkan foto itu menunjukkan anda. Kami tidak mencipta templat wajah, tidak pernah menjual maklumat ini dan memadam foto selepas semakan, selewat-lewatnya 48 jam selepas anda bermula. Mengetik “Saya setuju” ialah persetujuan bertulis anda. Anda boleh menutup skrin ini untuk melangkau semakan tanpa menjejaskan perkara lain.',
@@ -218,8 +232,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'Berkongsi, atau mengugut untuk berkongsi, imej intim tanpa persetujuan',
     'Offers and announcements': 'Tawaran dan pengumuman',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Berita dan tawaran sekali-sekala daripada Silarah. Notis akaun dan keselamatan sentiasa dihantar.',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Berita dan tawaran sekali-sekala daripada Silarah (support@silarah.com). Anda boleh mematikannya pada bila-bila masa; notis akaun dan keselamatan sentiasa dihantar.',
     'Photo check unavailable in your state': 'Semakan foto tidak tersedia di negeri anda',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Semakan kepercayaan foto tidak ditawarkan kepada ahli di Illinois, Texas atau Washington. Profil dan padanan anda tidak terjejas.',
@@ -241,6 +255,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Cari mana-mana bandar Kanada',
   },
   'tr': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah üyeleri için sabıka kaydı kontrolü yapmaz.',
     'Your consent for the photo check': 'Fotoğraf kontrolü için onayınız',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'Kamera açılmadan önce: fotoğraf kontrolüne rehberlik etmek için telefonunuz yüzünüzü kısa süreliğine algılar ve gözlerinizin açık olup olmadığını ve gülümseyip gülümsemediğinizi tahmin eder. Bu tahminler telefonunuzda kalır. Bir Silarah incelemecisi, profil fotoğrafının sizi gösterdiğini doğrulamak için üç fotoğrafı profil fotoğrafınızla karşılaştırır. Yüz şablonu oluşturmayız, bu bilgileri asla satmayız ve fotoğrafları inceleme sonrasında, başlattıktan en geç 48 saat sonra sileriz. “Kabul ediyorum”a dokunmak yazılı onayınızdır. Başka hiçbir şeyi etkilemeden kontrolü atlamak için bu ekranı kapatabilirsiniz.',
@@ -252,8 +268,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'Mahrem bir görüntüyü rıza olmadan paylaşıyor veya paylaşmakla tehdit ediyor',
     'Offers and announcements': 'Teklifler ve duyurular',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Silarah’tan ara sıra haberler ve teklifler. Hesap ve güvenlik bildirimleri her zaman gönderilir.',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Silarah’tan (support@silarah.com) ara sıra haberler ve teklifler. Bunu istediğiniz zaman kapatabilirsiniz; hesap ve güvenlik bildirimleri her zaman gönderilir.',
     'Photo check unavailable in your state': 'Fotoğraf kontrolü eyaletinizde kullanılamıyor',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'Fotoğraf güven kontrolü Illinois, Teksas veya Washington’daki üyelere sunulmaz. Profiliniz ve eşleşmeleriniz etkilenmez.',
@@ -275,6 +291,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Search any Canadian city': 'Herhangi bir Kanada şehri ara',
   },
   'ur': {
+    'Silarah does not conduct criminal background screenings of its members.':
+        'Silarah اپنے اراکین کے مجرمانہ پس منظر کی جانچ نہیں کرتا۔',
     'Your consent for the photo check': 'تصویر کی جانچ کے لیے آپ کی رضامندی',
     'Before the camera opens: to guide the photo check, your phone briefly detects your face and estimates whether your eyes are open and whether you are smiling. These estimates stay on your phone. A Silarah reviewer compares the three photos with your profile photo to confirm it shows you. We do not create face templates, never sell this information, and delete the photos after review and no later than 48 hours after you start. Tapping I agree is your written consent. You can close this screen to skip the check without affecting anything else.':
         'کیمرہ کھلنے سے پہلے: تصویر کی جانچ میں رہنمائی کے لیے آپ کا فون مختصر وقت کے لیے آپ کا چہرہ پہچانتا ہے اور اندازہ لگاتا ہے کہ آپ کی آنکھیں کھلی ہیں یا نہیں اور آپ مسکرا رہے ہیں یا نہیں۔ یہ اندازے آپ کے فون پر ہی رہتے ہیں۔ Silarah کا ایک جائزہ کار تینوں تصاویر کا موازنہ آپ کی پروفائل تصویر سے کرتا ہے تاکہ تصدیق ہو کہ وہ آپ ہی کی ہے۔ ہم چہرے کے سانچے نہیں بناتے، یہ معلومات کبھی فروخت نہیں کرتے اور جائزے کے بعد، شروع کرنے کے زیادہ سے زیادہ 48 گھنٹوں کے اندر تصاویر حذف کر دیتے ہیں۔ “میں متفق ہوں” پر ٹیپ کرنا آپ کی تحریری رضامندی ہے۔ کسی اور چیز کو متاثر کیے بغیر جانچ چھوڑنے کے لیے آپ یہ اسکرین بند کر سکتے ہیں۔',
@@ -286,8 +304,8 @@ const northAmericaUiCopy = <String, Map<String, String>>{
     'Shares, or threatens to share, an intimate image without consent':
         'رضامندی کے بغیر نجی تصویر شیئر کرتا ہے یا شیئر کرنے کی دھمکی دیتا ہے',
     'Offers and announcements': 'پیشکشیں اور اعلانات',
-    'Occasional news and offers from Silarah. Account and safety notices are always sent.':
-        'Silarah کی طرف سے کبھی کبھار خبریں اور پیشکشیں۔ اکاؤنٹ اور حفاظتی اطلاعات ہمیشہ بھیجی جاتی ہیں۔',
+    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.':
+        'Silarah ‏(support@silarah.com) کی طرف سے کبھی کبھار خبریں اور پیشکشیں۔ آپ اسے کسی بھی وقت بند کر سکتے ہیں؛ اکاؤنٹ اور حفاظتی اطلاعات ہمیشہ بھیجی جاتی ہیں۔',
     'Photo check unavailable in your state': 'آپ کی ریاست میں تصویر کی جانچ دستیاب نہیں',
     'The photo trust check is not offered to members in Illinois, Texas or Washington. Your profile and matches are not affected.':
         'الینوائے، ٹیکساس یا واشنگٹن کے اراکین کو تصویر پر اعتماد کی جانچ پیش نہیں کی جاتی۔ آپ کی پروفائل اور میچز متاثر نہیں ہوں گے۔',

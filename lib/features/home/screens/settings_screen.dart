@@ -307,7 +307,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.campaign_outlined,
                   label: context.uiCopy('Offers and announcements'),
                   caption: context.uiCopy(
-                    'Occasional news and offers from Silarah. Account and safety notices are always sent.',
+                    'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.',
                   ),
                   value: prefs.promotionalEnabled,
                   onChanged: (v) => context

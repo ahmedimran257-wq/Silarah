@@ -32,7 +32,7 @@ void main() {
     for (final locale in ['ar', 'bn', 'de', 'fr', 'hi', 'id', 'ms', 'tr', 'ur']) {
       for (final text in [
         'Offers and announcements',
-        'Occasional news and offers from Silarah. Account and safety notices are always sent.',
+        'Occasional news and offers from Silarah (support@silarah.com). You can turn this off at any time; account and safety notices are always sent.',
       ]) {
         expect(UiCopy.hasTranslation(locale, text), isTrue,
             reason: '$locale: $text');

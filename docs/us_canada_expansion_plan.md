@@ -124,23 +124,9 @@ set on release). Migration 271 applied to **staging only**.
 | Photo-check consent | Done — recorded `photo_check_biometric` consent, required by the server for US members |
 | French | Done — Terms, Privacy, Refund in app (switchable) and at `/fr/…`, parity-tested |
 
-Needs counsel before enabling the countries:
-
-- Confirm the state lists for dating-service rights and safety laws, and the
-  exact cancellation and refund wording.
-- Decide whether to keep Indian governing law for US/Canadian consumers and
-  confirm the no-arbitration position.
-- DMCA: register a designated agent with the US Copyright Office and publish
-  a postal address; the text does not claim registration.
-- Name the Quebec person in charge of personal information (default is the
-  highest-ranking officer) and complete the written privacy impact assessment
-  for the Tokyo hosting.
-- Confirm whether discovery ranking is "profiling" under Law 25 and needs an
-  off-by-default switch for Quebec.
-- Decide whether Quebec members must see French first at the signup legal
-  gate (today: French when the app language is French, and a switch on
-  every contract document).
-- Have a professional legal translator review the French documents.
+Legal review completed and corrections applied — see
+[docs/legal_review_2_6_0.md](legal_review_2_6_0.md) for the 12 corrections
+and the blockers (A–G) that must close before enabling the countries.
 
 ## Gate 3: store and operations
 

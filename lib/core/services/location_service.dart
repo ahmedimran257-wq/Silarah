@@ -55,6 +55,11 @@ abstract final class LocationService {
     );
   }
 
+  /// Snaps a coordinate to the 0.02° (~2 km) grid used by the server, so the
+  /// stored origin is never "precise geolocation" under US state privacy law.
+  static double _approximate(double degrees) =>
+      ((degrees / 0.02).round() * 0.02 * 100).round() / 100;
+
   /// Refreshes the viewer's radius-search origin from the device. The server
   /// rounds it before storage; denied/unavailable GPS keeps the city point.
   static Future<bool> refreshDiscoveryLocation() async {
@@ -80,11 +85,12 @@ abstract final class LocationService {
           timeLimit: Duration(seconds: 8),
         ),
       );
+      // Coarsen on the device too, so precise coordinates never leave it.
       await SupabaseService.client.rpc(
         'update_discovery_location',
         params: {
-          'p_latitude': position.latitude,
-          'p_longitude': position.longitude,
+          'p_latitude': _approximate(position.latitude),
+          'p_longitude': _approximate(position.longitude),
         },
       );
       return true;

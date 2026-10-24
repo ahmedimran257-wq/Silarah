@@ -23,7 +23,20 @@ class LegalGateScreen extends StatefulWidget {
   State<LegalGateScreen> createState() => _LegalGateScreenState();
 }
 
+/// Shown to Canadian devices, where Quebec law requires the French version
+/// of contract documents to be presented before an English acceptance.
+const _frenchFirstNotice =
+    'Les Conditions d’utilisation et la Politique de confidentialité s’ouvrent '
+    'd’abord en français. Si vous acceptez la version anglaise, vous confirmez '
+    'que c’est votre volonté expresse. / The Terms and Privacy Policy open in '
+    'French first. If you accept the English version, you confirm that this is '
+    'your express wish.';
+
 class _LegalGateScreenState extends State<LegalGateScreen> {
+  // Province is unknown before onboarding, so every Canadian device gets the
+  // French-first presentation that Quebec requires.
+  final bool _frenchFirst =
+      WidgetsBinding.instance.platformDispatcher.locale.countryCode == 'CA';
   bool _ageConfirmed = false;
   bool _termsConfirmed = false;
   bool _specialCategoryConsent = false;
@@ -129,6 +142,20 @@ class _LegalGateScreenState extends State<LegalGateScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _TermsSummaryCard(),
+                      const SizedBox(height: AppDimensions.space16),
+                      UiText(
+                        context.uiCopy(
+                          'Silarah does not conduct criminal background screenings of its members.',
+                        ),
+                        style: AppTypography.bodyMedium,
+                      ),
+                      if (_frenchFirst) ...[
+                        const SizedBox(height: AppDimensions.space16),
+                        UiText(
+                          _frenchFirstNotice,
+                          style: AppTypography.caption.copyWith(height: 1.45),
+                        ),
+                      ],
                       const SizedBox(height: AppDimensions.space24),
 
                       // Checkboxes
@@ -154,8 +181,9 @@ class _LegalGateScreenState extends State<LegalGateScreen> {
                               recognizer: TapGestureRecognizer()
                                 ..onTap = () => Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (_) => const LegalDocScreen(
+                                        builder: (_) => LegalDocScreen(
                                           type: 'tos',
+                                          preferFrench: _frenchFirst ? true : null,
                                         ),
                                       ),
                                     ),
@@ -168,8 +196,9 @@ class _LegalGateScreenState extends State<LegalGateScreen> {
                               recognizer: TapGestureRecognizer()
                                 ..onTap = () => Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (_) => const LegalDocScreen(
+                                        builder: (_) => LegalDocScreen(
                                           type: 'privacy',
+                                          preferFrench: _frenchFirst ? true : null,
                                         ),
                                       ),
                                     ),

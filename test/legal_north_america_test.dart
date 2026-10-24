@@ -14,8 +14,10 @@ void main() {
     final site = source('site/terms/index.html');
     for (final copy in [terms, site]) {
       expect(copy, contains('Additional terms for members in the United States'));
-      expect(copy, contains('within three business days after purchase'));
-      expect(copy, contains('does not conduct criminal background checks'));
+      expect(copy, contains('midnight of the third business day'));
+      expect(copy, contains('within 10 days after we receive your notice'));
+      expect(copy, contains('consent to the jurisdiction of the federal district court'));
+      expect(copy, contains('does not conduct criminal background screenings'));
       expect(copy, contains('Copyright notice'));
       expect(copy, contains('within 48 hours'));
       expect(copy, contains('nothing in these Terms requires arbitration'));
@@ -35,6 +37,10 @@ void main() {
       expect(copy, contains('person in charge of the protection of personal information'));
       expect(copy, contains('Commission d’accès à l’information'));
       expect(copy, contains('Tokyo, Japan'));
+      expect(copy, contains('We do not collect or store precise geolocation'));
+      expect(copy, contains('Personalised ranking'));
+      expect(copy, contains('biometric data policy'));
+      expect(copy, contains('legal or similarly significant effects'));
     }
   });
 

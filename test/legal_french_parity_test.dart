@@ -33,7 +33,8 @@ void main() {
         .sections
         .map((section) => section.body)
         .join(' ');
-    expect(body('terms'), contains('trois jours ouvrables'));
+    expect(body('terms'), contains('troisième jour ouvrable'));
+    expect(body('privacy'), contains('Classement personnalisé'));
     expect(body('terms'), contains('Loi sur la protection du consommateur du Québec'));
     expect(body('terms'), contains('n’impose l’arbitrage'));
     expect(body('privacy'), contains('Commission d’accès à l’information'));
