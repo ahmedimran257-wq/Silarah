@@ -32,6 +32,7 @@ import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../core/legal/privacy_defaults.dart';
 import '../widgets/onboarding_scaffold.dart';
 import '../widgets/step_header.dart';
 
@@ -82,7 +83,11 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
   void initState() {
     super.initState();
     final data = context.read<OnboardingCubit>().currentData;
-    _privacy = data.photoPrivacy ?? PhotoPrivacy.publicAll;
+    _privacy = data.photoPrivacy ??
+        PrivacyDefaults.photoPrivacy(
+          countryCode: data.countryCode,
+          regionName: data.stateName,
+        );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(PhotoModerationService.warmUp().catchError((_) {}));
     });
