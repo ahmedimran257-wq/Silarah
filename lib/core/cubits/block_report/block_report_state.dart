@@ -1,7 +1,7 @@
 // SILARAH — Block / Report State
 //
 //   - Blocking is silent. The blocked person is not notified.
-//   - Report reasons are predefined (8 categories).
+//   - Report reasons are predefined (9 categories).
 //   - 3 unique reports → auto-suspension trigger (DB-side).
 //   - Reporting immediately hides profile from reporter.
 import 'package:equatable/equatable.dart';
@@ -42,6 +42,11 @@ enum ReportReason {
     key: 'offensive_bio',
     label: 'Offensive Bio',
     detail: 'Bio contains offensive or inappropriate language',
+  ),
+  intimateImage(
+    key: 'intimate_image',
+    label: 'Intimate image shared without consent',
+    detail: 'Shares, or threatens to share, an intimate image without consent',
   ),
   other(
     key: 'other',

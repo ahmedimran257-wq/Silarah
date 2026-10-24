@@ -26,6 +26,7 @@ import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
+import '../widgets/dating_safety_notice.dart';
 import 'paywall_gate_screen.dart';
 import 'profile_route_screen.dart';
 
@@ -107,6 +108,8 @@ class _ChatScreenState extends State<ChatScreen>
     if (!mounted || generation != _openGeneration) return;
     _scrollToBottom();
     await _loadOpenersDismissed();
+    if (!mounted || generation != _openGeneration) return;
+    await showDatingSafetyNoticeIfNeeded(context);
   }
 
   @override

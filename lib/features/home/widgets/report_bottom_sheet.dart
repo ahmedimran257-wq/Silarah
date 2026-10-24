@@ -1,6 +1,6 @@
 //
 //   fake_profile, inappropriate_photos, harassment, scam,
-//   underage, already_married, offensive_bio, other
+//   underage, already_married, offensive_bio, intimate_image, other
 //
 // Step 1: Select reason (radio list, 8 options)
 // Step 2: "Other" only — free-text description (300 chars)

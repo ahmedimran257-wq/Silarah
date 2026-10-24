@@ -270,6 +270,7 @@ class _SilarahReportSheetState extends State<SilarahReportSheet> {
     ('underage', 'Appears to be under 18'),
     ('already_married', 'Already married'),
     ('offensive_bio', 'Offensive or inappropriate bio'),
+    ('intimate_image', 'Intimate image shared without consent'),
     ('other', 'Other reason'),
   ];
 
