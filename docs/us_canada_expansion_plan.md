@@ -49,6 +49,27 @@ French UI locale, per-user `users.timezone`.
 | Take It Down process | In-app and web form for reporting non-consensual intimate images; removal within 48 hours of a valid request, with audit trail | reports, moderation queue, admin panel, `site/` |
 | Safety disclosure | Show the dating-safety awareness notice and "Silarah does not conduct criminal background checks" before first messaging | onboarding/chat entry, legal copy |
 
+### Gate 1 status (2026-10-24)
+
+Built on `expansion/us-canada`, migrations 267–270 applied to **staging only**:
+
+| Item | Status |
+|---|---|
+| Launch catalogue | Already present: `US`/`CA` rows exist disabled; both on `tier_1` pricing |
+| Notification time | Done — device IANA zone sent for non-India members; migration 267 validates zones |
+| Discovery scope and copy | Done — home-market scope and state/city search for IN/US/CA, translated |
+| Photo trust check | Done for IL/TX/WA (migration 268, app stops before the camera). The consent screen for other US states waits for counsel-approved wording (Gate 2) |
+| Quebec defaults | Done — request-only photo privacy preselected. Device location already opt-in (radius filter + OS prompt) |
+| Marketing messages | Done — "Offers and announcements" setting; Canadians opted out until they choose; staff campaigns gated (migration 269) |
+| Safety disclosure | Done — one-time notice before first chat; Safety Center updated (site not yet deployed) |
+| Take It Down | Done — `intimate_image` report reason with 48-hour deadline and queue priority (migration 270); email route on Safety Center |
+| Regions | Open — verify all 50 states + DC and 13 provinces resolve through the live city provider on staging |
+| Cross-border matching | Open — product decision: should US↔Canada (and India↔North America) discovery be allowed? Global mode currently allows it |
+| Community data | Open — review sects/communities/languages for North America |
+| Quebec profiling | Open for counsel — Law 25 may treat behavioural ranking (Glicko/ranking scores) as profiling that must be off by default |
+| Pricing | Open (owner) — create USD/CAD prices in Play Console and attach in RevenueCat |
+| Deployments | Open — apply 267–270 to production, deploy `photo-verification` function and the site, only when the release ships |
+
 ## Gate 2: legal documents and consents
 
 Publish as policy version `2.6.0` using the backend-first consent rollout
