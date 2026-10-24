@@ -4,6 +4,7 @@ import 'package:silarah/l10n/generated/app_localizations.dart';
 import 'package:silarah/l10n/generated/app_localizations_en.dart';
 import 'package:silarah/l10n/billing_legal_ui_copy.dart';
 import 'package:silarah/l10n/legal_access_ui_copy.dart';
+import 'package:silarah/l10n/north_america_ui_copy.dart';
 import 'package:silarah/l10n/photo_guide_ui_copy.dart';
 import 'package:silarah/l10n/premium_discovery_ui_copy.dart';
 import 'package:silarah/l10n/premium_relationship_ui_copy.dart';
@@ -30,6 +31,7 @@ class UiCopy {
         legalAccessUiCopy[languageCode]?[source] ??
         photoGuideUiCopy[languageCode]?[source] ??
         premiumDiscoveryUiCopy[languageCode]?[source] ??
+        northAmericaUiCopy[languageCode]?[source] ??
         premiumRelationshipUiCopy[languageCode]?[source] ??
         pricingUiCopy[languageCode]?[source] ??
         productGuideUiCopy[languageCode]?[source] ??
@@ -48,6 +50,7 @@ class UiCopy {
       legalAccessUiCopy[languageCode]?.containsKey(source) == true ||
       photoGuideUiCopy[languageCode]?.containsKey(source) == true ||
       premiumDiscoveryUiCopy[languageCode]?.containsKey(source) == true ||
+      northAmericaUiCopy[languageCode]?.containsKey(source) == true ||
       premiumRelationshipUiCopy[languageCode]?.containsKey(source) == true ||
       pricingUiCopy[languageCode]?.containsKey(source) == true ||
       productGuideUiCopy[languageCode]?.containsKey(source) == true ||

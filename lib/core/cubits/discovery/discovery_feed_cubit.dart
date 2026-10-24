@@ -171,6 +171,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           activeFilter: filter,
           profilesViewedToday: quota.viewsToday,
           dailyLimit: quota.dailyLimit,
+          viewerCountryCode: viewerProfile?.countryCode?.toUpperCase(),
           clearFailure: true,
         ));
         unawaited(_recordDiscoveryInventory(

@@ -33,6 +33,7 @@ import '../../../core/widgets/inputs/city_search_field.dart';
 import '../../../core/widgets/inputs/region_search_field.dart';
 import '../screens/subscription_screen.dart';
 import '../../../core/data/country_data.dart';
+import '../../../core/data/home_market.dart';
 
 // Sheet entry point (called from DiscoveryFilterBar)
 Future<void> showDiscoveryFilterSheet(
@@ -81,6 +82,7 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   bool _optionsLoading = true;
   bool _optionsLoadFailed = false;
   bool _singleCountryLaunch = true;
+  HomeMarket? _market = HomeMarket.india;
   bool _cityResolving = false;
   int _locationInputRevision = 0;
 
@@ -151,15 +153,23 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   Future<void> _loadLaunchConfiguration() async {
     final config = await LaunchConfigurationService.load();
     if (!mounted) return;
+    final viewerCountry =
+        context.read<DiscoveryFeedCubit>().state.viewerCountryCode ??
+            config.defaultCountry;
     setState(() {
       _singleCountryLaunch = config.isSingleCountry;
+      _market = config.enabledCountries.contains(viewerCountry)
+          ? HomeMarket.forCountry(viewerCountry)
+          : null;
       if (_singleCountryLaunch) {
+        final homeScope = _market?.isScopeSelected(_draft.distanceLabel) ?? false;
         _draft = _draft.copyWith(
           diasporaMode: false,
           clearDiasporaCountries: true,
           clearBrowseCountries: true,
-          clearDistanceLabel: _draft.distanceLabel == 'Same Country' ||
-              _draft.distanceLabel == 'Anywhere',
+          clearDistanceLabel: !homeScope &&
+              (_draft.distanceLabel == 'Same Country' ||
+                  _draft.distanceLabel == 'Anywhere'),
           clearMaxDistance: false,
         );
       }
@@ -704,23 +714,23 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                       ),
                       const SizedBox(height: 20),
 
-                      if (_singleCountryLaunch) ...[
+                      if (_market case final market?) ...[
                         _SectionLabel(
                           key: _allIndiaKey,
                           label: context.uiCopy('DISCOVERY SCOPE'),
                         ),
                         const SizedBox(height: 8),
                         _SubscriberGate(
-                          child: _AllIndiaScopeTile(
-                            selected: _draft.distanceLabel == 'All India' ||
-                                _draft.distanceLabel == 'Anywhere in India',
+                          child: _HomeMarketScopeTile(
+                            market: market,
+                            selected:
+                                market.isScopeSelected(_draft.distanceLabel),
                             onTap: () => setState(() {
-                              final alreadySelected = _draft.distanceLabel ==
-                                      'All India' ||
-                                  _draft.distanceLabel == 'Anywhere in India';
+                              final alreadySelected =
+                                  market.isScopeSelected(_draft.distanceLabel);
                               _draft = _draft.copyWith(
                                 distanceLabel:
-                                    alreadySelected ? null : 'All India',
+                                    alreadySelected ? null : market.scopeValue,
                                 clearDistanceLabel: alreadySelected,
                                 clearMaxDistance: true,
                                 clearState: true,
@@ -806,10 +816,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                       ],
                       const SizedBox(height: 20),
 
-                      if (_singleCountryLaunch) ...[
+                      if (_market case final market?) ...[
                         _SectionLabel(
                           key: _locationKey,
-                          label: 'LOCATION IN INDIA',
+                          label: market.locationSection,
                         ),
                         const SizedBox(height: 8),
                         _SubscriberGate(
@@ -828,9 +838,9 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                                 key: ValueKey(
                                   'filter-state-${_draft.stateName}-$_locationInputRevision',
                                 ),
-                                countryCode: 'IN',
+                                countryCode: market.countryCode,
                                 initialValue: _draft.stateName,
-                                hint: 'Search any Indian state or UT',
+                                hint: market.regionHint,
                                 onSelected: _selectState,
                                 onCleared: () => setState(() {
                                   _draft = _draft.copyWith(
@@ -845,11 +855,11 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                                 key: ValueKey(
                                   'filter-city-${_draft.cityId}-${_draft.stateName}-$_locationInputRevision',
                                 ),
-                                countryCode: 'IN',
+                                countryCode: market.countryCode,
                                 regionName: _draft.stateName,
                                 initialValue: _draft.cityName,
                                 hint: _draft.stateName == null
-                                    ? 'Search any Indian city'
+                                    ? market.cityHint
                                     : 'Search a city in ${_draft.stateName}',
                                 enabled: !_cityResolving,
                                 onSelected: _selectCity,
@@ -1779,12 +1789,14 @@ class _SubscriberGate extends StatelessWidget {
   }
 }
 
-class _AllIndiaScopeTile extends StatelessWidget {
-  const _AllIndiaScopeTile({
+class _HomeMarketScopeTile extends StatelessWidget {
+  const _HomeMarketScopeTile({
+    required this.market,
     required this.selected,
     required this.onTap,
   });
 
+  final HomeMarket market;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1793,7 +1805,7 @@ class _AllIndiaScopeTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: context.uiCopy('View all profiles from India'),
+      label: context.uiCopy(market.scopeSemantics),
       child: SilarahPressable(
         onTap: onTap,
         child: AnimatedContainer(
@@ -1836,7 +1848,7 @@ class _AllIndiaScopeTile extends StatelessWidget {
                       children: [
                         Expanded(
                           child: UiText(
-                            context.uiCopy('All India'),
+                            context.uiCopy(market.scopeLabel),
                             style: AppTypography.bodyMedium.copyWith(
                               color: AppColors.pearlWhite,
                             ),
@@ -1864,9 +1876,7 @@ class _AllIndiaScopeTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     UiText(
-                      context.uiCopy(
-                        'Browse eligible profiles across every Indian state and Union Territory. Safety, gender, block and visibility rules still apply.',
-                      ),
+                      context.uiCopy(market.scopeDescription),
                       style: AppTypography.caption.copyWith(
                         color: AppColors.slateMist,
                         height: 1.35,

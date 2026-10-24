@@ -59,6 +59,7 @@ class DiscoveryFeedState extends Equatable {
     this.profilesViewedToday = 0,
     this.dailyLimit = 15,
     this.activeFilter = DiscoveryFilter.empty,
+    this.viewerCountryCode,
   });
 
   final FeedStatus status;
@@ -69,6 +70,10 @@ class DiscoveryFeedState extends Equatable {
   final int profilesViewedToday;
   final int dailyLimit;
   final DiscoveryFilter activeFilter;
+
+  /// ISO country of the viewer's own profile, used to label the home-market
+  /// scope and to search states/cities in that market.
+  final String? viewerCountryCode;
 
   int get remainingToday =>
       (dailyLimit - profilesViewedToday).clamp(0, dailyLimit);
@@ -84,6 +89,7 @@ class DiscoveryFeedState extends Equatable {
     int? profilesViewedToday,
     int? dailyLimit,
     DiscoveryFilter? activeFilter,
+    String? viewerCountryCode,
   }) {
     return DiscoveryFeedState(
       status: status ?? this.status,
@@ -94,6 +100,7 @@ class DiscoveryFeedState extends Equatable {
       profilesViewedToday: profilesViewedToday ?? this.profilesViewedToday,
       dailyLimit: dailyLimit ?? this.dailyLimit,
       activeFilter: activeFilter ?? this.activeFilter,
+      viewerCountryCode: viewerCountryCode ?? this.viewerCountryCode,
     );
   }
 
@@ -107,5 +114,6 @@ class DiscoveryFeedState extends Equatable {
         profilesViewedToday,
         dailyLimit,
         activeFilter,
+        viewerCountryCode,
       ];
 }
