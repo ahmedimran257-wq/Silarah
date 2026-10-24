@@ -97,7 +97,9 @@ void main() {
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final normalized = entity.path.replaceAll('\\', '/');
+      // Official French legal documents are authored text, not UI copy.
       if (normalized.contains('/l10n/') ||
+          normalized.contains('/core/legal/fr/') ||
           normalized.endsWith('/language_selection_screen.dart')) {
         continue;
       }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/legal/fr/legal_documents_fr.dart';
 import '../../../core/legal/legal_documents.dart';
 import '../../../core/legal/public_site_links.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,14 +11,28 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 
 /// Renders the versioned policy catalogue used by onboarding and Settings.
-class LegalDocScreen extends StatelessWidget {
+///
+/// Terms, Privacy and Refund have official French versions. They open in
+/// French when the app language is French and can be switched either way.
+class LegalDocScreen extends StatefulWidget {
   const LegalDocScreen({super.key, required this.type});
 
   final String type;
 
   @override
+  State<LegalDocScreen> createState() => _LegalDocScreenState();
+}
+
+class _LegalDocScreenState extends State<LegalDocScreen> {
+  bool? _french;
+
+  @override
   Widget build(BuildContext context) {
-    final document = LegalDocuments.fromType(type);
+    final english = LegalDocuments.fromType(widget.type);
+    final frenchVersion = LegalDocumentsFr.forSlug(english.slug);
+    final french = frenchVersion != null &&
+        (_french ?? Localizations.localeOf(context).languageCode == 'fr');
+    final document = french ? frenchVersion : english;
     return Scaffold(
       backgroundColor: AppColors.obsidianNight,
       appBar: AppBar(
@@ -40,9 +55,23 @@ class LegalDocScreen extends StatelessWidget {
           style: AppTypography.screenTitle.copyWith(fontSize: 20),
         ),
         actions: [
+          if (frenchVersion != null)
+            TextButton(
+              onPressed: () => setState(() => _french = !french),
+              child: UiText(
+                french ? 'English' : 'Français',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.champagneGold,
+                ),
+              ),
+            ),
           IconButton(
             tooltip: context.uiCopy('Open official web version'),
-            onPressed: () => _openOfficialWebVersion(context, document),
+            onPressed: () => _openOfficialWebVersion(
+              context,
+              document,
+              french: french,
+            ),
             icon: Icon(
               Icons.open_in_new_rounded,
               color: AppColors.champagneGold,
@@ -60,7 +89,8 @@ class LegalDocScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _DocumentHeader(document: document),
-              if (Localizations.localeOf(context).languageCode != 'en') ...[
+              if (!french &&
+                  Localizations.localeOf(context).languageCode != 'en') ...[
                 const SizedBox(height: AppDimensions.space16),
                 const _OfficialLanguageNotice(),
               ],
@@ -77,9 +107,12 @@ class LegalDocScreen extends StatelessWidget {
 
   static Future<void> _openOfficialWebVersion(
     BuildContext context,
-    LegalDocument document,
-  ) async {
-    final uri = PublicSiteLinks.policy(document.slug);
+    LegalDocument document, {
+    required bool french,
+  }) async {
+    final uri = french
+        ? PublicSiteLinks.frenchPolicy(document.slug)
+        : PublicSiteLinks.policy(document.slug);
     if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
 
     await Clipboard.setData(ClipboardData(text: uri.toString()));

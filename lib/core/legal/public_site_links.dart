@@ -15,4 +15,5 @@ abstract final class PublicSiteLinks {
   );
 
   static Uri policy(String slug) => Uri.parse('$origin/$slug/');
+  static Uri frenchPolicy(String slug) => Uri.parse('$origin/fr/$slug/');
 }

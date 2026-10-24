@@ -107,6 +107,41 @@ Canada:
   to Quebec members before they accept (Charter of the French Language).
 - CASL consent wording for promotional email and push.
 
+### Gate 2 status (2026-10-24)
+
+Drafted on `expansion/us-canada` as policy **2.6.0** (effective date to be
+set on release). Migration 271 applied to **staging only**.
+
+| Item | Status |
+|---|---|
+| Terms §13 United States | Drafted — auto-renewal, 3-business-day cancellation and death/disability/relocation refunds, background-check disclosure, copyright notice and counter-notice, intimate-image removal, small-claims and no arbitration |
+| Terms §14 Canada | Drafted — provincial consumer law, Quebec French-first acceptance, Quebec CPA, CASL |
+| Privacy §12 biometric | Drafted — on-device estimates never leave the phone (verified in code), written consent, 48-hour deletion, no sale, IL/TX/WA excluded |
+| Privacy §13 US state rights | Drafted — categories, sensitive data, no sale/sharing, rights, 45-day response, agents, appeals |
+| Privacy §14 Canada/Quebec | Drafted — PIPEDA/Law 25, privacy officer, transfers, defaults, ranking disclosure, de-indexing, incident reporting, complaints |
+| Refund §7 | Drafted |
+| Consent rollout | Done — 2.6.0 accepted backend-first; 2.4.0/2.5.0 clients unaffected |
+| Photo-check consent | Done — recorded `photo_check_biometric` consent, required by the server for US members |
+| French | Done — Terms, Privacy, Refund in app (switchable) and at `/fr/…`, parity-tested |
+
+Needs counsel before enabling the countries:
+
+- Confirm the state lists for dating-service rights and safety laws, and the
+  exact cancellation and refund wording.
+- Decide whether to keep Indian governing law for US/Canadian consumers and
+  confirm the no-arbitration position.
+- DMCA: register a designated agent with the US Copyright Office and publish
+  a postal address; the text does not claim registration.
+- Name the Quebec person in charge of personal information (default is the
+  highest-ranking officer) and complete the written privacy impact assessment
+  for the Tokyo hosting.
+- Confirm whether discovery ranking is "profiling" under Law 25 and needs an
+  off-by-default switch for Quebec.
+- Decide whether Quebec members must see French first at the signup legal
+  gate (today: French when the app language is French, and a switch on
+  every contract document).
+- Have a professional legal translator review the French documents.
+
 ## Gate 3: store and operations
 
 - Play Console: add US and Canada to country availability, update Data safety
