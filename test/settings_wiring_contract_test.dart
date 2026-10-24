@@ -67,6 +67,17 @@ void main() {
     expect(timezoneMigration, contains("timezone = 'Asia/Kolkata'"));
   });
 
+  test('multi-zone markets send a validated device timezone', () {
+    final locale = source('lib/core/cubits/locale/locale_cubit.dart');
+    final validation =
+        source('supabase/migrations/267_validated_member_timezones.sql');
+    expect(locale, contains('FlutterTimezone.getLocalTimezone()'));
+    expect(locale, contains("fields['timezone'] = deviceZone"));
+    expect(validation, contains('FROM private.timezone_names tz'));
+    expect(validation, contains('DROP TRIGGER IF EXISTS enforce_india_user_timezone'));
+    expect(validation, contains("NEW.timezone := 'Asia/Kolkata'"));
+  });
+
   test('notification preferences expose save failures and coherent digests',
       () {
     const defaults = NotificationPrefsState();

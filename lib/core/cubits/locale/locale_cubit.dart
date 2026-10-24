@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/supabase_service.dart';
@@ -134,12 +135,15 @@ class LocaleCubit extends Cubit<Locale> {
       final fields = <String, dynamic>{
         'preferred_language': state.languageCode,
       };
-      // Silarah is currently India-only. Keep server-side quiet hours and
-      // notification scheduling in the member's launch-market timezone.
-      // When more countries are enabled this value should come from the
-      // selected launch market instead of a device offset.
+      // Quiet hours and reminder times follow the member's own IANA zone.
+      // India has a single zone, so it stays fixed even while travelling;
+      // multi-zone markets such as the US and Canada use the device zone.
+      // The server ignores names that are not valid IANA identifiers.
       if (normalizedCountry == 'IN' || normalizedCountry == 'IND') {
         fields['timezone'] = 'Asia/Kolkata';
+      } else {
+        final deviceZone = await _deviceTimezone();
+        if (deviceZone != null) fields['timezone'] = deviceZone;
       }
       await SupabaseService.client.rpc(
         'patch_my_user',
@@ -151,6 +155,19 @@ class LocaleCubit extends Cubit<Locale> {
     } catch (error) {
       debugPrint('[LocaleCubit] Server language sync deferred: $error');
       return false;
+    }
+  }
+
+  static Future<String?> _deviceTimezone() async {
+    try {
+      final zone = (await FlutterTimezone.getLocalTimezone()).identifier;
+      return RegExp(r'^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+)+$')
+              .hasMatch(zone)
+          ? zone
+          : null;
+    } catch (error) {
+      debugPrint('[LocaleCubit] Device timezone unavailable: $error');
+      return null;
     }
   }
 }
