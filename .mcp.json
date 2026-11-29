@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "dart": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "dart", "mcp-server", "--force-roots-fallback"]
+    },
+    "firebase": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "firebase", "mcp", "--dir", "C:\\Users\\imran\\silarah"]
+    }
+  }
+}

@@ -10,8 +10,23 @@ This repository contains:
 - `assets/` - fonts, app assets, and bundled on-device ML models
 - `test/` - Flutter tests
 - `tool/` - maintenance scripts, including secret scanning
+- `site/` - public website silarah.com (Cloudflare Pages project `silarah`)
+- `site-app/` - app.silarah.com hand-off page (Cloudflare Pages project `silarah-app`)
+- `release/` - Play Store listing, screenshots, data safety and reviewer material
+- `packages/` - local Dart packages (native call module)
+- `docs/` - specs, audits and the project handbook
 
 Do not commit live project config or secrets. See [CONFIGURATION.md](./CONFIGURATION.md).
+
+## Start here
+
+Read **[docs/HANDBOOK.md](./docs/HANDBOOK.md)** first: current status, branch and
+release workflow, environments, how to ship the app, the Play listing and the
+website, and the owner's working rules.
+
+- `main` is the only working branch; releases are tags such as `release-50300`.
+- Current release: `1.1.1+50300` on Google Play closed testing (India, Android).
+- This repository is public: no secrets, personal emails or member data in Git.
 
 ## Prerequisites
 
@@ -389,6 +404,9 @@ Never test restore directly against production.
 
 ## Useful Documentation
 
+- [docs/HANDBOOK.md](./docs/HANDBOOK.md) - start here: status, workflow and rules
 - [CONFIGURATION.md](./CONFIGURATION.md) - runtime config and secret hygiene
+- [DESIGN.md](./DESIGN.md) - design system
+- [release/README.md](./release/README.md) - Android release package and Play material
 - [admin/README.md](./admin/README.md) - admin panel setup
 - [supabase/README.md](./supabase/README.md) - Supabase backend notes

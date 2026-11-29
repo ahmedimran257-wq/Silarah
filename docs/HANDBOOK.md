@@ -1,0 +1,174 @@
+# Silarah project handbook
+
+The one page to read before working on Silarah. It describes how the project
+is run, where everything lives and the rules the owner has set, so nobody has
+to explain them again. Setup details live in [README.md](../README.md) and
+[CONFIGURATION.md](../CONFIGURATION.md).
+
+This repository is **public**. Never commit secrets, passwords, personal email
+addresses, test-account credentials or member data. Private operational notes
+(accounts, IDs, test fixtures) live outside Git: in Claude's local memory for
+this project, or an optional git-ignored `CLAUDE.local.md`.
+
+## 1. What Silarah is
+
+A Muslim matrimony app for India, built for serious nikah introductions:
+private photos, optional wali (guardian) mode, interest-first chat, private
+voice calls between matches (never recorded, no phone numbers), photo
+verification with human review, women message and answer calls free,
+sign-in with a verified email or Continue with Google.
+
+- Android app (Flutter), package `com.silarah.app`.
+- Backend: Supabase (Postgres, Auth, Storage, Edge Functions).
+- Payments: Google Play Billing through RevenueCat (Premium subscriptions,
+  voice-call minute packs as consumables).
+- Voice calls: Stream Video (audio only, Mumbai region), ringing through
+  Silarah's own FCM, native ring screen. Spec: [voice_calling_spec.md](voice_calling_spec.md),
+  member rules: [voice_calling_member_rules.md](voice_calling_member_rules.md).
+- Staff admin panel: `admin/` (Next.js on Cloudflare Workers, admin.silarah.com).
+- Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
+  Cloudflare Pages.
+
+## 2. Status (29 November 2026)
+
+- Version `1.1.1+50300` is published on Play **closed testing** (Google sign-in,
+  voice calling, policy 2.8.0). Production access is to be applied for around
+  1 December 2026, after the 14-day tester period.
+- Launch market: **India only, Android only**. Global/US/Canada work is parked
+  on the `expansion/us-canada` branch and must not be merged before the India
+  launch is stable.
+- Store listing (en-US, hi-IN, ur) with voice calls was sent for Google review
+  on 29 November. Assets and copy: `release/play-store/`.
+- Pricing (India): Premium ₹299/month or ₹749/3 months, 30 call minutes every
+  30 days; minute packs 20/60/150/350 minutes for ₹19/49/99/199.
+
+After production approval (in this order): revert the closed-test countries to
+India only and remove tester accounts, revisit the Play trader declaration,
+then the admin-panel improvements (free-plan limits card, email alerts).
+
+## 3. Branches and releases
+
+- **`main` is the only working line.** Branch from `main`, merge back into
+  `main`, push. Do not keep long-lived release branches.
+- Releases are **tags**: `release-<versionCode>` (for example `release-50300`),
+  annotated, on the commit that was uploaded to Play.
+- `expansion/us-canada` is the only parked branch.
+- Commit messages end with the co-author line the session provides. Commit by
+  path; never commit `config/*.json` (real config), `.env*`, keystores or
+  `release/device-qa-*` screenshots.
+- Session worktrees live under `.claude/worktrees/`; remove them (and their
+  branches) once their work is merged.
+
+## 4. Environments
+
+| | Supabase project ref | Notes |
+|---|---|---|
+| Staging | `ykmgkrveucslglxvcyss` | all changes land here first |
+| Production | `jukpscfxzwttgtxvrbmj` | only after staging is verified and the owner agrees |
+
+- Migrations are numbered in `supabase/migrations/`; apply to staging, verify,
+  then production. Deploy functions with
+  `supabase functions deploy <name> --remote=<ref> --yes`.
+- The sign-up hook (`hook_before_user_created`) requires consent bound to the
+  address before an account can exist (migrations 315–317). The Auth admin API
+  bypasses it; public `/otp` sign-ups must bind consent first.
+- Prefer the MCP servers (Supabase, dart, firebase/Crashlytics) over CLI or
+  browser work when they can do the job.
+
+## 5. Building and shipping the Android app
+
+1. Bump `version:` in `pubspec.yaml` (`x.y.z+versionCode`).
+2. Run the checks: `flutter analyze`, `flutter test`, `python tool/secret_scan.py`.
+3. Build with `tool/build_android_release.ps1` (reads the ignored
+   `config/prod.local.json`). **Never** add `SILARAH_PERF_LOG` to a release
+   build; it is only for measurement APKs.
+4. Phone test APKs must use `--split-per-abi` (arm64 versionCode = base + 2000).
+5. Upload the AAB to the Play closed-testing track. Managed publishing is off,
+   so an approved review goes live automatically.
+6. Tag the commit `release-<versionCode>` and push the tag.
+
+Device testing: use the physical OnePlus test phone over adb. **No Android
+emulator** (it freezes the laptop). Check which app is in front before every
+adb tap. Never toggle mobile data or airplane mode on the phone (it tethers
+the PC).
+
+## 6. Play Store listing and screenshots
+
+- Copy: `release/play-store/listing-en-US.md`, `listing-hi-IN.md`,
+  `listing-ur.md` (no rankings such as "#1/best", no claims the app cannot
+  back). Compliance test: `test/play_compliance_truthfulness_test.dart`.
+- Screenshots: phone captures in `release/play-store/screenshots/raw/`, framed
+  by `screenshots/frame.html` and `render_screenshots.sh` into `phone-1..8.png`.
+  Feature graphic: `feature-graphic.html` → `render_feature_graphic.sh`.
+- **Store graphics never show real members.** Use the fictional demo cast on
+  staging with illustrated portraits. Screens and graphics are declared as
+  AI-assisted in Play Console's AI asset labelling; the app icon is not.
+- Hindi and Urdu listings inherit the default (English) graphics.
+
+## 7. Website (silarah.com and app.silarah.com)
+
+- `site/` → Cloudflare Pages project `silarah`; `site-app/` → project
+  `silarah-app`. Deploy:
+  `wrangler pages deploy site --project-name silarah --branch main --commit-hash <sha>`
+  (and `site-app` / `silarah-app`).
+- **Edit the HTML in `site/` directly.** `tool/build_city_pages.py` and
+  `tool/build_site_languages.py` are historical; rerunning them overwrites SEO
+  work.
+- Bump the stylesheet query (`styles.css?v=YYYYMMDD`) on every page when
+  `styles.css` changes.
+- `site/_worker.js` personalises pages at the edge (state name, outside-India
+  note, language offer) and **switches every "Android access" button to the
+  Google Play listing automatically once the public listing exists**.
+  `site-app/_worker.js` redirects app.silarah.com to Play the same way. Local
+  test override: `--binding PLAY_LISTING_STATUS=live|not-live` with
+  `wrangler pages dev`.
+- SEO / AEO / GEO: every indexable page has a title (≈50–60 chars), a
+  description (≈120–160), canonical, Open Graph/Twitter tags and JSON-LD;
+  `sitemap.xml` lists every page; `llms.txt` holds verified facts for AI
+  assistants; `robots.txt` allows search and AI crawlers; `404.html` returns a
+  real 404. Keep `llms.txt` and the home JSON-LD in step with prices and
+  features.
+- After each deploy: `node tool/indexnow_submit.mjs` (Bing and others) and,
+  for big changes, resubmit the sitemap in Google Search Console.
+- Website tests: `test/public_site_launch_readiness_test.dart`,
+  `test/public_app_link_wiring_test.dart`, `test/play_compliance_truthfulness_test.dart`.
+- Never claim member counts, success stories or rankings.
+
+## 8. Legal
+
+- Policy text lives in `lib/core/legal/legal_documents.dart` (version and
+  effective date) with translations in `legal_translations.dart`, mirrored on
+  `site/*/index.html`. Current version 2.8.0 (29 November 2026).
+- A policy change needs: draft for the owner's approval, version bump, a
+  migration that records the new consent version, the site pages, and the
+  legal tests.
+- Silarah refunds only its own mistakes (double charge, wrong amount, fault on
+  our side) and unauthorised charges. Legal text must be exact and checked
+  against Indian law (DPDP Act, IT Rules, Consumer Protection).
+
+## 9. Owner's working rules
+
+1. Staging first; ask before any production change.
+2. Root-cause fixes only; no workarounds that hide a problem.
+3. When unsure how something should behave, copy the proven pattern of
+   WhatsApp, Telegram or Instagram and say which one.
+4. Never enter passwords or one-time codes; the owner types sign-in codes.
+5. Never print or commit secrets.
+6. Photos publish instantly and are reviewed after (owner's choice); don't
+   re-report this as a bug.
+7. Photo attestation (`PHOTO_ATTESTATION_REQUIRED`) stays off until a
+   Play-delivered build logs valid App Check tokens.
+8. Keep everything simple for the owner: plain language, decisions summarised,
+   one question at a time.
+
+## 10. Where to find things
+
+| Need | Look in |
+|---|---|
+| App code | `lib/` (features under `lib/features/`, shared under `lib/core/`) |
+| Tests | `test/` (run `flutter test`; ~1,340 tests) |
+| Database | `supabase/migrations/`, `supabase/functions/`, `supabase/tests/` |
+| Admin panel | `admin/` |
+| Release material | `release/` (listing, data safety, reviewer notes, checklists) |
+| Design system | [DESIGN.md](../DESIGN.md) |
+| Audits and plans | `docs/` (security audit, final audit, launch readiness, backlog) |

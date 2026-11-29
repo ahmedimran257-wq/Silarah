@@ -1,4 +1,8 @@
-"""Builds the Hindi and Urdu home pages of silarah.com from one template.
+"""HISTORICAL — do not rerun. Since 29 Nov 2026 the HTML in site/ is the source of
+truth (SEO titles, structured data, footer links and new pages were edited
+there directly). Rerunning this script would overwrite those changes.
+
+Builds the Hindi and Urdu home pages of silarah.com from one template.
 
 Run from the repository root:  python tool/build_site_languages.py
 The pages reuse the English home page's sections and stylesheet; policies stay

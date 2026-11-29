@@ -1,4 +1,8 @@
-"""Builds the city landing pages of silarah.com.
+"""HISTORICAL — do not rerun. Since 29 Nov 2026 the HTML in site/ is the source of
+truth (SEO titles, structured data, footer links and new pages were edited
+there directly). Rerunning this script would overwrite those changes.
+
+Builds the city landing pages of silarah.com.
 
 Run from the repository root:  python tool/build_city_pages.py
 Each page carries its own local context. Never add member counts, success

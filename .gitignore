@@ -74,3 +74,8 @@ rest-api/
 
 # Crashlytics Gradle plugin tool cache (dump_syms)
 .crashlytics/
+
+# Private notes for Claude sessions (accounts, fixtures); never commit.
+CLAUDE.local.md
+# Device QA screenshots can show real phones and accounts; keep them local.
+release/device-qa-*/
