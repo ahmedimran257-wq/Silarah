@@ -53,6 +53,34 @@ void main() {
     });
   }
 
+  for (final visual in SilarahEmptyVisual.values) {
+    testWidgets('$visual plays its story once and then rests', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(_host(visual));
+      await tester.pump(SilarahEmptyStateStory.duration);
+      await tester.pumpAndSettle();
+      // Nothing keeps drawing: an idle screen costs no frames.
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pump(const Duration(seconds: 10));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  test('no empty-state scene loops', () {
+    for (final path in [
+      'lib/core/widgets/silarah_empty_state.dart',
+      'lib/features/home/widgets/discovery_empty_state.dart',
+    ]) {
+      expect(File(path).readAsStringSync(), isNot(contains('.repeat(')),
+          reason: path);
+    }
+  });
+
   testWidgets('motion system honors reduced-motion accessibility',
       (tester) async {
     await tester.pumpWidget(

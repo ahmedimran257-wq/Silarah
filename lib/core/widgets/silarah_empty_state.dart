@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_curves.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_typography.dart';
 import 'buttons/silarah_pressable.dart';
@@ -11,7 +12,10 @@ import 'buttons/silarah_pressable.dart';
 /// Purpose-built motion scenes used by empty states.
 ///
 /// These are intentionally semantic rather than decorative: every scene
-/// describes the content that will eventually occupy the screen.
+/// describes the content that will eventually occupy the screen. Each scene
+/// plays its story once and then rests completely still: a looping
+/// decoration kept the whole screen redrawing 60 times a second while idle
+/// (measured on a OnePlus, 29 Nov 2026), which costs battery and heat.
 enum SilarahEmptyVisual {
   discovery,
   interests,
@@ -21,6 +25,11 @@ enum SilarahEmptyVisual {
   connection,
   calls,
   neutral,
+}
+
+/// How long an empty-state scene moves before it rests.
+abstract final class SilarahEmptyStateStory {
+  static const duration = Duration(milliseconds: 2600);
 }
 
 class SilarahEmptyState extends StatefulWidget {
@@ -57,8 +66,8 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
     super.initState();
     _motion = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 5200),
-    )..repeat();
+      duration: SilarahEmptyStateStory.duration,
+    );
   }
 
   @override
@@ -66,12 +75,13 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
     super.didChangeDependencies();
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion && _motion.isAnimating) {
+    if (reduceMotion) {
+      // The finished, resting composition with no motion at all.
       _motion
         ..stop()
-        ..value = 0.38;
-    } else if (!reduceMotion && !_motion.isAnimating) {
-      _motion.repeat();
+        ..value = 1;
+    } else if (_motion.isDismissed) {
+      _motion.forward();
     }
   }
 
@@ -197,8 +207,14 @@ class _EmptyScenePainter extends CustomPainter {
     ..color = _gold.withValues(alpha: alpha)
     ..style = PaintingStyle.fill;
 
-  double _wave([double offset = 0]) =>
-      (math.sin((progress + offset) * math.pi * 2) + 1) / 2;
+  /// Rises and returns to rest once over the story: 0 at the start and at
+  /// the end, so every scene finishes in its resting pose.
+  double _lift([double begin = 0, double span = 1]) =>
+      math.sin(_window(begin, span) * math.pi);
+
+  /// [progress] remapped to a window of the story, for staggered beats.
+  double _window(double begin, double span) =>
+      ((progress - begin) / span).clamp(0.0, 1.0);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -249,8 +265,10 @@ class _EmptyScenePainter extends CustomPainter {
 
   void _paintDiscovery(Canvas canvas, Size size) {
     const horizonY = 108.0;
-    final scanTravel = (1 - math.cos(progress * math.pi * 2)) / 2;
-    final scanX = 28 + (152 * scanTravel);
+    // The scanner crosses to the far frame, then settles on the centre one.
+    final out = AppCurves.transition.transform(_window(0, .55));
+    final back = AppCurves.reveal.transform(_window(.55, .45));
+    final scanX = 28 + 152 * out - 76 * back;
 
     canvas.drawLine(
       const Offset(18, horizonY),
@@ -264,7 +282,7 @@ class _EmptyScenePainter extends CustomPainter {
       Rect.fromLTWH(140, 50, 42, 58),
     ];
     for (var i = 0; i < frames.length; i++) {
-      final frame = frames[i].translate(0, -1.5 * _wave(i * 0.18));
+      final frame = frames[i].translate(0, -2 * _lift(i * .14, .5));
       final active = (scanX - frame.center.dx).abs() < 32;
       canvas.drawRRect(
         RRect.fromRectAndRadius(frame, const Radius.circular(11)),
@@ -321,6 +339,10 @@ class _EmptyScenePainter extends CustomPainter {
     _paintIdentityNode(canvas, left, active: !sent);
     _paintIdentityNode(canvas, right, active: sent);
 
+    // A soft halo settles on the diamond once the interest has arrived.
+    final arrived = AppCurves.reveal.transform(_window(.6, .4));
+    canvas.drawCircle(center, 16, _fill(0.08 * arrived));
+    canvas.drawCircle(center, 13, _line(0.22 * arrived, 1));
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(math.pi / 4);
@@ -356,7 +378,7 @@ class _EmptyScenePainter extends CustomPainter {
       );
     canvas.drawPath(shoulders, _line(0.44, 1.15));
     if (active) {
-      canvas.drawCircle(center, 25 + (_wave() * 2), _line(0.09));
+      canvas.drawCircle(center, 25 + _lift() * 2, _line(0.09));
     }
   }
 
@@ -370,7 +392,7 @@ class _EmptyScenePainter extends CustomPainter {
     const span = 76.0;
     const start = 104 - span / 2;
     for (var i = 0; i < bars; i++) {
-      final phase = _wave(i / bars);
+      final phase = .45 + .55 * _lift(i / bars * .35, .65);
       final envelope = math.sin((i + 1) / (bars + 1) * math.pi);
       final height = 6 + 26 * envelope * (0.35 + 0.65 * phase);
       final x = start + i * (span / (bars - 1));
@@ -392,7 +414,7 @@ class _EmptyScenePainter extends CustomPainter {
   }
 
   void _paintConversation(Canvas canvas, Size size) {
-    final drift = 2.5 * _wave();
+    final drift = 2.5 * _lift();
     final left = RRect.fromRectAndRadius(
       Rect.fromLTWH(28, 26 + drift, 98, 60),
       const Radius.circular(16),
@@ -416,7 +438,7 @@ class _EmptyScenePainter extends CustomPainter {
     canvas.drawPath(rightTail, _line(0.64, 1.6));
 
     for (var i = 0; i < 3; i++) {
-      final phase = _wave(i * 0.13);
+      final phase = _lift(.25 + i * .1, .45);
       canvas.drawCircle(
         Offset(111 + (i * 17), 86 - drift - (phase * 3)),
         3,
@@ -428,7 +450,8 @@ class _EmptyScenePainter extends CustomPainter {
   }
 
   void _paintSavedProfiles(Canvas canvas, Size size) {
-    final parallax = _wave() * 2;
+    final parallax = 2 * AppCurves.reveal.transform(_window(0, .7));
+    final drop = AppCurves.tactile.transform(_window(.45, .55));
     final back = RRect.fromRectAndRadius(
       Rect.fromLTWH(38 - parallax, 34, 74, 82),
       const Radius.circular(13),
@@ -457,7 +480,10 @@ class _EmptyScenePainter extends CustomPainter {
       ..lineTo(151.5, 31)
       ..lineTo(145, 36)
       ..close();
-    canvas.drawPath(bookmark, _fill(0.82));
+    canvas.save();
+    canvas.translate(0, -10 * (1 - drop));
+    canvas.drawPath(bookmark, _fill(0.82 * drop.clamp(0.0, 1.0)));
+    canvas.restore();
     canvas.drawLine(
       const Offset(45, 122),
       Offset(164 + parallax, 122),
@@ -480,20 +506,18 @@ class _EmptyScenePainter extends CustomPainter {
         _fill(0.82 * math.sin(progress * math.pi)),
       );
     }
-    for (final point in const [
-      Offset(26, 84),
-      Offset(104, 68),
-      Offset(182, 50)
-    ]) {
-      canvas.drawCircle(point, 9, _line(0.5, 1.4));
-      canvas.drawCircle(point, 2.4, _fill(0.7));
+    const points = [Offset(26, 84), Offset(104, 68), Offset(182, 50)];
+    for (var i = 0; i < points.length; i++) {
+      final lit = AppCurves.reveal.transform(_window(i * .45, .15));
+      canvas.drawCircle(points[i], 9, _line(0.3 + 0.2 * lit, 1.4));
+      canvas.drawCircle(points[i], 2.4, _fill(0.4 + 0.3 * lit));
     }
   }
 
   void _paintNeutral(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     canvas.drawLine(const Offset(30, 66), const Offset(178, 66), _line(0.16));
-    canvas.drawCircle(center, 28 + _wave() * 2, _line(0.26, 1.2));
+    canvas.drawCircle(center, 28 + _lift() * 2, _line(0.26, 1.2));
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(math.pi / 4);

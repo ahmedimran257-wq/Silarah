@@ -165,6 +165,23 @@ void main() {
     });
   }
 
+  testWidgets('the arch draws, gleams once and then rests completely still',
+      (tester) async {
+    await tester.pumpWidget(
+      _host(_state(DiscoveryFilter.empty, _Calls())),
+    );
+    // Entrance (1.5 s) and one gleam (2.4 s), then no frame is ever asked
+    // for again: a looping gleam kept the screen redrawing while idle.
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(seconds: 10));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('reduced motion shows the settled scene with no looping frames',
       (tester) async {
     await tester.pumpWidget(

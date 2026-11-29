@@ -103,10 +103,19 @@ class _DiscoveryEmptyStateState extends State<DiscoveryEmptyState>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
+    // One light gleam across the arch after it is drawn, then stillness.
+    // A looping gleam kept Discover redrawing 60 times a second while idle.
     _idle = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 7200),
+      duration: const Duration(milliseconds: 2400),
     );
+    _entrance.addStatusListener(_startGleam);
+  }
+
+  void _startGleam(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _idle.isDismissed) {
+      _idle.forward();
+    }
   }
 
   @override
@@ -116,19 +125,20 @@ class _DiscoveryEmptyStateState extends State<DiscoveryEmptyState>
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (reduceMotion) {
       _entrance.value = 1;
-      // A resting frame between light sweeps: glow present, no motion.
+      // The settled scene: glow present, no motion.
       _idle
         ..stop()
-        ..value = 0.62;
-    } else {
-      if (_entrance.isDismissed) _entrance.forward();
-      if (!_idle.isAnimating) _idle.repeat();
+        ..value = 1;
+    } else if (_entrance.isDismissed) {
+      _entrance.forward();
     }
   }
 
   @override
   void dispose() {
-    _entrance.dispose();
+    _entrance
+      ..removeStatusListener(_startGleam)
+      ..dispose();
     _idle.dispose();
     super.dispose();
   }
@@ -409,8 +419,9 @@ class _StarGlyphPainter extends CustomPainter {
 }
 
 /// Mihrab arch with a faint khatam lattice, a gold star at its heart and a
-/// soft glow. [entrance] runs once (0→1); [idle] loops for the resting
-/// breathe and the occasional light sweep across the arch.
+/// soft glow. [entrance] draws the scene once (0→1); [idle] then runs once
+/// (0→1): a single light gleam across the arch while the glow blooms to its
+/// resting strength. At 1 the scene is still.
 class DiscoveryArchPainter extends CustomPainter {
   const DiscoveryArchPainter({
     required this.entrance,
@@ -443,7 +454,8 @@ class DiscoveryArchPainter extends CustomPainter {
     final cx = size.width / 2;
     final ground = size.height - 10;
     final arch = Rect.fromLTRB(cx - 62, 12, cx + 62, ground);
-    final breathe = (math.sin(idle * math.pi * 2) + 1) / 2;
+    // The glow blooms with the gleam and rests at half strength.
+    final breathe = .5 * AppCurves.reveal.transform(idle);
 
     final fade = _phase(entrance, 0, .55);
     final draw = _phase(entrance, .04, .7, AppCurves.transition);
@@ -536,8 +548,8 @@ class DiscoveryArchPainter extends CustomPainter {
       }
     }
 
-    // A slow diagonal light sweep, then a long rest.
-    final sweep = (idle / .32).clamp(0.0, 1.0);
+    // One slow diagonal light gleam, then rest.
+    final sweep = idle;
     if (sweep > 0 && sweep < 1 && entrance >= 1) {
       final x = arch.left - 60 + (arch.width + 120) * Curves.easeInOut.transform(sweep);
       final band = Rect.fromLTRB(x - 40, arch.top, x + 40, ground);
@@ -579,8 +591,7 @@ class DiscoveryArchPainter extends CustomPainter {
     // Gold khatam star at the heart of the arch, settling from a small turn.
     if (star > 0) {
       final center = Offset(cx, arch.top + arch.height * .5);
-      final rotation =
-          (1 - star) * -math.pi / 8 + math.sin(idle * math.pi * 2) * .035;
+      final rotation = (1 - star) * -math.pi / 8;
       final radius = 20 * (.82 + .18 * star);
       canvas.drawCircle(
         center,
