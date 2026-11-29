@@ -102,6 +102,19 @@ void main() {
     expect(File('site/assets/silarah-wordmark-v2.png').existsSync(), isTrue);
   });
 
+  test('Android handoff opens Google Play only once the public listing exists',
+      () {
+    final worker = File('site-app/_worker.js').readAsStringSync();
+    expect(worker,
+        contains('https://play.google.com/store/apps/details?id=\${PACKAGE}'));
+    expect(worker, contains("const PACKAGE = 'com.silarah.app';"));
+    // Only a real listing page counts; 404s and errors keep the holding page.
+    expect(worker, contains('response.status !== 200'));
+    expect(worker, contains("return 'not-live';"));
+    expect(worker, contains('env.ASSETS.fetch(request)'));
+    expect(worker, contains("'cache-control': 'no-store'"));
+  });
+
   test('Android handoff is truthful, non-indexable and never starts web auth',
       () {
     final launch = File('site-app/index.html').readAsStringSync();
