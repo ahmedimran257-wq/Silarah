@@ -125,12 +125,12 @@ void main() {
       auth.indexOf('bindPendingTransactionToEmail(normalizedEmail)'),
       lessThan(auth.indexOf('auth.signInWithOtp(')),
     );
-    // Staff invitations prepare the address first.
+    // Staff invitations prepare the address first (since 9dac418 the staff
+    // account is created with the admin API, then emailed a link).
     final staff = read('admin/src/app/(staff)/actions.ts');
-    expect(
-      staff.indexOf('run("admin_prepare_staff_invite"'),
-      lessThan(staff.indexOf('inviteUserByEmail(')),
-    );
+    final prepare = staff.indexOf('run("admin_prepare_staff_invite"');
+    expect(prepare, greaterThan(-1));
+    expect(prepare, lessThan(staff.indexOf('auth.admin.createUser(')));
   });
 
   test('a blocked chat message explains itself', () {
