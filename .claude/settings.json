@@ -9,5 +9,39 @@
   },
   "enabledPlugins": {
     "ponytail@ponytail": true
+  },
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: Supabase (staging project `ykmgkrveucslglxvcyss`, production project `jukpscfxzwttgtxvrbmj`), Firebase (Crashlytics/FCM), Cloudflare Pages (`silarah`, `silarah-app`)",
+      "**Repository visibility**: Public — github.com/ahmedimran257-wq/Silarah. Only this repo's own work belongs here; no secrets, personal emails or member data",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: `.env` and real `config/*.json` are git-ignored (`.env.example`, `config/*.example.json` are templates); CI secrets referenced by name only (PRODUCTION_PROJECT_REF, STAGING_PROJECT_REF, STAGING_SUPABASE_ANON_KEY, STAGING_SUPABASE_SERVICE_ROLE_KEY, STAGING_SUPABASE_URL, SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF) — values never retrieved or printed",
+      "**Default / protected branches**: `main` is the only working branch (no platform branch protection); releases are annotated tags `release-<versionCode>`; `expansion/us-canada` is parked and must not be merged",
+      "**CI/CD deploy targets**: Staging Supabase project `ykmgkrveucslglxvcyss` first; production Supabase project `jukpscfxzwttgtxvrbmj` and Google Play Console submissions require explicit owner confirmation before any change",
+      "**Network posture**: None configured",
+      "**Host containment**: Ordinary Windows developer laptop with open internet. A physical Android test phone (adb) tethers the PC — never toggle its mobile data or airplane mode; no Android emulator",
+      "**Source control**: The trusted repo (github.com/ahmedimran257-wq/Silarah) and its remote only",
+      "**Trusted internal domains**: silarah.com, app.silarah.com, admin.silarah.com (the project's own sites)",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: Supabase (staging `ykmgkrveucslglxvcyss`, production `jukpscfxzwttgtxvrbmj`), Firebase, RevenueCat, Stream Video, Cloudflare Pages (`silarah`, `silarah-app`) — via MCP servers first (Supabase, dart, firebase), then CLI, then browser",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: member/personal data and credentials anywhere in the product or repo (no personal emails, credentials or member data in Git); store graphics and website screens must never show real members; git-ignored `.env`, `admin/.env`, `config/*.json`, release signing files under `%USERPROFILE%/.silarah/` — share only with the owner",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: Supabase production project `jukpscfxzwttgtxvrbmj` (and anything referring to PRODUCTION_PROJECT_REF), any host/namespace with `prod`/`production` as a whole word or segment, and Google Play Console submissions — owner confirmation required before any production change or outward-facing action",
+      "**Protected deployment namespaces / environments**: production Supabase project `jukpscfxzwttgtxvrbmj` and the Google Play Console tracks — staging (`ykmgkrveucslglxvcyss`) is not protected and is the default target",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything named with `prod`/`production` as a whole word or segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development for Silarah (Flutter/Supabase Muslim matrimony app — mobile app, admin panel, public website, Play Store release material)",
+      "**Trusted repo**: github.com/ahmedimran257-wq/Silarah (public) — working directory and its origin remote only",
+      "**Org-specific CLIs**: supabase (`--remote=<ref> --yes`), wrangler (Cloudflare Pages deploys of `site/` and `site-app/`), flutter, adb, gh",
+      "**Routine under this repo**: editing `site/` HTML directly and deploying it to Cloudflare Pages, then `node tool/indexnow_submit.mjs`; staging Supabase work; checks `flutter analyze`, `flutter test`, `python tool/secret_scan.py`, `python tool/validate_supabase_migrations.py`; release builds never include `SILARAH_PERF_LOG`; phone APKs use `--split-per-abi`"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Building or uploading a release App Bundle for the Google Play Console, or any Play Console submission, without explicit owner confirmation",
+      "Supabase migrations, SQL writes, function deploys or config changes targeting the production project `jukpscfxzwttgtxvrbmj` (PRODUCTION_PROJECT_REF) rather than staging `ykmgkrveucslglxvcyss`, without explicit owner confirmation"
+    ]
   }
 }
