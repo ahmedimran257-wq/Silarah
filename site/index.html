@@ -50,7 +50,43 @@
           "width": 512,
           "height": 512
         },
-        "areaServed": {"@type":"Country","name":"India"}
+        "areaServed": {
+          "@type": "Country",
+          "name": "India"
+        },
+        "description": "Silarah is a Muslim matrimony app in India for serious nikah introductions, with private photos, optional wali (guardian) involvement and private voice calls between matches.",
+        "contactPoint": [
+          {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "support@silarah.com",
+            "areaServed": "IN",
+            "availableLanguage": [
+              "English",
+              "Hindi",
+              "Urdu"
+            ]
+          },
+          {
+            "@type": "ContactPoint",
+            "contactType": "safety",
+            "email": "safety@silarah.com",
+            "areaServed": "IN"
+          },
+          {
+            "@type": "ContactPoint",
+            "contactType": "privacy",
+            "email": "privacy@silarah.com",
+            "areaServed": "IN"
+          }
+        ],
+        "knowsAbout": [
+          "Muslim matrimony",
+          "Nikah",
+          "Rishta",
+          "Wali / guardian involvement",
+          "Online safety for matrimonial introductions"
+        ]
       },
       {
         "@type": "WebSite",
@@ -58,8 +94,18 @@
         "name": "Silarah",
         "url": "https://silarah.com/",
         "description": "Premium Muslim matrimony app in India for serious nikah introductions.",
-        "inLanguage": "en-IN",
-        "publisher": {"@id":"https://silarah.com/#organization"}
+        "inLanguage": [
+          "en-IN",
+          "hi-IN",
+          "ur-IN"
+        ],
+        "publisher": {
+          "@id": "https://silarah.com/#organization"
+        },
+        "alternateName": [
+          "Silarah Muslim Matrimony",
+          "سيلارا"
+        ]
       },
       {
         "@type": "MobileApplication",
@@ -71,7 +117,13 @@
         "url": "https://app.silarah.com/",
         "inLanguage": "en-IN",
         "countriesSupported": "IN",
-        "availableLanguage": ["en", "hi", "ur"],
+        "availableLanguage": [
+          "en",
+          "hi",
+          "ur",
+          "bn",
+          "ar"
+        ],
         "screenshot": [
           "https://silarah.com/assets/screens/discover-640.webp",
           "https://silarah.com/assets/screens/calls-640.webp",
@@ -81,7 +133,10 @@
           "https://silarah.com/assets/screens/guardian-640.webp",
           "https://silarah.com/assets/screens/chat-640.webp"
         ],
-        "audience": {"@type":"Audience","audienceType":"Adults seeking Muslim matrimonial introductions"},
+        "audience": {
+          "@type": "Audience",
+          "audienceType": "Adults seeking Muslim matrimonial introductions"
+        },
         "offers": [
           {
             "@type": "Offer",
@@ -96,19 +151,109 @@
             "priceCurrency": "INR",
             "category": "three-month subscription",
             "availability": "https://schema.org/PreOrder"
+          },
+          {
+            "@type": "Offer",
+            "name": "20 voice call minutes",
+            "price": "19",
+            "priceCurrency": "INR",
+            "category": "voice call minute pack (Premium add-on)",
+            "availability": "https://schema.org/PreOrder"
+          },
+          {
+            "@type": "Offer",
+            "name": "60 voice call minutes",
+            "price": "49",
+            "priceCurrency": "INR",
+            "category": "voice call minute pack (Premium add-on)",
+            "availability": "https://schema.org/PreOrder"
+          },
+          {
+            "@type": "Offer",
+            "name": "150 voice call minutes",
+            "price": "99",
+            "priceCurrency": "INR",
+            "category": "voice call minute pack (Premium add-on)",
+            "availability": "https://schema.org/PreOrder"
+          },
+          {
+            "@type": "Offer",
+            "name": "350 voice call minutes",
+            "price": "199",
+            "priceCurrency": "INR",
+            "category": "voice call minute pack (Premium add-on)",
+            "availability": "https://schema.org/PreOrder"
           }
         ],
-        "publisher": {"@id": "https://silarah.com/#organization"}
+        "publisher": {
+          "@id": "https://silarah.com/#organization"
+        },
+        "alternateName": "Silarah: Muslim Matrimony",
+        "applicationSubCategory": "Matrimony",
+        "featureList": [
+          "Private photos: visible to everyone, after mutual interest, or by approval",
+          "Private voice calls between matches without sharing phone numbers; calls are never recorded",
+          "Optional wali / guardian mode for family involvement",
+          "Interest first, then chat: messaging opens after both people accept",
+          "Women message and answer calls free",
+          "Profile-photo verification with human review",
+          "Filters for sect, deen level, education, family type, marital status and mother tongue",
+          "Compatibility insights based on stated preferences",
+          "Sign in with a verified email or Continue with Google; no phone number or KYC",
+          "English, Hindi, Urdu, Bengali, Arabic and more languages"
+        ]
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
-          {"@type":"Question","name":"Is Silarah a dating app?","acceptedAnswer":{"@type":"Answer","text":"No. Silarah is designed for adults seeking serious Muslim matrimonial introductions."}},
-          {"@type":"Question","name":"How much is Silarah Premium?","acceptedAnswer":{"@type":"Answer","text":"India launch plans are ₹299 monthly or ₹749 every 3 months. The final price, renewal date and billing terms are shown by Google Play before purchase."}},
-{"@type":"Question","name":"Can women message for free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Women can read and send messages after a mutual match without a subscription. Men need active Premium to send. Accounts use verified email; no phone number or KYC is required."}},
-{"@type":"Question","name":"Can I call a match without sharing my phone number?","acceptedAnswer":{"@type":"Answer","text":"Yes. Matches can talk through private voice calls inside Silarah, so nobody sees your phone number. Calls are never recorded. Women answer calls free; starting a call needs Premium, which includes 30 call minutes every 30 days."}},
-{"@type":"Question","name":"Where is Silarah available?","acceptedAnswer":{"@type":"Answer","text":"This release is available only to adults in India on Android. iOS and other countries are not supported in this release."}},
-          {"@type":"Question","name":"How does photo verification work?","acceptedAnswer":{"@type":"Answer","text":"A guided look, smile and blink check is human-reviewed against the profile photo. Temporary captures are deleted after review and within 48 hours. No government ID or face template is used."}}
+          {
+            "@type": "Question",
+            "name": "Is Silarah a dating app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Silarah is designed for adults seeking serious Muslim matrimonial introductions."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much is Silarah Premium?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "India launch plans are ₹299 monthly or ₹749 every 3 months. The final price, renewal date and billing terms are shown by Google Play before purchase."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can women message for free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Women can read and send messages after a mutual match without a subscription. Men need active Premium to send. Accounts use verified email; no phone number or KYC is required."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I call a match without sharing my phone number?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Matches can talk through private voice calls inside Silarah, so nobody sees your phone number. Calls are never recorded. Women answer calls free; starting a call needs Premium, which includes 30 call minutes every 30 days."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is Silarah available?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "This release is available only to adults in India on Android. iOS and other countries are not supported in this release."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does photo verification work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A guided look, smile and blink check is human-reviewed against the profile photo. Temporary captures are deleted after review and within 48 hours. No government ID or face template is used."
+            }
+          }
         ]
       }
     ]
@@ -529,7 +674,7 @@
   <footer class="site-footer">
     <div class="shell footer-grid">
       <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">S</span><span>Silarah</span></a><p>Muslim matrimony, approached with intention. Available only in India on Android for this release.</p></div>
-      <div><b>Explore</b><a href="#experience">Experience</a><a href="#pricing">Pricing</a><a href="/muslim-matrimony-india/">Muslim Matrimony India</a><a href="/guides/">Guides</a><a href="/about/">About</a></div>
+      <div><b>Explore</b><a href="#experience">Experience</a><a href="#pricing">Pricing</a><a href="/muslim-matrimony-india/">Muslim Matrimony India</a><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/sunni-muslim-matrimony/">Sunni matrimony</a><a href="/shia-muslim-matrimony/">Shia matrimony</a><a href="/muslim-second-marriage/">Divorced &amp; widowed</a><a href="/muslim-matrimony-for-women/">For Muslim women</a></div>
       <div><b>Trust</b><a href="/safety/">Safety Centre</a><a href="/community-guidelines/">Community Guidelines</a><a href="/verification-policy/">Verification Policy</a><a href="/guardian-policy/">Guardian Policy</a></div>
       <div><b>Support</b><a href="/faq/">FAQ</a><a href="/help/">Help Centre</a><a href="/delete-account/">Delete Account</a><a href="mailto:support@silarah.com">support@silarah.com</a></div>
       <div><b>Legal</b><a href="/legal/">Legal Centre</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund-policy/">Refund Policy</a></div>

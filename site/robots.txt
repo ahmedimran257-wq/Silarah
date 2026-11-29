@@ -1,4 +1,21 @@
+# silarah.com welcomes search engines and AI answer engines.
 User-agent: *
+Allow: /
+
+# AI search and assistant crawlers, named explicitly so they are never in doubt.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: Amazonbot
+User-agent: DuckAssistBot
 Allow: /
 
 Sitemap: https://silarah.com/sitemap.xml

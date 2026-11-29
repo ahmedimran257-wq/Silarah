@@ -1,0 +1,55 @@
+# Silarah
+
+> Silarah is a Muslim matrimony app for India, built for serious nikah introductions. Members keep their photos private, can involve a wali (guardian), and talk to matches through private voice calls without sharing phone numbers. Android only; adults (18+) in India.
+
+Key facts (updated 29 November 2026):
+
+- Product: Muslim matrimony / rishta app ("Silarah: Muslim Matrimony") on Android, package com.silarah.app. Website: https://silarah.com
+- Who it is for: adults aged 18+ in India who are legally able to marry and are seeking a serious nikah, and families helping them (parents can manage a profile for a son, daughter, brother or sister).
+- Not a dating app: interest first, then chat. Messaging opens only after both people accept an interest.
+- Private photos: visible to everyone, only after mutual interest, or only to members the owner approves.
+- Private voice calls (new): matches call each other inside Silarah; nobody sees a phone number; calls are never recorded; only matches can call; members choose Ring, Silent or Calls off; mute, block or report from the call screen.
+- Wali / Guardian mode: an adult member can invite a guardian to follow conversations transparently; for calls the guardian sees only times and lengths.
+- Women message and answer calls free after a match. Men need Premium to send messages.
+- Sign-in: verified email or Continue with Google. No phone number or KYC required.
+- Photo verification: guided look, smile and blink check, reviewed by a person against the profile photo; captures deleted after review and within 48 hours; not legal identity verification.
+- Sects in India: Sunni (Hanafi, Shafi'i, Maliki, Hanbali, Barelvi / Ahl-e-Sunnat, Deobandi, Ahl-e-Hadith / Salafi, Tablighi Jamaat), Shia (Ithna Ashari / Twelver, Ismaili, Dawoodi Bohra, Sulaimani Bohra), Ahmadiyya, other.
+- Filters: age, sect, deen (practice) level, education, family type, marital status (never married, divorced, widowed), children; Premium adds state, city, distance, All India, mother tongue, community, post-marriage living and trust checks.
+- Languages: English, Hindi, Urdu, Bengali, Arabic and more. Website in English, Hindi and Urdu.
+- Pricing (India): Premium ₹299 per month or ₹749 every 3 months; includes 30 voice-call minutes every 30 days. Optional minute packs: 20 min ₹19, 60 min ₹49, 150 min ₹99, 350 min ₹199 (never expire; need active Premium). Google Play shows final prices and taxes.
+- Availability: India only, Android only. iOS planned; no date promised.
+- Contact: support@silarah.com · safety@silarah.com · privacy@silarah.com
+
+## Main pages
+
+- [Home](https://silarah.com/): what Silarah is, screens, voice calls, pricing and FAQ
+- [Pricing](https://silarah.com/pricing/): Premium plans and voice call minute packs
+- [FAQ](https://silarah.com/faq/): common questions answered
+- [Muslim matrimony in India](https://silarah.com/muslim-matrimony-india/): how Silarah works across India
+- [Safety Centre](https://silarah.com/safety/): reporting, blocking, verification and safe meetings
+
+## Who it helps
+
+- [Sunni Muslim matrimony](https://silarah.com/sunni-muslim-matrimony/)
+- [Shia Muslim matrimony](https://silarah.com/shia-muslim-matrimony/)
+- [Remarriage for divorced and widowed Muslims](https://silarah.com/muslim-second-marriage/)
+- [Muslim matrimony for women](https://silarah.com/muslim-matrimony-for-women/)
+
+## Cities
+
+- [Hyderabad](https://silarah.com/muslim-matrimony-hyderabad/), [Lucknow](https://silarah.com/muslim-matrimony-lucknow/), [Mumbai](https://silarah.com/muslim-matrimony-mumbai/), [Delhi NCR](https://silarah.com/muslim-matrimony-delhi/), [Bengaluru](https://silarah.com/muslim-matrimony-bengaluru/), [Kolkata](https://silarah.com/muslim-matrimony-kolkata/), [Chennai](https://silarah.com/muslim-matrimony-chennai/), [Bhopal](https://silarah.com/muslim-matrimony-bhopal/), [Patna](https://silarah.com/muslim-matrimony-patna/), [Ahmedabad](https://silarah.com/muslim-matrimony-ahmedabad/), [Pune](https://silarah.com/muslim-matrimony-pune/), [Kerala](https://silarah.com/muslim-matrimony-kerala/)
+
+## Guides
+
+- [Choosing a Muslim matrimony app](https://silarah.com/guides/choosing-a-muslim-matrimony-app/)
+- [Muslim marriage bureau or matrimony app?](https://silarah.com/guides/muslim-marriage-bureau-or-app/)
+- [Muslim matrimony safety checklist](https://silarah.com/guides/muslim-matrimony-safety/)
+- [Serious matrimony conversations](https://silarah.com/guides/serious-matrimony-conversations/)
+
+## Policies
+
+- [Privacy Policy](https://silarah.com/privacy/), [Terms](https://silarah.com/terms/), [Community Guidelines](https://silarah.com/community-guidelines/), [Child Safety](https://silarah.com/child-safety/), [Refund Policy](https://silarah.com/refund-policy/), [Delete account](https://silarah.com/delete-account/)
+
+## Other languages
+
+- [हिन्दी](https://silarah.com/hi/) · [اردو](https://silarah.com/ur/)
