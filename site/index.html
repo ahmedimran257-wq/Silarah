@@ -31,7 +31,7 @@
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" as="image" href="/assets/campaign/hero-768.webp" imagesrcset="/assets/campaign/hero-768.webp 768w, /assets/campaign/hero-1536.webp 1536w" imagesizes="(max-width: 900px) 100vw, 58vw" type="image/webp">
-  <link rel="stylesheet" href="/styles.css?v=20261114">
+  <link rel="stylesheet" href="/styles.css?v=20261129">
   <link rel="stylesheet" href="/motion.css?v=20260920-1">
   <script defer src="/assets/site.js?v=20261106"></script>
   <script type="application/ld+json">
@@ -74,6 +74,7 @@
         "availableLanguage": ["en", "hi", "ur"],
         "screenshot": [
           "https://silarah.com/assets/screens/discover-640.webp",
+          "https://silarah.com/assets/screens/calls-640.webp",
           "https://silarah.com/assets/screens/profile-640.webp",
           "https://silarah.com/assets/screens/filters-640.webp",
           "https://silarah.com/assets/screens/privacy-640.webp",
@@ -105,6 +106,7 @@
           {"@type":"Question","name":"Is Silarah a dating app?","acceptedAnswer":{"@type":"Answer","text":"No. Silarah is designed for adults seeking serious Muslim matrimonial introductions."}},
           {"@type":"Question","name":"How much is Silarah Premium?","acceptedAnswer":{"@type":"Answer","text":"India launch plans are ₹299 monthly or ₹749 every 3 months. The final price, renewal date and billing terms are shown by Google Play before purchase."}},
 {"@type":"Question","name":"Can women message for free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Women can read and send messages after a mutual match without a subscription. Men need active Premium to send. Accounts use verified email; no phone number or KYC is required."}},
+{"@type":"Question","name":"Can I call a match without sharing my phone number?","acceptedAnswer":{"@type":"Answer","text":"Yes. Matches can talk through private voice calls inside Silarah, so nobody sees your phone number. Calls are never recorded. Women answer calls free; starting a call needs Premium, which includes 30 call minutes every 30 days."}},
 {"@type":"Question","name":"Where is Silarah available?","acceptedAnswer":{"@type":"Answer","text":"This release is available only to adults in India on Android. iOS and other countries are not supported in this release."}},
           {"@type":"Question","name":"How does photo verification work?","acceptedAnswer":{"@type":"Answer","text":"A guided look, smile and blink check is human-reviewed against the profile photo. Temporary captures are deleted after review and within 48 hours. No government ID or face template is used."}}
         ]
@@ -158,7 +160,7 @@
           <div class="hero-trust-line" aria-label="Silarah launch highlights">
             <span><b>₹299</b> monthly launch price</span>
             <span><b>₹0</b> women’s messaging</span>
-            <span><b>India</b> Android first</span>
+            <span><b>New</b> private voice calls</span>
           </div>
         </div>
         <aside class="hero-price-card hero-intention-card" aria-label="The Silarah approach">
@@ -186,7 +188,7 @@
       <div class="shell proof-grid">
         <div><strong>₹299</strong><span>Premium per month</span></div>
         <div><strong>₹0</strong><span>Women’s messaging</span></div>
-        <div><strong>48h</strong><span>Maximum selfie retention</span></div>
+        <div><strong>0</strong><span>Phone numbers shared on calls</span></div>
         <div><strong>18+</strong><span>Strictly 18+ · adults only</span></div>
       </div>
     </section>
@@ -259,6 +261,10 @@
           <figcaption><b>Discover with intention</b><span>One profile at a time, with faith, city and profession before photos or chat.</span></figcaption>
         </figure>
         <figure class="screen-card">
+          <div class="device"><img src="/assets/screens/calls-640.webp" srcset="/assets/screens/calls-360.webp 360w, /assets/screens/calls-640.webp 640w" sizes="(max-width: 760px) 72vw, 272px" width="640" height="1363" loading="lazy" alt="Incoming voice call from a match, with Decline and Answer buttons and a note that calls are private and never recorded"></div>
+          <figcaption><b>Private voice calls</b><span>Talk with a match inside Silarah. No phone numbers, and calls are never recorded.</span></figcaption>
+        </figure>
+        <figure class="screen-card">
           <div class="device"><img src="/assets/screens/profile-640.webp" srcset="/assets/screens/profile-360.webp 360w, /assets/screens/profile-640.webp 640w" sizes="(max-width: 760px) 72vw, 272px" width="640" height="1363" loading="lazy" alt="Verified profile with mutual compatibility insights listing aligned preferences such as age, sect, deen, mother tongue and height"></div>
           <figcaption><b>Compatibility you can read</b><span>Mutual insights show which stated preferences align, and why.</span></figcaption>
         </figure>
@@ -275,8 +281,8 @@
           <figcaption><b>A wali when you want one</b><span>Invite a guardian you trust to stay close to your conversations.</span></figcaption>
         </figure>
         <figure class="screen-card">
-          <div class="device"><img src="/assets/screens/chat-640.webp" srcset="/assets/screens/chat-360.webp 360w, /assets/screens/chat-640.webp 640w" sizes="(max-width: 760px) 72vw, 272px" width="640" height="1363" loading="lazy" alt="Private chat after a mutual match, where both people agree to involve their families"></div>
-          <figcaption><b>Conversations with adab</b><span>Private chat after a mutual match, without sharing a phone number.</span></figcaption>
+          <div class="device"><img src="/assets/screens/chat-640.webp" srcset="/assets/screens/chat-360.webp 360w, /assets/screens/chat-640.webp 640w" sizes="(max-width: 760px) 72vw, 272px" width="640" height="1363" loading="lazy" alt="Private chat after a mutual match, with a call button in the header, where both people agree to involve their families"></div>
+          <figcaption><b>Conversations with adab</b><span>Private chat after a mutual match, with a voice call one tap away.</span></figcaption>
         </figure>
       </div>
       <div class="shell showcase-foot">
@@ -286,9 +292,35 @@
           <li><span>✓</span> Interest limits that discourage spam</li>
           <li><span>✓</span> Blocking that permanently hides both profiles</li>
           <li><span>✓</span> Ivory, rose and true-black themes</li>
+          <li><span>✓</span> Sign in with a verified email or Continue with Google</li>
           <li><span>✓</span> English, Hindi, Urdu and more languages</li>
         </ul>
         <p class="screen-disclosure">Screens are from the Silarah Android app with demo profiles and illustrated portraits. They do not show real members.</p>
+      </div>
+    </section>
+
+    <section class="section calls-feature" id="calls">
+      <div class="shell calls-layout">
+        <figure class="calls-visual">
+          <div class="calls-halo" aria-hidden="true"></div>
+          <div class="device calls-device"><img src="/assets/screens/calls-640.webp" srcset="/assets/screens/calls-360.webp 360w, /assets/screens/calls-640.webp 640w" sizes="(max-width: 760px) 64vw, 300px" width="640" height="1363" loading="lazy" alt="Incoming voice call from a match named Mariam, with Decline and Answer buttons and a note that calls are private and never recorded"></div>
+          <span class="calls-badge calls-badge-top"><i aria-hidden="true"></i>Never recorded</span>
+          <span class="calls-badge calls-badge-bottom"><i aria-hidden="true"></i>No phone numbers</span>
+          <figcaption>Demo profile with an illustrated portrait, not a real member.</figcaption>
+        </figure>
+        <div class="calls-copy">
+          <span class="eyebrow">New · Private voice calls</span>
+          <h2>Hear their voice.<br><em>Keep your number.</em></h2>
+          <p>When a match feels right, talk inside Silarah. Calls connect only between matches, ring only when you allow it and are never recorded, so the conversation moves forward without handing over a phone number.</p>
+          <ul class="calls-points">
+            <li><b>Only between matches</b><span>Nobody else can call you. Choose Ring, Silent or Calls off at any time.</span></li>
+            <li><b>Never recorded</b><span>Silarah keeps only when a call happened and how long it lasted.</span></li>
+            <li><b>Plan a call together</b><span>Suggest a time up to 7 days ahead; you both get a reminder 5 minutes before.</span></li>
+            <li><b>Family stays informed</b><span>In Guardian mode, your wali sees call times and lengths, never what was said.</span></li>
+            <li><b>Safety on the call screen</b><span>Mute or block one person’s calls, or report a call; reporting ends it.</span></li>
+          </ul>
+          <p class="calls-note"><strong>Women answer calls free.</strong> Starting a call needs Premium, which includes 30 minutes every 30 days. <a href="#pricing">See call pricing <span aria-hidden="true">→</span></a></p>
+        </div>
       </div>
     </section>
 
@@ -297,8 +329,8 @@
         <div class="pricing-copy">
           <span class="eyebrow">Accessible by design</span>
           <h2>A premium experience.<br><em>Not a premium burden.</em></h2>
-          <p>Traditional matrimony packages can be complicated and expensive. Silarah begins with two transparent India launch plans: ₹299 monthly or ₹749 every 3 months.</p>
-          <div class="women-free-card"><span>₹0</span><div><strong>Women message free</strong><p>After a mutual match, women can read and send messages without a subscription.</p></div></div>
+          <p>Traditional matrimony packages can be complicated and expensive. Silarah begins with two transparent India launch plans: ₹299 monthly or ₹749 every 3 months, with voice calls included.</p>
+          <div class="women-free-card"><span>₹0</span><div><strong>Women message and answer calls free</strong><p>After a mutual match, women can read and send messages and answer voice calls without a subscription.</p></div></div>
         </div>
         <article class="premium-card">
           <div class="premium-card-head"><span>India launch</span><b>Silarah Premium</b></div>
@@ -307,6 +339,7 @@
           <p>Men use active Premium to unlock conversations and the complete intentional discovery toolkit. Accounts use verified email; no phone number or KYC is required.</p>
           <ul>
             <li><span>✓</span> Full messaging for men with active Premium</li>
+            <li><span>✓</span> Private voice calls, with 30 minutes every 30 days</li>
             <li><span>✓</span> Up to 25 interests per day</li>
             <li><span>✓</span> Unlimited profile browsing</li>
             <li><span>✓</span> All-India, state, city and trust filters</li>
@@ -320,6 +353,20 @@
           <a class="button primary full-button" href="https://app.silarah.com/">View Android access <span aria-hidden="true">↗</span></a>
           <small>Both plans auto-renew at their displayed billing period unless cancelled. Google Play shows the final price, renewal date, applicable taxes and cancellation terms before purchase. Cancel through Google Play.</small>
         </article>
+      </div>
+      <div class="shell call-packs" id="call-packs">
+        <div class="call-packs-head">
+          <span class="eyebrow">Voice call minute packs</span>
+          <h3>Need more <em>talk time?</em></h3>
+          <p>Optional one-time packs for Premium members. Pack minutes never expire, and you need active Premium to use them. Only the caller’s minutes are used, counted per started minute, and a call lasts up to 60 minutes.</p>
+        </div>
+        <div class="call-pack-grid">
+          <div class="call-pack"><strong>20</strong><span>minutes</span><b>₹19</b></div>
+          <div class="call-pack"><strong>60</strong><span>minutes</span><b>₹49</b></div>
+          <div class="call-pack"><strong>150</strong><span>minutes</span><b>₹99</b></div>
+          <div class="call-pack call-pack-value"><i>Lowest per minute</i><strong>350</strong><span>minutes</span><b>₹199</b></div>
+        </div>
+        <small>India prices. Packs are bought through Google Play, which shows the final price and taxes before purchase. Unused included minutes do not carry over. A refunded pack’s minutes are removed. See the <a href="/refund-policy/">Refund Policy</a>.</small>
       </div>
     </section>
 
@@ -459,6 +506,7 @@
         <details><summary>Is Silarah a dating app?<span>+</span></summary><p>No. Silarah is built for adults seeking serious Muslim matrimonial introductions. Profiles and matching focus on compatibility, intention and respectful pacing.</p></details>
         <details><summary>How much does Premium cost?<span>+</span></summary><p>India launch plans are ₹299 monthly or ₹749 every 3 months. Google Play shows the final price, renewal date, taxes and cancellation terms before purchase.</p></details>
         <details><summary>Why do women message free?<span>+</span></summary><p>Women can read and send messages after a mutual match without a subscription. Men require active Premium to send. Accounts use verified email and no phone number or KYC. This is Silarah’s current India messaging model.</p></details>
+        <details><summary>Can I call a match without sharing my number?<span>+</span></summary><p>Yes. Matches can talk through private voice calls inside Silarah, so nobody sees your phone number, and calls are never recorded. Women answer calls free; starting a call needs Premium, which includes 30 minutes every 30 days. Optional minute packs add more time.</p></details>
         <details><summary>Where is Silarah available?<span>+</span></summary><p>This release is available only to adults in India on Android. Other countries and iOS are not supported in this release.</p></details>
         <details><summary>Is there an iPhone app?<span>+</span></summary><p>iOS is planned after the Android launch is stable and App Store preparation is complete. No public iOS release date has been promised yet.</p></details>
         <details><summary>Does Silarah collect government ID or biometrics?<span>+</span></summary><p>No government ID is required for the current photo check, and Silarah does not create or retain a face template. Guided captures are reviewed by a person and deleted after review and within 48 hours.</p></details>

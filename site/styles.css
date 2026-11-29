@@ -1260,3 +1260,137 @@ html:lang(ur) .section-heading h2, html:lang(ur) .pricing-copy h2, html:lang(ur)
   .journey-section .journey-grid article { border-bottom: 0 !important; }
   .trust-section .trust-card-grid article { min-height: 0; padding-bottom: 34px; }
 }
+
+/* 7. Private voice calls: a deep emerald band, the call screen lit from behind. */
+.calls-feature {
+  position: relative;
+  overflow: hidden;
+  color: #f7f3ea;
+  background:
+    radial-gradient(ellipse 60% 70% at 26% 50%, rgba(227,203,152,.16), transparent 62%),
+    linear-gradient(150deg, #1b6a50 0%, #124634 55%, #0d3628 100%);
+}
+.calls-feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .9;
+  background-image: var(--girih);
+  background-size: 120px;
+  pointer-events: none;
+}
+.calls-layout { position: relative; display: grid; grid-template-columns: .85fr 1.15fr; gap: 96px; align-items: center; }
+.calls-visual { position: relative; margin: 0; justify-self: center; width: min(100%, 320px); }
+.calls-halo {
+  position: absolute;
+  left: 50%; top: 46%;
+  width: 150%; aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(227,203,152,.34) 0%, rgba(227,203,152,.1) 38%, transparent 66%);
+  pointer-events: none;
+}
+.calls-halo::before,
+.calls-halo::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border: 1px solid rgba(227,203,152,.28);
+  border-radius: 50%;
+}
+.calls-halo::after { inset: 10%; border-color: rgba(227,203,152,.14); }
+.calls-device { position: relative; z-index: 1; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 0 0 1px rgba(0,0,0,.35), 0 60px 90px -40px rgba(0,0,0,.6); }
+.calls-badge {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border: 1px solid rgba(227,203,152,.4);
+  border-radius: 999px;
+  color: #fffdf8;
+  background: rgba(13,54,40,.72);
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px -18px rgba(0,0,0,.55);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.calls-badge i { width: 8px; height: 8px; border-radius: 50%; background: #e3cb98; box-shadow: 0 0 0 4px rgba(227,203,152,.18); }
+.calls-badge-top { top: 16%; left: -18%; }
+.calls-badge-bottom { bottom: 22%; right: -20%; }
+.calls-visual figcaption { position: relative; z-index: 1; margin-top: 18px; color: rgba(247,243,234,.55); font-size: 11px; text-align: center; }
+.calls-copy .eyebrow { color: #e3cb98; }
+.calls-copy h2 { margin-top: 17px; color: #fffdf8; }
+.calls-copy h2 em { color: #e3cb98; }
+.calls-copy > p { max-width: 560px; color: rgba(247,243,234,.8); font-size: 16px; }
+.calls-points { margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; list-style: none; }
+.calls-points li { display: grid; gap: 6px; padding: 18px 0; border-top: 1px solid rgba(227,203,152,.22); }
+.calls-points li:last-child { grid-column: 1 / -1; }
+.calls-points b { color: #fffdf8; font: 500 19px/1.25 var(--serif); }
+.calls-points span { color: rgba(247,243,234,.72); font-size: 14px; line-height: 1.55; }
+.calls-note { margin-top: 26px; padding: 18px 22px; border: 1px solid rgba(227,203,152,.32); border-radius: 18px; background: rgba(255,253,248,.06); color: rgba(247,243,234,.85); font-size: 14px; }
+.calls-note strong { color: #e3cb98; }
+.calls-note a { color: #fffdf8; font-weight: 600; text-decoration-color: rgba(227,203,152,.6); text-underline-offset: 3px; }
+
+/* Call minute packs sit under the Premium card. */
+.call-packs { margin-top: 84px; padding-top: 56px; border-top: 1px solid var(--line); display: grid; grid-template-columns: .9fr 1.1fr; gap: 28px 100px; align-items: center; }
+.call-packs-head h3 { margin: 14px 0 0; font: 400 clamp(30px, 3.2vw, 42px)/1.1 var(--serif); letter-spacing: -.01em; }
+.call-packs-head h3 em { color: var(--emerald, #175c45); }
+.call-packs-head p { max-width: 520px; font-size: 14px; }
+.call-pack-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.call-pack {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 30px 12px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--surface, #fffdf8);
+  box-shadow: 0 22px 44px -32px rgba(23,92,69,.4);
+  text-align: center;
+  transition: transform .4s cubic-bezier(.22,1,.36,1), box-shadow .4s ease;
+}
+.call-pack strong { color: var(--text); font: 500 40px/1 var(--serif); letter-spacing: -.03em; }
+.call-pack span { color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.call-pack b { margin-top: 14px; padding: 8px 16px; border-radius: 999px; color: var(--emerald, #175c45); background: rgba(23,92,69,.08); font: 600 17px/1 var(--sans); }
+.call-pack-value { border-color: rgba(23,92,69,.4); background: linear-gradient(160deg, #216c53, #144b39); }
+.call-pack-value strong { color: #fffdf8; }
+.call-pack-value span { color: rgba(255,253,248,.7); }
+.call-pack-value b { color: #144b39; background: #e3cb98; }
+.call-pack-value i {
+  position: absolute;
+  top: -11px; left: 50%;
+  translate: -50% 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: #243128;
+  background: #d8c18f;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.call-packs > small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.6; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .call-pack:hover { transform: translateY(-6px); box-shadow: 0 30px 54px -30px rgba(23,92,69,.5); }
+}
+@media (max-width: 1000px) {
+  .calls-layout, .call-packs { grid-template-columns: 1fr; gap: 64px; }
+  .calls-visual { width: min(70vw, 300px); }
+}
+@media (max-width: 640px) {
+  .calls-points { grid-template-columns: 1fr; }
+  .calls-badge { padding: 9px 13px; font-size: 12px; }
+  .calls-badge-top { left: -10%; }
+  .calls-badge-bottom { right: -10%; }
+  .call-pack-grid { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .call-pack { transition: none; } }
+.call-pack-grid-page { margin: 34px 0 26px; max-width: 760px; }
+@media (max-width: 640px) { .call-pack-grid-page { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; } }

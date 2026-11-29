@@ -75,20 +75,34 @@
   <div class="phone"><div class="screen" id="screen"><div class="bar"><span>9:41</span><i></i></div></div></div>
 <script>
   // crop: pixels of the 1080 x 2400 capture hidden at the top (status bar, empty sheet edge).
+  // Play order (29 Nov 2026): voice calls second, right after the hero.
   const shots = {
     1: { img: 'discover_ayesha', crop: 110, fade: 110, eyebrow: 'Muslim Matrimony', title: 'Find your life partner<br><em>for nikah</em>' },
-    2: { img: 'private_bilal', crop: 110, fade: 110, eyebrow: 'Photo privacy', title: 'Your photos stay private<br><em>until you say yes</em>' },
-    3: { img: 'profile_ahmed', crop: 110, fade: 200, eyebrow: 'Photo verification', title: 'Verified profiles,<br><em>honest insights</em>' },
-    4: { img: 'details_ahmed', crop: 240, fade: 330, eyebrow: 'Serious introductions', title: 'Know their deen,<br><em>family and goals</em>' },
-    5: { img: 'wali_on', crop: 110, fade: 160, eyebrow: 'Wali mode', title: 'Family involved,<br><em>privacy protected</em>' },
-    6: { img: 'filters', crop: 185, eyebrow: 'Smart search', title: 'Search by sect, family<br><em>and trust checks</em>' },
-    8: { img: 'chat', crop: 110, eyebrow: 'Interest first, then chat', title: 'Talk with respect,<br><em>families included</em>' },
+    2: { img: 'incoming_mariam', crop: 110, eyebrow: 'Private voice calls', title: 'Hear their voice,<br><em>keep your number</em>', call: true, fit: true },
+    3: { img: 'private_bilal', crop: 110, fade: 110, eyebrow: 'Photo privacy', title: 'Your photos stay private<br><em>until you say yes</em>' },
+    4: { img: 'profile_ahmed', crop: 110, fade: 200, eyebrow: 'Photo verification', title: 'Verified profiles,<br><em>honest insights</em>' },
+    5: { img: 'chat_mariam', crop: 110, fade: 120, eyebrow: 'Interest first, then chat', title: 'Talk with respect,<br><em>then call in one tap</em>' },
+    6: { img: 'wali_on', crop: 110, fade: 160, eyebrow: 'Wali mode', title: 'Family involved,<br><em>privacy protected</em>' },
+    7: { img: 'filters', crop: 185, eyebrow: 'Smart search', title: 'Search by sect, family<br><em>and trust checks</em>' },
   };
   const s = shots[location.hash.slice(1)] || shots[1];
   document.getElementById('eyebrow').textContent = s.eyebrow;
   document.getElementById('title').innerHTML = s.title;
-  const scale = 740 / 1080;
+  // fit: a smaller phone that shows the whole screen, for screens whose key controls sit at the bottom.
+  const width = s.fit ? 540 : 740;
+  const scale = width / 1080;
   const screen = document.getElementById('screen');
+  if (s.fit) {
+    const phone = document.querySelector('.phone');
+    phone.style.top = '420px';
+    phone.style.width = `${width + 32}px`;
+    phone.style.height = `${64 + Math.round((2400 - s.crop) * scale) + 32}px`;
+    phone.style.borderRadius = '62px';
+    screen.style.borderRadius = '48px';
+    screen.style.backgroundSize = `${width}px auto`;
+    // The call screen is the deeper ivory; match the drawn status bar to it.
+    document.querySelector('.bar').style.background = '#EFE8DA';
+  }
   screen.style.backgroundImage = `url('raw/${s.img}.png')`;
   // The drawn status bar covers the top 64 px; the capture starts right below it.
   screen.style.backgroundPosition = `0 ${64 - s.crop * scale}px`;
@@ -97,8 +111,19 @@
   if (s.fade) screen.insertAdjacentHTML('beforeend',
     `<div style="position:absolute;left:0;right:0;bottom:0;height:${s.fade}px;background:linear-gradient(to bottom,rgba(247,243,234,0),#F7F3EA 85%)"></div>`);
 
-  // Shot 7: the same Settings screen in three themes, fanned out.
-  if (location.hash === '#7') {
+  // Calls: three promises under the phone, so the shot reads at a glance.
+  if (s.call) {
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    chips.style.top = '1760px';
+    for (const t of ['Only after a match', 'Never recorded', 'No phone numbers']) {
+      chips.insertAdjacentHTML('beforeend', `<span><b style="background:#175C45"></b>${t}</span>`);
+    }
+    document.body.appendChild(chips);
+  }
+
+  // Shot 8: the same Settings screen in three themes, fanned out.
+  if (location.hash === '#8') {
     document.getElementById('eyebrow').textContent = 'Three themes';
     document.getElementById('title').innerHTML = 'Make Silarah<br><em>feel like yours</em>';
     document.querySelector('.phone').remove();

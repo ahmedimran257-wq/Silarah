@@ -13,7 +13,8 @@ framed from the captures in `screenshots/raw/` by `frame.html` and
 (`screenshots/demo-portrait.html`), seeded only while capturing and then
 deleted; never put a real member in store graphics.
 
-Play order: 1, 2, 3, 4, 8 (chat), 5, 6, 7 (themes). The feature graphic and
+Play order: 1 to 8 as numbered (29 Nov 2026: discover, voice calls, photo
+privacy, verification, chat, wali mode, search, themes). The feature graphic and
 all eight screenshots are declared as AI-assisted in Play Console's AI asset
 declaration; the app icon is not.
 
@@ -23,15 +24,24 @@ Silarah: Muslim Matrimony
 
 ## Short description (max 80)
 
-Muslim matrimony for nikah: find your rishta with private photos & wali mode
+Muslim matrimony for nikah: private photos, wali mode & voice calls, no numbers
 
 ## Full description (max 4000)
 
-Silarah is a Muslim matrimony and marriage app for single Muslims and their families in India who are looking for a life partner for nikah. Profiles are built around faith, family and marriage intentions, so every introduction starts serious and stays respectful.
+Find your life partner for nikah on Silarah, the Muslim matrimony app where your photos stay private, your family can stay involved, and you can talk by voice without ever sharing your phone number.
 
-From Hyderabad and Lucknow to Mumbai, Delhi, Bengaluru and Kolkata, meet Muslim brides and grooms for shaadi and nikah from every sect, community and mother tongue, Sunni or Shia, Urdu, Hindi, Telugu or Bengali speaking.
+Silarah is made for single Muslims in India and the families helping them find a rishta. Every profile is built around deen, family and marriage intentions, so introductions start serious and stay respectful.
 
-Search for yourself, or create a matrimony profile for your son, daughter, brother or sister. Either way, you decide who sees your photos and who can talk to you.
+Meet Muslim brides and grooms for shaadi and nikah from Hyderabad, Lucknow, Mumbai, Delhi, Bengaluru, Kolkata and across India, from every sect, community and mother tongue. Search for yourself, or create a profile for your son, daughter, brother or sister.
+
+NEW: PRIVATE VOICE CALLS
+• Call your matches inside Silarah. Nobody sees your phone number
+• Calls are never recorded
+• Only your matches can call you, and you choose Ring, Silent or Calls off
+• Women answer calls free, without Premium
+• Plan a call for a time that suits you both, with a reminder before it starts
+• Mute or block calls from one person, or report a call from the call screen
+• In Guardian mode, your wali sees when calls happened and how long they lasted, never what was said
 
 WHY SILARAH
 • Private photos: show them to everyone, only after mutual interest, or only to people you approve
@@ -39,30 +49,29 @@ WHY SILARAH
 • Wali mode: invite a guardian to follow conversations, or let a parent manage the profile
 • Interest first, then chat: messaging opens only after both people accept
 • Women message free: women can read and reply to accepted connections without a subscription
-• No phone number needed: accounts use a verified email, and Silarah does not ask for your phone number
+• No phone number needed: sign up with a verified email or Continue with Google
 
 FIND THE RIGHT RISHTA
 • Discover Muslim brides and grooms across India
 • Filter by age, sect, deen level, education, family type, marital status and children
 • Premium adds state, city, distance, All India, mother tongue, community, post-marriage living and trust-check filters
-• See new profiles that match the qualities you care about
 • Premium compatibility insights show where your stated preferences align with someone else's
+• Make it yours with three themes: Ivory & Emerald, Rose & Marigold and OLED Night
 
 SAFE AND RESPECTFUL BY DESIGN
 • Photos are safety-checked on your phone before they are published
 • Block or report anyone, at any time
 • Pause discovery whenever you need a break, or delete your account permanently
-• Share Silarah with family and friends, or rate it on Google Play, right from Settings
 • Premium Incognito Discovery hides you from general search while keeping your existing matches
 
 PREMIUM
-Premium lets men send messages to accepted connections and adds compatibility insights, private shortlists with notes, one-time reminders and Incognito Discovery. Prices, billing periods, trials and renewal terms are always shown by Google Play before you buy. Other access and daily interest limits follow the plan shown in the app.
+Premium lets you start voice calls with your matches and lets men message accepted connections. It includes 30 call minutes every 30 days and adds compatibility insights, private shortlists with notes, one-time reminders, Incognito Discovery and a weekly profile boost. Need more talk time? Optional minute packs never expire and are used while Premium is active. Prices, billing periods, trials and renewal terms are always shown by Google Play before you buy.
 
 Available in English, Hindi, Urdu, Bengali, Arabic and more.
 
 This release is for adults in India. Registration, discovery and billing are not offered outside India yet.
 
-Good to know: compatibility insights explain how stated preferences align; they are not a character, safety or marriage-outcome assessment and never reveal another member's raw preferences. Shortlist notes and reminders are visible only to you. Incognito keeps existing interests, matches, approved photo access and guardian links in place.
+Good to know: only the caller's minutes are used, and calls last up to 60 minutes at a time. Compatibility insights explain how stated preferences align; they are not a character, safety or marriage-outcome assessment and never reveal another member's raw preferences. Shortlist notes and reminders are visible only to you. Incognito keeps existing interests, matches, approved photo access and guardian links in place.
 
 Silarah is for adults aged 18 and over. Verification improves trust but is not a guarantee of character, compatibility or safety. Keep conversations on Silarah, never share verification codes, and use block or report whenever something feels wrong.
 
