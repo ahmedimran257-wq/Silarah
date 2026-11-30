@@ -50,9 +50,11 @@ void main() {
     // docs/voice_calling_spec.md 8: RECORD_AUDIO is restored for calls.
     expect(
       manifest,
-      contains('<uses-permission android:name="android.permission.RECORD_AUDIO" />'),
+      contains(
+          '<uses-permission android:name="android.permission.RECORD_AUDIO" />'),
     );
-    expect(manifest, isNot(contains('RECORD_AUDIO"\n        tools:node="remove"')));
+    expect(manifest,
+        isNot(contains('RECORD_AUDIO"\n        tools:node="remove"')));
     expect(
       manifest,
       contains('android.permission.FOREGROUND_SERVICE_MICROPHONE'),
@@ -62,7 +64,8 @@ void main() {
     // phone-call service type and own-call management, each with its Play
     // declaration. A regular phone call is detected through Telecom's hold
     // and the audio mode, never phone state.
-    expect(manifest, contains('android.permission.FOREGROUND_SERVICE_PHONE_CALL"'));
+    expect(manifest,
+        contains('android.permission.FOREGROUND_SERVICE_PHONE_CALL"'));
     expect(manifest, contains('android.permission.MANAGE_OWN_CALLS"'));
     for (final unused in <String>[
       'FOREGROUND_SERVICE_CAMERA',
@@ -74,7 +77,9 @@ void main() {
     }
     // The call's foreground service lives in the call module: microphone,
     // and phone call only while Telecom holds the call.
-    final module = File('packages/silarah_calls/android/src/main/AndroidManifest.xml').readAsStringSync();
+    final module =
+        File('packages/silarah_calls/android/src/main/AndroidManifest.xml')
+            .readAsStringSync();
     expect(
       module,
       matches(RegExp(
@@ -109,7 +114,8 @@ void main() {
     expect(manifest, isNot(contains('android:required="true"')));
   });
 
-  test('calling uses the Stream core client without Stream push or services', () {
+  test('calling uses the Stream core client without Stream push or services',
+      () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('stream_video: 1.6.0'));
     expect(pubspec, isNot(contains('stream_video_push_notification')));

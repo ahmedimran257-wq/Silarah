@@ -200,7 +200,8 @@ void main() {
             .formatMediumDate(DateTime.parse('2026-09-27T12:00:00Z').toLocal());
         expect(
             find.text(localizeDigits(
-                copy(locale, 'Response target: {date}').replaceAll('{date}', due),
+                copy(locale, 'Response target: {date}')
+                    .replaceAll('{date}', due),
                 locale)),
             findsOneWidget);
         expect(find.descendant(of: history, matching: find.text('Access')),

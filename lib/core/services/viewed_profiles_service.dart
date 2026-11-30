@@ -32,9 +32,9 @@ class ViewedProfileEntry {
       photoPrivacy: row['photo_privacy']?.toString() ?? 'public',
       photoCount: (row['photo_count'] as num?)?.toInt() ?? 0,
       blurhash: row['blurhash']?.toString(),
-      lastViewedAt:
-          DateTime.tryParse(row['last_viewed_at']?.toString() ?? '')?.toLocal() ??
-              DateTime.now(),
+      lastViewedAt: DateTime.tryParse(row['last_viewed_at']?.toString() ?? '')
+              ?.toLocal() ??
+          DateTime.now(),
     );
   }
 
@@ -90,7 +90,8 @@ class ViewedProfilesService {
     if (raw is! List) return const [];
     final entries = raw
         .whereType<Map>()
-        .map((row) => ViewedProfileEntry.fromRow(Map<String, dynamic>.from(row)))
+        .map(
+            (row) => ViewedProfileEntry.fromRow(Map<String, dynamic>.from(row)))
         .where((entry) => entry.userId.isNotEmpty)
         .toList(growable: false);
 

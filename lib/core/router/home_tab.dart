@@ -25,6 +25,7 @@ enum HomeTab {
   static HomeTab? parse(String? value) {
     final key = value?.trim();
     if (key == null || key.isEmpty) return null;
-    return _legacy[key] ?? HomeTab.values.where((tab) => tab.name == key).firstOrNull;
+    return _legacy[key] ??
+        HomeTab.values.where((tab) => tab.name == key).firstOrNull;
   }
 }

@@ -5,16 +5,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'تم التحويل إلى خطة الأشهر الثلاثة. أُضيفت إليها الأيام غير المستخدمة من خطتكم الشهرية.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'تم حجز تغيير الخطة. تستمر خطة الأشهر الثلاثة حتى تاريخ انتهائها، ثم تتجدد شهريًا. لم يُحصَّل أي مبلغ اليوم.',
-    'You are already on this plan.':
-        'أنتم مشتركون في هذه الخطة بالفعل.',
+    'You are already on this plan.': 'أنتم مشتركون في هذه الخطة بالفعل.',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'الدفع قيد الانتظار. تتغير خطتكم بعد أن يؤكده Google Play، وتبقى خطتكم الحالية نشطة حتى ذلك الحين.',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'يتطلب تغيير الخطة اشتراكًا نشطًا في Google Play على هذا الحساب. يُرجى المحاولة مرة أخرى بعد قليل.',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'لم يؤكد Google Play التحويل بعد. تبقى خطتكم الحالية نشطة. يُرجى التحقق مجددًا بعد بضع دقائق بدلًا من التحويل مرتين.',
-    'Reviewed':
-        'تمت المراجعة',
+    'Reviewed': 'تمت المراجعة',
     '1 person viewed your profile this week':
         'شخص واحد شاهد ملفك الشخصي هذا الأسبوع',
     'No one has viewed your profile this week yet':
@@ -25,8 +23,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'لا يمكن مشاركة بيانات التواصل (أرقام الهواتف أو البريد الإلكتروني أو الروابط أو حسابات التواصل الاجتماعي) في ملفك الشخصي.',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'لقد أبلغت عن رسالة. هذه المحادثة مغلقة بينما يراجعها فريق سيلارا.',
-    'Message · {reason}':
-        'رسالة · {reason}',
+    'Message · {reason}': 'رسالة · {reason}',
     'Please fill in:': 'يُرجى تعبئة:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'تم إنشاء نسخة تصدير حديثًا. يمكنكم إنشاء نسخة أخرى بعد 10 دقائق.',
@@ -244,48 +241,29 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah متاح أولًا في {country}. اختاروا مدينة في {country} لرؤية التطابقات القريبة.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'لا توجد نتيجة في {country}. Silarah متاح حاليًا في {country} فقط، لذا ابحثوا عن مدينة هناك.',
-    'Discard changes?':
-        'تجاهل التغييرات؟',
+    'Discard changes?': 'تجاهل التغييرات؟',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'لم يتم حفظ تغييرات ملفكم الشخصي بعد. إذا غادرتم الآن، ستضيع.',
-    'Keep editing':
-        'متابعة التعديل',
-    'Discard':
-        'تجاهل',
-    'Viewed profiles':
-        'الملفات التي شاهدتها',
-    'See profiles you viewed':
-        'عرض الملفات التي شاهدتها',
-    'Today':
-        'اليوم',
-    'Earlier this week':
-        'في وقت سابق من هذا الأسبوع',
-    'Earlier':
-        'في وقت سابق',
-    'Only you can see this list.':
-        'أنت وحدك ترى هذه القائمة.',
-    '{count} profile in the last 30 days':
-        '{count} ملف خلال آخر 30 يومًا',
-    '{count} profiles in the last 30 days':
-        '{count} ملفات خلال آخر 30 يومًا',
-    'Private photos':
-        'صور خاصة',
-    'No viewed profiles yet':
-        'لا توجد ملفات شاهدتها بعد',
+    'Keep editing': 'متابعة التعديل',
+    'Discard': 'تجاهل',
+    'Viewed profiles': 'الملفات التي شاهدتها',
+    'See profiles you viewed': 'عرض الملفات التي شاهدتها',
+    'Today': 'اليوم',
+    'Earlier this week': 'في وقت سابق من هذا الأسبوع',
+    'Earlier': 'في وقت سابق',
+    'Only you can see this list.': 'أنت وحدك ترى هذه القائمة.',
+    '{count} profile in the last 30 days': '{count} ملف خلال آخر 30 يومًا',
+    '{count} profiles in the last 30 days': '{count} ملفات خلال آخر 30 يومًا',
+    'Private photos': 'صور خاصة',
+    'No viewed profiles yet': 'لا توجد ملفات شاهدتها بعد',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'الملفات التي تفتحها في اكتشف تبقى هنا 30 يومًا لتجدها مرة أخرى.',
-    'Back to Discover':
-        'العودة إلى اكتشف',
-    'Could not load your viewed profiles':
-        'تعذّر تحميل الملفات التي شاهدتها',
-    'Check your connection and try again.':
-        'تحقق من اتصالك وحاول مرة أخرى.',
-    'This profile is not available right now.':
-        'هذا الملف غير متاح الآن.',
-    '{count} left':
-        '{count} متبقية',
-    'Unlock Silarah Premium':
-        'افتح سيلارا بريميوم',
+    'Back to Discover': 'العودة إلى اكتشف',
+    'Could not load your viewed profiles': 'تعذّر تحميل الملفات التي شاهدتها',
+    'Check your connection and try again.': 'تحقق من اتصالك وحاول مرة أخرى.',
+    'This profile is not available right now.': 'هذا الملف غير متاح الآن.',
+    '{count} left': '{count} متبقية',
+    'Unlock Silarah Premium': 'افتح سيلارا بريميوم',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'تصفّح دون حد يومي واحصل على أدوات تساعدك على اتخاذ قرارك بعناية.',
     'Full surname is shared once you match.':
@@ -302,8 +280,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'رفض هذا العضو اهتمامك. يمكنك إرسال اهتمام آخر بعد 30 يومًا.',
     'Please remove phone numbers, emails and social media handles from your note.':
         'يرجى إزالة أرقام الهواتف وعناوين البريد الإلكتروني وحسابات التواصل الاجتماعي من ملاحظتك.',
-    'We could not open this chat':
-        'تعذّر فتح هذه المحادثة',
+    'We could not open this chat': 'تعذّر فتح هذه المحادثة',
     'We could not send this report. Please try again.':
         'تعذّر إرسال هذا البلاغ. حاول مرة أخرى.',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -994,16 +971,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         '৩ মাসের প্ল্যানে বদলানো হয়েছে। মাসিক প্ল্যানের অব্যবহৃত দিনগুলো এতে যোগ করা হয়েছে।',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'প্ল্যান বদল নির্ধারিত হয়েছে। আপনার ৩ মাসের প্ল্যান শেষ তারিখ পর্যন্ত চলবে, তারপর মাসিক হিসেবে নবায়ন হবে। আজ কোনো চার্জ হয়নি।',
-    'You are already on this plan.':
-        'আপনি ইতিমধ্যে এই প্ল্যানে আছেন।',
+    'You are already on this plan.': 'আপনি ইতিমধ্যে এই প্ল্যানে আছেন।',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'পেমেন্ট অপেক্ষমাণ। Google Play নিশ্চিত করার পর আপনার প্ল্যান বদলাবে, ততক্ষণ বর্তমান প্ল্যান চালু থাকবে।',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'প্ল্যান বদলাতে এই অ্যাকাউন্টে একটি চালু Google Play সাবস্ক্রিপশন দরকার। একটু পরে আবার চেষ্টা করুন।',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play এখনও বদলটি নিশ্চিত করেনি। আপনার বর্তমান প্ল্যান চালু আছে। দুবার বদলানোর বদলে কয়েক মিনিট পরে আবার দেখুন।',
-    'Reviewed':
-        'পর্যালোচিত',
+    'Reviewed': 'পর্যালোচিত',
     '1 person viewed your profile this week':
         'এই সপ্তাহে ১ জন আপনার প্রোফাইল দেখেছেন',
     'No one has viewed your profile this week yet':
@@ -1014,8 +989,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'আপনার প্রোফাইলে যোগাযোগের তথ্য (ফোন নম্বর, ইমেল, লিঙ্ক বা সোশ্যাল হ্যান্ডেল) শেয়ার করা যাবে না।',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'আপনি একটি বার্তা রিপোর্ট করেছেন। Silarah পর্যালোচনা করার সময় এই চ্যাট বন্ধ থাকবে।',
-    'Message · {reason}':
-        'বার্তা · {reason}',
+    'Message · {reason}': 'বার্তা · {reason}',
     'Please fill in:': 'অনুগ্রহ করে পূরণ করুন:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'সম্প্রতি একটি এক্সপোর্ট তৈরি করা হয়েছে। আপনি ১০ মিনিট পরে আরেকটি তৈরি করতে পারবেন।',
@@ -1238,52 +1212,34 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah প্রথমে {country}-এ চালু হয়েছে। কাছাকাছি ম্যাচ দেখতে {country}-এর একটি শহর বেছে নিন।',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country}-এ কোনো মিল পাওয়া যায়নি। Silarah এখন শুধু {country}-এ চালু, তাই সেখানকার একটি শহর খুঁজুন।',
-    'Discard changes?':
-        'পরিবর্তন বাতিল করবেন?',
+    'Discard changes?': 'পরিবর্তন বাতিল করবেন?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'আপনার প্রোফাইলের পরিবর্তনগুলো এখনও সেভ হয়নি। এখন চলে গেলে সেগুলো হারিয়ে যাবে।',
-    'Keep editing':
-        'সম্পাদনা চালিয়ে যান',
-    'Discard':
-        'বাতিল করুন',
-    'Viewed profiles':
-        'দেখা প্রোফাইল',
-    'See profiles you viewed':
-        'আপনার দেখা প্রোফাইলগুলো দেখুন',
-    'Today':
-        'আজ',
-    'Earlier this week':
-        'এই সপ্তাহের শুরুতে',
-    'Earlier':
-        'আগে',
-    'Only you can see this list.':
-        'এই তালিকা শুধু আপনিই দেখতে পান।',
-    '{count} profile in the last 30 days':
-        'গত 30 দিনে {count}টি প্রোফাইল',
-    '{count} profiles in the last 30 days':
-        'গত 30 দিনে {count}টি প্রোফাইল',
-    'Private photos':
-        'ব্যক্তিগত ছবি',
-    'No viewed profiles yet':
-        'এখনও কোনো প্রোফাইল দেখা হয়নি',
+    'Keep editing': 'সম্পাদনা চালিয়ে যান',
+    'Discard': 'বাতিল করুন',
+    'Viewed profiles': 'দেখা প্রোফাইল',
+    'See profiles you viewed': 'আপনার দেখা প্রোফাইলগুলো দেখুন',
+    'Today': 'আজ',
+    'Earlier this week': 'এই সপ্তাহের শুরুতে',
+    'Earlier': 'আগে',
+    'Only you can see this list.': 'এই তালিকা শুধু আপনিই দেখতে পান।',
+    '{count} profile in the last 30 days': 'গত 30 দিনে {count}টি প্রোফাইল',
+    '{count} profiles in the last 30 days': 'গত 30 দিনে {count}টি প্রোফাইল',
+    'Private photos': 'ব্যক্তিগত ছবি',
+    'No viewed profiles yet': 'এখনও কোনো প্রোফাইল দেখা হয়নি',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'আবিষ্কার করুন-এ খোলা প্রোফাইল এখানে 30 দিন থাকে, যাতে আবার খুঁজে পান।',
-    'Back to Discover':
-        'আবিষ্কার করুন-এ ফিরে যান',
-    'Could not load your viewed profiles':
-        'আপনার দেখা প্রোফাইল লোড করা যায়নি',
+    'Back to Discover': 'আবিষ্কার করুন-এ ফিরে যান',
+    'Could not load your viewed profiles': 'আপনার দেখা প্রোফাইল লোড করা যায়নি',
     'Check your connection and try again.':
         'আপনার সংযোগ দেখে আবার চেষ্টা করুন।',
     'This profile is not available right now.':
         'এই প্রোফাইলটি এখন পাওয়া যাচ্ছে না।',
-    '{count} left':
-        '{count}টি বাকি',
-    'Unlock Silarah Premium':
-        'Silarah প্রিমিয়াম আনলক করুন',
+    '{count} left': '{count}টি বাকি',
+    'Unlock Silarah Premium': 'Silarah প্রিমিয়াম আনলক করুন',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'দৈনিক সীমা ছাড়াই ব্রাউজ করুন এবং যত্ন নিয়ে সিদ্ধান্ত নিতে সাহায্যকারী টুল পান।',
-    'Full surname is shared once you match.':
-        'ম্যাচ হলে পুরো পদবি দেখানো হয়।',
+    'Full surname is shared once you match.': 'ম্যাচ হলে পুরো পদবি দেখানো হয়।',
     'Only you can see this list. Full surnames are shared once you match.':
         'এই তালিকা শুধু আপনিই দেখতে পান। ম্যাচ হলে পুরো পদবি দেখানো হয়।',
     'We could not open this profile. Check your connection and try again.':
@@ -1296,8 +1252,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'এই সদস্য আপনার আগ্রহ প্রত্যাখ্যান করেছেন। 30 দিন পরে আবার পাঠাতে পারবেন।',
     'Please remove phone numbers, emails and social media handles from your note.':
         'আপনার নোট থেকে ফোন নম্বর, ইমেল ও সোশ্যাল মিডিয়া হ্যান্ডেল সরিয়ে দিন।',
-    'We could not open this chat':
-        'এই চ্যাটটি খোলা যায়নি',
+    'We could not open this chat': 'এই চ্যাটটি খোলা যায়নি',
     'We could not send this report. Please try again.':
         'এই রিপোর্ট পাঠানো যায়নি। আবার চেষ্টা করুন।',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -2000,16 +1955,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Zum 3-Monats-Tarif gewechselt. Die ungenutzten Tage Ihres Monatstarifs wurden hinzugefügt.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'Tarifwechsel vorgemerkt. Ihr 3-Monats-Tarif läuft bis zu seinem Enddatum und verlängert sich dann monatlich. Heute wurde nichts berechnet.',
-    'You are already on this plan.':
-        'Sie haben diesen Tarif bereits.',
+    'You are already on this plan.': 'Sie haben diesen Tarif bereits.',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'Die Zahlung steht noch aus. Ihr Tarif wechselt, sobald Google Play sie bestätigt; bis dahin bleibt Ihr aktueller Tarif aktiv.',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'Für einen Tarifwechsel braucht dieses Konto ein aktives Google-Play-Abo. Bitte versuchen Sie es gleich noch einmal.',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play hat den Wechsel noch nicht bestätigt. Ihr aktueller Tarif bleibt aktiv. Bitte prüfen Sie es in ein paar Minuten erneut, statt zweimal zu wechseln.',
-    'Reviewed':
-        'Geprüft',
+    'Reviewed': 'Geprüft',
     '1 person viewed your profile this week':
         '1 Person hat dein Profil diese Woche angesehen',
     'No one has viewed your profile this week yet':
@@ -2020,8 +1973,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Kontaktdaten (Telefonnummern, E-Mail-Adressen, Links oder Social-Media-Namen) dürfen nicht in deinem Profil stehen.',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'Du hast eine Nachricht gemeldet. Dieser Chat bleibt geschlossen, während Silarah die Meldung prüft.',
-    'Message · {reason}':
-        'Nachricht · {reason}',
+    'Message · {reason}': 'Nachricht · {reason}',
     'Please fill in:': 'Bitte ausfüllen:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'Vor Kurzem wurde ein Export erstellt. Sie können in 10 Minuten einen weiteren erstellen.',
@@ -2249,48 +2201,34 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah startet zuerst in {country}. Wählen Sie eine Stadt in {country}, um Matches in Ihrer Nähe zu sehen.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Kein Treffer in {country}. Silarah ist vorerst nur in {country} verfügbar. Suchen Sie bitte nach einer Stadt dort.',
-    'Discard changes?':
-        'Änderungen verwerfen?',
+    'Discard changes?': 'Änderungen verwerfen?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'Ihre Profiländerungen sind noch nicht gespeichert. Wenn Sie jetzt gehen, gehen sie verloren.',
-    'Keep editing':
-        'Weiter bearbeiten',
-    'Discard':
-        'Verwerfen',
-    'Viewed profiles':
-        'Angesehene Profile',
-    'See profiles you viewed':
-        'Angesehene Profile anzeigen',
-    'Today':
-        'Heute',
-    'Earlier this week':
-        'Früher in dieser Woche',
-    'Earlier':
-        'Früher',
-    'Only you can see this list.':
-        'Nur Sie sehen diese Liste.',
+    'Keep editing': 'Weiter bearbeiten',
+    'Discard': 'Verwerfen',
+    'Viewed profiles': 'Angesehene Profile',
+    'See profiles you viewed': 'Angesehene Profile anzeigen',
+    'Today': 'Heute',
+    'Earlier this week': 'Früher in dieser Woche',
+    'Earlier': 'Früher',
+    'Only you can see this list.': 'Nur Sie sehen diese Liste.',
     '{count} profile in the last 30 days':
         '{count} Profil in den letzten 30 Tagen',
     '{count} profiles in the last 30 days':
         '{count} Profile in den letzten 30 Tagen',
-    'Private photos':
-        'Private Fotos',
-    'No viewed profiles yet':
-        'Noch keine angesehenen Profile',
+    'Private photos': 'Private Fotos',
+    'No viewed profiles yet': 'Noch keine angesehenen Profile',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'Profile, die Sie unter Entdecken öffnen, bleiben 30 Tage hier, damit Sie sie wiederfinden.',
-    'Back to Discover':
-        'Zurück zu Entdecken',
+    'Back to Discover': 'Zurück zu Entdecken',
     'Could not load your viewed profiles':
         'Ihre angesehenen Profile konnten nicht geladen werden',
     'Check your connection and try again.':
         'Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     'This profile is not available right now.':
         'Dieses Profil ist gerade nicht verfügbar.',
-    '{count} left':
-        '{count} übrig',
-    'Unlock Silarah Premium':
-        'Silarah Premium freischalten',
+    '{count} left': '{count} übrig',
+    'Unlock Silarah Premium': 'Silarah Premium freischalten',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'Ohne Tageslimit stöbern und Werkzeuge nutzen, die Ihnen helfen, mit Bedacht zu entscheiden.',
     'Full surname is shared once you match.':
@@ -2307,8 +2245,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Dieses Mitglied hat Ihr Interesse abgelehnt. Sie können nach 30 Tagen erneut eines senden.',
     'Please remove phone numbers, emails and social media handles from your note.':
         'Bitte entfernen Sie Telefonnummern, E-Mail-Adressen und Social-Media-Namen aus Ihrer Nachricht.',
-    'We could not open this chat':
-        'Dieser Chat konnte nicht geöffnet werden',
+    'We could not open this chat': 'Dieser Chat konnte nicht geöffnet werden',
     'We could not send this report. Please try again.':
         'Diese Meldung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -3034,16 +2971,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Vous êtes passé à la formule 3 mois. Les jours non utilisés de votre formule mensuelle ont été ajoutés.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'Changement de formule enregistré. Votre formule 3 mois va jusqu’à sa date de fin, puis se renouvelle en mensuel. Rien n’a été facturé aujourd’hui.',
-    'You are already on this plan.':
-        'Vous avez déjà cette formule.',
+    'You are already on this plan.': 'Vous avez déjà cette formule.',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'Le paiement est en attente. Votre formule changera dès que Google Play le confirmera ; d’ici là, votre formule actuelle reste active.',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'Pour changer de formule, ce compte doit avoir un abonnement Google Play actif. Veuillez réessayer dans un instant.',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play n’a pas encore confirmé le changement. Votre formule actuelle reste active. Vérifiez de nouveau dans quelques minutes plutôt que de changer deux fois.',
-    'Reviewed':
-        'Examiné',
+    'Reviewed': 'Examiné',
     '1 person viewed your profile this week':
         '1 personne a consulté votre profil cette semaine',
     'No one has viewed your profile this week yet':
@@ -3054,8 +2989,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Les coordonnées (numéros de téléphone, e-mails, liens ou identifiants de réseaux sociaux) ne peuvent pas figurer dans votre profil.',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'Vous avez signalé un message. Cette conversation est fermée pendant que Silarah l\'examine.',
-    'Message · {reason}':
-        'Message · {reason}',
+    'Message · {reason}': 'Message · {reason}',
     'Please fill in:': 'Veuillez renseigner :',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'Un export a été créé récemment. Vous pourrez en créer un autre dans 10 minutes.',
@@ -3281,48 +3215,34 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah est d’abord disponible en {country}. Choisissez une ville en {country} pour voir des profils près de chez vous.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Aucun résultat en {country}. Silarah n’est disponible qu’en {country} pour le moment : recherchez une ville là-bas.',
-    'Discard changes?':
-        'Abandonner les modifications ?',
+    'Discard changes?': 'Abandonner les modifications ?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'Les modifications de votre profil ne sont pas encore enregistrées. Si vous quittez maintenant, elles seront perdues.',
-    'Keep editing':
-        'Continuer à modifier',
-    'Discard':
-        'Abandonner',
-    'Viewed profiles':
-        'Profils consultés',
-    'See profiles you viewed':
-        'Voir les profils consultés',
-    'Today':
-        'Aujourd\'hui',
-    'Earlier this week':
-        'Plus tôt cette semaine',
-    'Earlier':
-        'Plus tôt',
-    'Only you can see this list.':
-        'Vous seul voyez cette liste.',
+    'Keep editing': 'Continuer à modifier',
+    'Discard': 'Abandonner',
+    'Viewed profiles': 'Profils consultés',
+    'See profiles you viewed': 'Voir les profils consultés',
+    'Today': 'Aujourd\'hui',
+    'Earlier this week': 'Plus tôt cette semaine',
+    'Earlier': 'Plus tôt',
+    'Only you can see this list.': 'Vous seul voyez cette liste.',
     '{count} profile in the last 30 days':
         '{count} profil ces 30 derniers jours',
     '{count} profiles in the last 30 days':
         '{count} profils ces 30 derniers jours',
-    'Private photos':
-        'Photos privées',
-    'No viewed profiles yet':
-        'Aucun profil consulté pour le moment',
+    'Private photos': 'Photos privées',
+    'No viewed profiles yet': 'Aucun profil consulté pour le moment',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'Les profils ouverts dans Découvrez restent ici 30 jours pour que vous puissiez les retrouver.',
-    'Back to Discover':
-        'Retour à Découvrez',
+    'Back to Discover': 'Retour à Découvrez',
     'Could not load your viewed profiles':
         'Impossible de charger vos profils consultés',
     'Check your connection and try again.':
         'Vérifiez votre connexion et réessayez.',
     'This profile is not available right now.':
         'Ce profil n\'est pas disponible pour le moment.',
-    '{count} left':
-        '{count} restants',
-    'Unlock Silarah Premium':
-        'Débloquer Silarah Premium',
+    '{count} left': '{count} restants',
+    'Unlock Silarah Premium': 'Débloquer Silarah Premium',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'Parcourez sans limite quotidienne et profitez d\'outils pour décider avec soin.',
     'Full surname is shared once you match.':
@@ -3339,8 +3259,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Ce membre a décliné votre intérêt. Vous pourrez en envoyer un autre dans 30 jours.',
     'Please remove phone numbers, emails and social media handles from your note.':
         'Veuillez retirer les numéros de téléphone, adresses e-mail et pseudos de réseaux sociaux de votre note.',
-    'We could not open this chat':
-        'Impossible d\'ouvrir cette conversation',
+    'We could not open this chat': 'Impossible d\'ouvrir cette conversation',
     'We could not send this report. Please try again.':
         'Impossible d\'envoyer ce signalement. Veuillez réessayer.',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -4064,16 +3983,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         '3 महीने के प्लान पर बदल दिया गया। मासिक प्लान के बचे हुए दिन जोड़ दिए गए हैं।',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'प्लान बदलाव तय हो गया। आपका 3 महीने का प्लान अपनी अंतिम तारीख तक चलेगा, फिर मासिक रूप से नवीनीकृत होगा। आज कोई चार्ज नहीं हुआ।',
-    'You are already on this plan.':
-        'आप पहले से इसी प्लान पर हैं।',
+    'You are already on this plan.': 'आप पहले से इसी प्लान पर हैं।',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'भुगतान लंबित है। Google Play की पुष्टि के बाद आपका प्लान बदलेगा, तब तक आपका मौजूदा प्लान चालू रहेगा।',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'प्लान बदलने के लिए इस खाते पर एक चालू Google Play सदस्यता चाहिए। कृपया थोड़ी देर में फिर कोशिश करें।',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play ने अभी तक बदलाव की पुष्टि नहीं की है। आपका मौजूदा प्लान चालू है। दो बार बदलने के बजाय कुछ मिनट बाद फिर देखें।',
-    'Reviewed':
-        'समीक्षित',
+    'Reviewed': 'समीक्षित',
     '1 person viewed your profile this week':
         'इस हफ़्ते 1 व्यक्ति ने आपकी प्रोफ़ाइल देखी',
     'No one has viewed your profile this week yet':
@@ -4084,8 +4001,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'आपकी प्रोफ़ाइल में संपर्क जानकारी (फ़ोन नंबर, ईमेल, लिंक या सोशल हैंडल) साझा नहीं की जा सकती।',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'आपने एक संदेश की रिपोर्ट की है। Silarah की समीक्षा पूरी होने तक यह चैट बंद रहेगी।',
-    'Message · {reason}':
-        'संदेश · {reason}',
+    'Message · {reason}': 'संदेश · {reason}',
     'Please fill in:': 'कृपया भरें:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'हाल ही में एक एक्सपोर्ट बनाया गया है। आप 10 मिनट बाद दूसरा बना सकते हैं।',
@@ -4306,48 +4222,34 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah पहले {country} में शुरू हुआ है। आस-पास के मैच देखने के लिए {country} का कोई शहर चुनें।',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country} में कोई मिलान नहीं मिला। Silarah अभी केवल {country} में उपलब्ध है, इसलिए वहाँ का कोई शहर खोजें।',
-    'Discard changes?':
-        'बदलाव छोड़ दें?',
+    'Discard changes?': 'बदलाव छोड़ दें?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'आपकी प्रोफ़ाइल के बदलाव अभी सेव नहीं हुए हैं। अभी बाहर जाने पर वे खो जाएँगे।',
-    'Keep editing':
-        'बदलाव जारी रखें',
-    'Discard':
-        'छोड़ दें',
-    'Viewed profiles':
-        'देखी गई प्रोफ़ाइलें',
-    'See profiles you viewed':
-        'देखी गई प्रोफ़ाइलें देखें',
-    'Today':
-        'आज',
-    'Earlier this week':
-        'इस हफ़्ते पहले',
-    'Earlier':
-        'पहले',
-    'Only you can see this list.':
-        'यह सूची सिर्फ़ आप देख सकते हैं।',
+    'Keep editing': 'बदलाव जारी रखें',
+    'Discard': 'छोड़ दें',
+    'Viewed profiles': 'देखी गई प्रोफ़ाइलें',
+    'See profiles you viewed': 'देखी गई प्रोफ़ाइलें देखें',
+    'Today': 'आज',
+    'Earlier this week': 'इस हफ़्ते पहले',
+    'Earlier': 'पहले',
+    'Only you can see this list.': 'यह सूची सिर्फ़ आप देख सकते हैं।',
     '{count} profile in the last 30 days':
         'पिछले 30 दिनों में {count} प्रोफ़ाइल',
     '{count} profiles in the last 30 days':
         'पिछले 30 दिनों में {count} प्रोफ़ाइलें',
-    'Private photos':
-        'निजी फ़ोटो',
-    'No viewed profiles yet':
-        'अभी तक कोई प्रोफ़ाइल नहीं देखी',
+    'Private photos': 'निजी फ़ोटो',
+    'No viewed profiles yet': 'अभी तक कोई प्रोफ़ाइल नहीं देखी',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'खोजें में खोली गई प्रोफ़ाइलें 30 दिनों तक यहाँ रहती हैं, ताकि आप उन्हें फिर ढूँढ सकें।',
-    'Back to Discover':
-        'खोजें पर वापस जाएँ',
+    'Back to Discover': 'खोजें पर वापस जाएँ',
     'Could not load your viewed profiles':
         'देखी गई प्रोफ़ाइलें लोड नहीं हो सकीं',
     'Check your connection and try again.':
         'अपना कनेक्शन जाँचें और फिर कोशिश करें।',
     'This profile is not available right now.':
         'यह प्रोफ़ाइल अभी उपलब्ध नहीं है।',
-    '{count} left':
-        '{count} बाकी',
-    'Unlock Silarah Premium':
-        'Silarah प्रीमियम अनलॉक करें',
+    '{count} left': '{count} बाकी',
+    'Unlock Silarah Premium': 'Silarah प्रीमियम अनलॉक करें',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'रोज़ की सीमा के बिना प्रोफ़ाइलें देखें और सोच-समझकर फ़ैसला लेने में मदद करने वाले टूल पाएँ।',
     'Full surname is shared once you match.':
@@ -4364,8 +4266,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'इस सदस्य ने आपकी रुचि अस्वीकार कर दी। आप 30 दिन बाद फिर भेज सकते हैं।',
     'Please remove phone numbers, emails and social media handles from your note.':
         'कृपया अपने नोट से फ़ोन नंबर, ईमेल और सोशल मीडिया हैंडल हटा दें।',
-    'We could not open this chat':
-        'यह चैट नहीं खुल सकी',
+    'We could not open this chat': 'यह चैट नहीं खुल सकी',
     'We could not send this report. Please try again.':
         'यह रिपोर्ट नहीं भेजी जा सकी। कृपया फिर कोशिश करें।',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -5072,16 +4973,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Beralih ke paket 3 bulan. Sisa hari paket bulanan Anda sudah ditambahkan.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'Penggantian paket dijadwalkan. Paket 3 bulan Anda berjalan hingga tanggal berakhirnya, lalu diperpanjang bulanan. Tidak ada tagihan hari ini.',
-    'You are already on this plan.':
-        'Anda sudah menggunakan paket ini.',
+    'You are already on this plan.': 'Anda sudah menggunakan paket ini.',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'Pembayaran tertunda. Paket Anda berganti setelah Google Play mengonfirmasinya, dan paket Anda saat ini tetap aktif sampai saat itu.',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'Penggantian paket memerlukan langganan Google Play yang aktif di akun ini. Silakan coba lagi sebentar lagi.',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play belum mengonfirmasi penggantian paket. Paket Anda saat ini tetap aktif. Periksa lagi dalam beberapa menit, jangan mengganti dua kali.',
-    'Reviewed':
-        'Ditinjau',
+    'Reviewed': 'Ditinjau',
     '1 person viewed your profile this week':
         '1 orang melihat profil Anda minggu ini',
     'No one has viewed your profile this week yet':
@@ -5092,8 +4991,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Detail kontak (nomor telepon, email, tautan, atau akun media sosial) tidak boleh dibagikan di profil Anda.',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'Anda melaporkan sebuah pesan. Obrolan ini ditutup selama Silarah meninjaunya.',
-    'Message · {reason}':
-        'Pesan · {reason}',
+    'Message · {reason}': 'Pesan · {reason}',
     'Please fill in:': 'Harap isi:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'Ekspor baru saja dibuat. Anda dapat membuat lagi dalam 10 menit.',
@@ -5314,48 +5212,34 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah dibuka lebih dulu di {country}. Pilih kota di {country} untuk melihat kecocokan di dekat Anda.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Tidak ada hasil di {country}. Saat ini Silarah hanya tersedia di {country}, jadi cari kota di sana.',
-    'Discard changes?':
-        'Buang perubahan?',
+    'Discard changes?': 'Buang perubahan?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'Perubahan profil Anda belum disimpan. Jika keluar sekarang, perubahan itu akan hilang.',
-    'Keep editing':
-        'Lanjutkan mengedit',
-    'Discard':
-        'Buang',
-    'Viewed profiles':
-        'Profil yang dilihat',
-    'See profiles you viewed':
-        'Lihat profil yang sudah dilihat',
-    'Today':
-        'Hari ini',
-    'Earlier this week':
-        'Awal minggu ini',
-    'Earlier':
-        'Sebelumnya',
-    'Only you can see this list.':
-        'Hanya Anda yang dapat melihat daftar ini.',
+    'Keep editing': 'Lanjutkan mengedit',
+    'Discard': 'Buang',
+    'Viewed profiles': 'Profil yang dilihat',
+    'See profiles you viewed': 'Lihat profil yang sudah dilihat',
+    'Today': 'Hari ini',
+    'Earlier this week': 'Awal minggu ini',
+    'Earlier': 'Sebelumnya',
+    'Only you can see this list.': 'Hanya Anda yang dapat melihat daftar ini.',
     '{count} profile in the last 30 days':
         '{count} profil dalam 30 hari terakhir',
     '{count} profiles in the last 30 days':
         '{count} profil dalam 30 hari terakhir',
-    'Private photos':
-        'Foto pribadi',
-    'No viewed profiles yet':
-        'Belum ada profil yang dilihat',
+    'Private photos': 'Foto pribadi',
+    'No viewed profiles yet': 'Belum ada profil yang dilihat',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'Profil yang Anda buka di Temukan tersimpan di sini selama 30 hari agar mudah ditemukan lagi.',
-    'Back to Discover':
-        'Kembali ke Temukan',
+    'Back to Discover': 'Kembali ke Temukan',
     'Could not load your viewed profiles':
         'Profil yang dilihat tidak dapat dimuat',
     'Check your connection and try again.':
         'Periksa koneksi Anda dan coba lagi.',
     'This profile is not available right now.':
         'Profil ini sedang tidak tersedia.',
-    '{count} left':
-        'Sisa {count}',
-    'Unlock Silarah Premium':
-        'Buka Silarah Premium',
+    '{count} left': 'Sisa {count}',
+    'Unlock Silarah Premium': 'Buka Silarah Premium',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'Jelajahi tanpa batas harian dan dapatkan alat yang membantu Anda memutuskan dengan cermat.',
     'Full surname is shared once you match.':
@@ -5372,8 +5256,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Anggota ini menolak minat Anda. Anda dapat mengirim lagi setelah 30 hari.',
     'Please remove phone numbers, emails and social media handles from your note.':
         'Hapus nomor telepon, email, dan akun media sosial dari catatan Anda.',
-    'We could not open this chat':
-        'Obrolan ini tidak dapat dibuka',
+    'We could not open this chat': 'Obrolan ini tidak dapat dibuka',
     'We could not send this report. Please try again.':
         'Laporan ini tidak dapat dikirim. Silakan coba lagi.',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -6082,16 +5965,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Ditukar ke pelan 3 bulan. Baki hari pelan bulanan anda telah ditambah.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'Pertukaran pelan telah dijadualkan. Pelan 3 bulan anda berjalan hingga tarikh tamatnya, kemudian diperbaharui secara bulanan. Tiada caj hari ini.',
-    'You are already on this plan.':
-        'Anda sudah menggunakan pelan ini.',
+    'You are already on this plan.': 'Anda sudah menggunakan pelan ini.',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'Pembayaran belum selesai. Pelan anda bertukar selepas Google Play mengesahkannya, dan pelan semasa anda kekal aktif sehingga itu.',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'Pertukaran pelan memerlukan langganan Google Play yang aktif pada akaun ini. Sila cuba lagi sebentar nanti.',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play belum mengesahkan pertukaran itu. Pelan semasa anda kekal aktif. Sila semak semula dalam beberapa minit dan jangan tukar dua kali.',
-    'Reviewed':
-        'Disemak',
+    'Reviewed': 'Disemak',
     '1 person viewed your profile this week':
         '1 orang melihat profil anda minggu ini',
     'No one has viewed your profile this week yet':
@@ -6102,8 +5983,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Butiran hubungan (nombor telefon, e-mel, pautan atau akaun media sosial) tidak boleh dikongsi dalam profil anda.',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'Anda telah melaporkan satu mesej. Sembang ini ditutup semasa Silarah menyemaknya.',
-    'Message · {reason}':
-        'Mesej · {reason}',
+    'Message · {reason}': 'Mesej · {reason}',
     'Please fill in:': 'Sila isi:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'Eksport baru sahaja dibuat. Anda boleh membuat yang lain selepas 10 minit.',
@@ -6326,48 +6206,32 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah dibuka di {country} dahulu. Pilih bandar di {country} untuk melihat padanan berdekatan.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Tiada padanan di {country}. Silarah hanya dibuka di {country} buat masa ini, jadi cari bandar di sana.',
-    'Discard changes?':
-        'Buang perubahan?',
+    'Discard changes?': 'Buang perubahan?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'Perubahan profil anda belum disimpan. Jika anda keluar sekarang, perubahan itu akan hilang.',
-    'Keep editing':
-        'Teruskan mengedit',
-    'Discard':
-        'Buang',
-    'Viewed profiles':
-        'Profil yang dilihat',
-    'See profiles you viewed':
-        'Lihat profil yang telah dilihat',
-    'Today':
-        'Hari ini',
-    'Earlier this week':
-        'Awal minggu ini',
-    'Earlier':
-        'Sebelum ini',
-    'Only you can see this list.':
-        'Hanya anda boleh melihat senarai ini.',
-    '{count} profile in the last 30 days':
-        '{count} profil dalam 30 hari lalu',
-    '{count} profiles in the last 30 days':
-        '{count} profil dalam 30 hari lalu',
-    'Private photos':
-        'Foto peribadi',
-    'No viewed profiles yet':
-        'Belum ada profil yang dilihat',
+    'Keep editing': 'Teruskan mengedit',
+    'Discard': 'Buang',
+    'Viewed profiles': 'Profil yang dilihat',
+    'See profiles you viewed': 'Lihat profil yang telah dilihat',
+    'Today': 'Hari ini',
+    'Earlier this week': 'Awal minggu ini',
+    'Earlier': 'Sebelum ini',
+    'Only you can see this list.': 'Hanya anda boleh melihat senarai ini.',
+    '{count} profile in the last 30 days': '{count} profil dalam 30 hari lalu',
+    '{count} profiles in the last 30 days': '{count} profil dalam 30 hari lalu',
+    'Private photos': 'Foto peribadi',
+    'No viewed profiles yet': 'Belum ada profil yang dilihat',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'Profil yang anda buka di Temui kekal di sini selama 30 hari supaya anda boleh menemuinya semula.',
-    'Back to Discover':
-        'Kembali ke Temui',
+    'Back to Discover': 'Kembali ke Temui',
     'Could not load your viewed profiles':
         'Profil yang dilihat tidak dapat dimuatkan',
     'Check your connection and try again.':
         'Semak sambungan anda dan cuba lagi.',
     'This profile is not available right now.':
         'Profil ini tidak tersedia sekarang.',
-    '{count} left':
-        'Baki {count}',
-    'Unlock Silarah Premium':
-        'Buka Silarah Premium',
+    '{count} left': 'Baki {count}',
+    'Unlock Silarah Premium': 'Buka Silarah Premium',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'Layari tanpa had harian dan dapatkan alat yang membantu anda membuat keputusan dengan teliti.',
     'Full surname is shared once you match.':
@@ -6384,8 +6248,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Ahli ini menolak minat anda. Anda boleh menghantar lagi selepas 30 hari.',
     'Please remove phone numbers, emails and social media handles from your note.':
         'Sila buang nombor telefon, e-mel dan akaun media sosial daripada nota anda.',
-    'We could not open this chat':
-        'Sembang ini tidak dapat dibuka',
+    'We could not open this chat': 'Sembang ini tidak dapat dibuka',
     'We could not send this report. Please try again.':
         'Laporan ini tidak dapat dihantar. Sila cuba lagi.',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -7098,16 +6961,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         '3 aylık plana geçildi. Aylık planınızın kullanılmayan günleri eklendi.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'Plan değişikliği ayarlandı. 3 aylık planınız bitiş tarihine kadar sürer, ardından aylık olarak yenilenir. Bugün ücret alınmadı.',
-    'You are already on this plan.':
-        'Zaten bu plandasınız.',
+    'You are already on this plan.': 'Zaten bu plandasınız.',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'Ödeme beklemede. Google Play onayladıktan sonra planınız değişir; o zamana kadar mevcut planınız etkin kalır.',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'Plan değiştirmek için bu hesapta etkin bir Google Play aboneliği gerekir. Lütfen biraz sonra tekrar deneyin.',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play geçişi henüz onaylamadı. Mevcut planınız etkin kalır. İki kez değiştirmek yerine lütfen birkaç dakika sonra tekrar kontrol edin.',
-    'Reviewed':
-        'İncelendi',
+    'Reviewed': 'İncelendi',
     '1 person viewed your profile this week':
         'Bu hafta 1 kişi profilinizi görüntüledi',
     'No one has viewed your profile this week yet':
@@ -7118,8 +6979,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Profilinizde iletişim bilgileri (telefon numarası, e-posta, bağlantı veya sosyal medya kullanıcı adı) paylaşılamaz.',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'Bir mesajı bildirdiniz. Silarah inceleme yaparken bu sohbet kapalı kalacak.',
-    'Message · {reason}':
-        'Mesaj · {reason}',
+    'Message · {reason}': 'Mesaj · {reason}',
     'Please fill in:': 'Lütfen doldurun:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'Yakın zamanda bir dışa aktarma oluşturuldu. 10 dakika sonra yenisini oluşturabilirsiniz.',
@@ -7340,48 +7200,31 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah önce {country} ülkesinde açıldı. Yakınınızdaki eşleşmeleri görmek için {country} içinde bir şehir seçin.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country} içinde eşleşme yok. Silarah şimdilik yalnızca {country} ülkesinde açık, bu yüzden oradan bir şehir arayın.',
-    'Discard changes?':
-        'Değişiklikler silinsin mi?',
+    'Discard changes?': 'Değişiklikler silinsin mi?',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'Profil değişiklikleriniz henüz kaydedilmedi. Şimdi çıkarsanız kaybolacaklar.',
-    'Keep editing':
-        'Düzenlemeye devam et',
-    'Discard':
-        'Sil',
-    'Viewed profiles':
-        'Görüntülenen profiller',
-    'See profiles you viewed':
-        'Görüntülediğin profilleri gör',
-    'Today':
-        'Bugün',
-    'Earlier this week':
-        'Bu hafta daha önce',
-    'Earlier':
-        'Daha önce',
-    'Only you can see this list.':
-        'Bu listeyi yalnızca sen görebilirsin.',
-    '{count} profile in the last 30 days':
-        'Son 30 günde {count} profil',
-    '{count} profiles in the last 30 days':
-        'Son 30 günde {count} profil',
-    'Private photos':
-        'Gizli fotoğraflar',
-    'No viewed profiles yet':
-        'Henüz görüntülenen profil yok',
+    'Keep editing': 'Düzenlemeye devam et',
+    'Discard': 'Sil',
+    'Viewed profiles': 'Görüntülenen profiller',
+    'See profiles you viewed': 'Görüntülediğin profilleri gör',
+    'Today': 'Bugün',
+    'Earlier this week': 'Bu hafta daha önce',
+    'Earlier': 'Daha önce',
+    'Only you can see this list.': 'Bu listeyi yalnızca sen görebilirsin.',
+    '{count} profile in the last 30 days': 'Son 30 günde {count} profil',
+    '{count} profiles in the last 30 days': 'Son 30 günde {count} profil',
+    'Private photos': 'Gizli fotoğraflar',
+    'No viewed profiles yet': 'Henüz görüntülenen profil yok',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'Keşfet bölümünde açtığın profiller 30 gün burada kalır, böylece onları yeniden bulabilirsin.',
-    'Back to Discover':
-        'Keşfet\'e dön',
-    'Could not load your viewed profiles':
-        'Görüntülenen profiller yüklenemedi',
+    'Back to Discover': 'Keşfet\'e dön',
+    'Could not load your viewed profiles': 'Görüntülenen profiller yüklenemedi',
     'Check your connection and try again.':
         'Bağlantını kontrol edip tekrar dene.',
     'This profile is not available right now.':
         'Bu profil şu anda kullanılamıyor.',
-    '{count} left':
-        '{count} kaldı',
-    'Unlock Silarah Premium':
-        'Silarah Premium\'un kilidini aç',
+    '{count} left': '{count} kaldı',
+    'Unlock Silarah Premium': 'Silarah Premium\'un kilidini aç',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'Günlük sınır olmadan göz at ve özenle karar vermene yardımcı olan araçları kullan.',
     'Full surname is shared once you match.':
@@ -7398,8 +7241,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Bu üye ilgini reddetti. 30 gün sonra yeniden gönderebilirsin.',
     'Please remove phone numbers, emails and social media handles from your note.':
         'Lütfen notundan telefon numaralarını, e-postaları ve sosyal medya hesaplarını kaldır.',
-    'We could not open this chat':
-        'Bu sohbet açılamadı',
+    'We could not open this chat': 'Bu sohbet açılamadı',
     'We could not send this report. Please try again.':
         'Bu bildirim gönderilemedi. Lütfen tekrar dene.',
     'Your profile has not finished loading. Check your connection and try again.':
@@ -8107,16 +7949,14 @@ const supplementalUiCopy = <String, Map<String, String>>{
         '3 ماہ کے پلان پر منتقل ہو گیا۔ ماہانہ پلان کے بچے ہوئے دن شامل کر دیے گئے ہیں۔',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
         'پلان کی تبدیلی طے ہو گئی۔ آپ کا 3 ماہ کا پلان اپنی آخری تاریخ تک چلے گا، پھر ماہانہ تجدید ہوگا۔ آج کوئی رقم وصول نہیں ہوئی۔',
-    'You are already on this plan.':
-        'آپ پہلے ہی اسی پلان پر ہیں۔',
+    'You are already on this plan.': 'آپ پہلے ہی اسی پلان پر ہیں۔',
     'Payment is pending. Your plan switches after Google Play confirms it, and your current plan stays active until then.':
         'ادائیگی زیر التوا ہے۔ Google Play کی تصدیق کے بعد آپ کا پلان بدلے گا، تب تک آپ کا موجودہ پلان فعال رہے گا۔',
     'Plan switching needs an active Google Play subscription on this account. Please try again in a moment.':
         'پلان تبدیل کرنے کے لیے اس اکاؤنٹ پر فعال Google Play سبسکرپشن ضروری ہے۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔',
     'Google Play has not confirmed the switch yet. Your current plan stays active. Please check again in a few minutes rather than switching twice.':
         'Google Play نے ابھی تبدیلی کی تصدیق نہیں کی۔ آپ کا موجودہ پلان فعال ہے۔ دو بار تبدیل کرنے کے بجائے چند منٹ بعد دوبارہ دیکھیں۔',
-    'Reviewed':
-        'جائزہ مکمل',
+    'Reviewed': 'جائزہ مکمل',
     '1 person viewed your profile this week':
         'اس ہفتے 1 شخص نے آپ کی پروفائل دیکھی',
     'No one has viewed your profile this week yet':
@@ -8127,8 +7967,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'آپ کی پروفائل میں رابطے کی تفصیلات (فون نمبر، ای میل، لنکس یا سوشل ہینڈلز) شیئر نہیں کی جا سکتیں۔',
     'You reported a message. This chat is closed while Silarah reviews it.':
         'آپ نے ایک پیغام کی رپورٹ کی ہے۔ سلارہ کے جائزے تک یہ چیٹ بند رہے گی۔',
-    'Message · {reason}':
-        'پیغام · {reason}',
+    'Message · {reason}': 'پیغام · {reason}',
     'Please fill in:': 'براہ کرم پُر کریں:',
     'A fresh export was created recently. You can create another in 10 minutes.':
         'حال ہی میں ایک ایکسپورٹ بنائی گئی ہے۔ آپ 10 منٹ بعد دوسری بنا سکتے ہیں۔',
@@ -8350,48 +8189,33 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah پہلے {country} میں شروع ہوا ہے۔ قریبی میچز دیکھنے کے لیے {country} کا کوئی شہر منتخب کریں۔',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country} میں کوئی نتیجہ نہیں ملا۔ Silarah فی الحال صرف {country} میں دستیاب ہے، اس لیے وہاں کا کوئی شہر تلاش کریں۔',
-    'Discard changes?':
-        'تبدیلیاں ختم کریں؟',
+    'Discard changes?': 'تبدیلیاں ختم کریں؟',
     'Your profile changes have not been saved yet. If you leave now, they will be lost.':
         'آپ کی پروفائل کی تبدیلیاں ابھی محفوظ نہیں ہوئیں۔ ابھی باہر جانے پر وہ ضائع ہو جائیں گی۔',
-    'Keep editing':
-        'ترمیم جاری رکھیں',
-    'Discard':
-        'ختم کریں',
-    'Viewed profiles':
-        'دیکھی گئی پروفائلز',
-    'See profiles you viewed':
-        'دیکھی گئی پروفائلز دیکھیں',
-    'Today':
-        'آج',
-    'Earlier this week':
-        'اس ہفتے پہلے',
-    'Earlier':
-        'پہلے',
-    'Only you can see this list.':
-        'یہ فہرست صرف آپ دیکھ سکتے ہیں۔',
-    '{count} profile in the last 30 days':
-        'پچھلے 30 دنوں میں {count} پروفائل',
+    'Keep editing': 'ترمیم جاری رکھیں',
+    'Discard': 'ختم کریں',
+    'Viewed profiles': 'دیکھی گئی پروفائلز',
+    'See profiles you viewed': 'دیکھی گئی پروفائلز دیکھیں',
+    'Today': 'آج',
+    'Earlier this week': 'اس ہفتے پہلے',
+    'Earlier': 'پہلے',
+    'Only you can see this list.': 'یہ فہرست صرف آپ دیکھ سکتے ہیں۔',
+    '{count} profile in the last 30 days': 'پچھلے 30 دنوں میں {count} پروفائل',
     '{count} profiles in the last 30 days':
         'پچھلے 30 دنوں میں {count} پروفائلز',
-    'Private photos':
-        'نجی تصاویر',
-    'No viewed profiles yet':
-        'ابھی تک کوئی پروفائل نہیں دیکھی گئی',
+    'Private photos': 'نجی تصاویر',
+    'No viewed profiles yet': 'ابھی تک کوئی پروفائل نہیں دیکھی گئی',
     'Profiles you open in Discover stay here for 30 days, so you can find them again.':
         'دریافت کریں میں کھولی گئی پروفائلز 30 دن تک یہاں رہتی ہیں، تاکہ آپ انہیں دوبارہ ڈھونڈ سکیں۔',
-    'Back to Discover':
-        'دریافت کریں پر واپس جائیں',
+    'Back to Discover': 'دریافت کریں پر واپس جائیں',
     'Could not load your viewed profiles':
         'دیکھی گئی پروفائلز لوڈ نہیں ہو سکیں',
     'Check your connection and try again.':
         'اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
     'This profile is not available right now.':
         'یہ پروفائل ابھی دستیاب نہیں ہے۔',
-    '{count} left':
-        '{count} باقی',
-    'Unlock Silarah Premium':
-        'Silarah پریمیم ان لاک کریں',
+    '{count} left': '{count} باقی',
+    'Unlock Silarah Premium': 'Silarah پریمیم ان لاک کریں',
     'Browse without a daily limit and get the tools that help you decide with care.':
         'روزانہ کی حد کے بغیر پروفائلز دیکھیں اور سوچ سمجھ کر فیصلہ کرنے میں مدد دینے والے ٹولز پائیں۔',
     'Full surname is shared once you match.':
@@ -8408,8 +8232,7 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'اس رکن نے آپ کی دلچسپی رد کر دی۔ آپ 30 دن بعد دوبارہ بھیج سکتے ہیں۔',
     'Please remove phone numbers, emails and social media handles from your note.':
         'براہ کرم اپنے نوٹ سے فون نمبر، ای میل اور سوشل میڈیا ہینڈل ہٹا دیں۔',
-    'We could not open this chat':
-        'یہ چیٹ نہیں کھل سکی',
+    'We could not open this chat': 'یہ چیٹ نہیں کھل سکی',
     'We could not send this report. Please try again.':
         'یہ رپورٹ نہیں بھیجی جا سکی۔ براہ کرم دوبارہ کوشش کریں۔',
     'Your profile has not finished loading. Check your connection and try again.':

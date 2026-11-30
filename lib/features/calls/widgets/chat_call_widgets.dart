@@ -49,8 +49,10 @@ class ChatCallControls extends ValueNotifier<ChatCallState> {
   /// A call ended or a missed-call note arrived: show it in the history.
   void _onHistoryChanged() => unawaited(refresh());
 
-  Future<bool> setPrefs({required bool muted, required bool callsBlocked}) async {
-    final ok = await CallApi.instance.setChatPrefs(matchId, muted: muted, callsBlocked: callsBlocked);
+  Future<bool> setPrefs(
+      {required bool muted, required bool callsBlocked}) async {
+    final ok = await CallApi.instance
+        .setChatPrefs(matchId, muted: muted, callsBlocked: callsBlocked);
     await refresh();
     return ok;
   }
@@ -67,9 +69,11 @@ class ChatCallControls extends ValueNotifier<ChatCallState> {
 /// Calling stopped by the admin switch or the monthly brake (spec 5, 12.6).
 /// The calling terms changed and this member has not accepted them yet
 /// (docs/voice_calling_spec.md 6.5).
-const callingTermsCopy = 'Please review and accept the updated terms to use calls.';
+const callingTermsCopy =
+    'Please review and accept the updated terms to use calls.';
 
-const callingPausedCopy = 'Calling is paused right now. Please try again later.';
+const callingPausedCopy =
+    'Calling is paused right now. Please try again later.';
 
 /// The unanswered-call rule, explained where it applies (spec 8, 12.6):
 /// the server's limit and the time calling them opens again.
@@ -77,12 +81,16 @@ void _explainLimit(BuildContext context, String name, DateTime? retryAfter) {
   final limit = CallsHub.instance.rules.value?.unansweredCallLimit;
   final time = retryAfter == null
       ? null
-      : DateFormat.jm(Localizations.localeOf(context).toLanguageTag()).format(retryAfter.toLocal());
+      : DateFormat.jm(Localizations.localeOf(context).toLanguageTag())
+          .format(retryAfter.toLocal());
   final first = limit == null
-      ? context.uiCopyWith('You called {name} several times without an answer.', {'name': name})
-      : context.uiCopyWith('You called {name} {limit} times without an answer.', {'name': name, 'limit': limit});
+      ? context.uiCopyWith(
+          'You called {name} several times without an answer.', {'name': name})
+      : context.uiCopyWith('You called {name} {limit} times without an answer.',
+          {'name': name, 'limit': limit});
   final second = time == null
-      ? context.uiCopyWith('You can call {name} again tomorrow.', {'name': name})
+      ? context
+          .uiCopyWith('You can call {name} again tomorrow.', {'name': name})
       : context.uiCopyWith('You can call again after {time}.', {'time': time});
   final why = context.uiCopy('This protects members from unwanted calls.');
   ScaffoldMessenger.maybeOf(context)
@@ -95,19 +103,26 @@ void _explainLimit(BuildContext context, String name, DateTime? retryAfter) {
 }
 
 void _snack(BuildContext context, String text) {
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: UiText.verbatim(text)));
+  ScaffoldMessenger.maybeOf(context)
+      ?.showSnackBar(SnackBar(content: UiText.verbatim(text)));
 }
 
 /// The caller is told the other member's quiet hours, and when calls ring
 /// again on the caller's own clock ("tomorrow" when that is another day here),
 /// so they know when to call instead of trying again and again (333).
-String quietHoursCopy(BuildContext context, String name, DateTime quietUntil, {DateTime? now}) {
+String quietHoursCopy(BuildContext context, String name, DateTime quietUntil,
+    {DateTime? now}) {
   final until = quietUntil.toLocal();
   final today = (now ?? DateTime.now()).toLocal();
   final locale = Localizations.localeOf(context).toLanguageTag();
   // The phone's own time format, 12 or 24 hours.
-  final time = (MediaQuery.alwaysUse24HourFormatOf(context) ? DateFormat.Hm(locale) : DateFormat.jm(locale)).format(until);
-  final sameDay = until.year == today.year && until.month == today.month && until.day == today.day;
+  final time = (MediaQuery.alwaysUse24HourFormatOf(context)
+          ? DateFormat.Hm(locale)
+          : DateFormat.jm(locale))
+      .format(until);
+  final sameDay = until.year == today.year &&
+      until.month == today.month &&
+      until.day == today.day;
   return context.uiCopyWith(
     sameDay
         ? '{name} has quiet hours now. Calls ring again at {time}.'
@@ -229,7 +244,8 @@ Future<void> _placeCall(
     case CallStartOutcome.notAllowed:
       _snack(context, context.uiCopy("You can't call in this chat."));
     case CallStartOutcome.rateLimited:
-      _snack(context, context.uiCopy('Too many calls. Please try again later.'));
+      _snack(
+          context, context.uiCopy('Too many calls. Please try again later.'));
     case CallStartOutcome.consentRequired:
       _snack(context, context.uiCopy(callingTermsCopy));
     case CallStartOutcome.failed:
@@ -238,7 +254,8 @@ Future<void> _placeCall(
 }
 
 class ChatCallButton extends StatelessWidget {
-  const ChatCallButton({super.key, required this.controls, required this.onTap});
+  const ChatCallButton(
+      {super.key, required this.controls, required this.onTap});
   final ChatCallControls controls;
   final VoidCallback onTap;
 
@@ -254,7 +271,8 @@ class ChatCallButton extends StatelessWidget {
           child: GestureDetector(
             onTap: onTap,
             child: Container(
-              margin: const EdgeInsetsDirectional.only(start: AppDimensions.space4),
+              margin:
+                  const EdgeInsetsDirectional.only(start: AppDimensions.space4),
               width: 40,
               height: 40,
               decoration: BoxDecoration(
@@ -262,7 +280,8 @@ class ChatCallButton extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.cardBorder),
               ),
-              child: Icon(Icons.call_outlined, color: AppColors.champagneGold, size: 20),
+              child: Icon(Icons.call_outlined,
+                  color: AppColors.champagneGold, size: 20),
             ),
           ),
         );
@@ -289,19 +308,25 @@ Future<void> showChatCallPrefsSheet(
             SwitchListTile(
               value: state.muted,
               activeThumbColor: AppColors.champagneGold,
-              title: UiText('Mute calls from this chat', style: AppTypography.body),
+              title: UiText('Mute calls from this chat',
+                  style: AppTypography.body),
               subtitle: UiText('Calls do not ring; they show as missed.',
-                  style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
-              onChanged: (value) => controls.setPrefs(muted: value, callsBlocked: state.callsBlocked),
+                  style: AppTypography.caption
+                      .copyWith(color: AppColors.slateMist)),
+              onChanged: (value) => controls.setPrefs(
+                  muted: value, callsBlocked: state.callsBlocked),
             ),
             SwitchListTile(
               value: state.callsBlocked,
               activeThumbColor: AppColors.softCoral,
-              title: UiText.verbatim(context.uiCopyWith('Block calls from {name}', {'name': name}),
+              title: UiText.verbatim(
+                  context.uiCopyWith('Block calls from {name}', {'name': name}),
                   style: AppTypography.body),
               subtitle: UiText('You can still message. They are not told.',
-                  style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
-              onChanged: (value) => controls.setPrefs(muted: state.muted, callsBlocked: value),
+                  style: AppTypography.caption
+                      .copyWith(color: AppColors.slateMist)),
+              onChanged: (value) =>
+                  controls.setPrefs(muted: state.muted, callsBlocked: value),
             ),
             const SizedBox(height: AppDimensions.space8),
           ],
@@ -333,18 +358,26 @@ class ChatCallTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final missedForMe = !event.outgoing &&
-        (event.outcome == CallEventOutcome.missed || event.outcome == CallEventOutcome.declined);
-    final time = DateFormat.jm(Localizations.localeOf(context).toLanguageTag()).format(event.createdAt);
+        (event.outcome == CallEventOutcome.missed ||
+            event.outcome == CallEventOutcome.declined);
+    final time = DateFormat.jm(Localizations.localeOf(context).toLanguageTag())
+        .format(event.createdAt);
     final String title;
     if (event.outcome == CallEventOutcome.answered) {
       title = context.uiCopyWith(
-        event.outgoing ? 'You called · {duration}' : '{name} called · {duration}',
-        {'name': name, 'duration': formatCallDuration(event.durationSeconds ?? 0)},
+        event.outgoing
+            ? 'You called · {duration}'
+            : '{name} called · {duration}',
+        {
+          'name': name,
+          'duration': formatCallDuration(event.durationSeconds ?? 0)
+        },
       );
     } else if (event.outgoing) {
       title = context.uiCopy('You called · no answer');
     } else if (event.outcome == CallEventOutcome.declined) {
-      title = context.uiCopyWith('You declined a call from {name}', {'name': name});
+      title =
+          context.uiCopyWith('You declined a call from {name}', {'name': name});
     } else {
       title = context.uiCopyWith('📞 {name} tried to call you', {'name': name});
     }
@@ -358,7 +391,9 @@ class ChatCallTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceGlass,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: missedForMe ? AppColors.goldBorder : AppColors.cardBorder),
+            border: Border.all(
+                color:
+                    missedForMe ? AppColors.goldBorder : AppColors.cardBorder),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -373,15 +408,20 @@ class ChatCallTile extends StatelessWidget {
                             ? Icons.call_made_rounded
                             : Icons.call_missed_rounded,
                     size: 16,
-                    color: missedForMe ? AppColors.champagneGold : AppColors.slateMist,
+                    color: missedForMe
+                        ? AppColors.champagneGold
+                        : AppColors.slateMist,
                   ),
                   const SizedBox(width: 8),
                   Flexible(
                     child: UiText.verbatim(title,
-                        style: AppTypography.caption.copyWith(color: AppColors.pearlWhite)),
+                        style: AppTypography.caption
+                            .copyWith(color: AppColors.pearlWhite)),
                   ),
                   const SizedBox(width: 8),
-                  UiText.verbatim(time, style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                  UiText.verbatim(time,
+                      style: AppTypography.caption
+                          .copyWith(color: AppColors.slateMist)),
                 ],
               ),
               if (showActions) ...[
@@ -395,13 +435,15 @@ class ChatCallTile extends StatelessWidget {
                       TextButton(
                         onPressed: onAskToCallBack,
                         child: UiText('Ask him to call back',
-                            style: AppTypography.caption.copyWith(color: AppColors.champagneGold)),
+                            style: AppTypography.caption
+                                .copyWith(color: AppColors.champagneGold)),
                       ),
                     // Without Premium this opens the paywall (spec 2 and 8).
                     TextButton(
                       onPressed: onCallBack,
                       child: UiText('Call back',
-                          style: AppTypography.caption.copyWith(color: AppColors.champagneGold)),
+                          style: AppTypography.caption
+                              .copyWith(color: AppColors.champagneGold)),
                     ),
                   ],
                 ),

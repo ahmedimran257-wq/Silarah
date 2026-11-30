@@ -295,7 +295,9 @@ GoRouter buildAppRouter(
         redirect: (context, state) {
           final peer = state.pathParameters['peerId'] ?? '';
           final valid = RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(peer);
-          return valid ? '${HomeTab.calls.path}&peer=$peer' : HomeTab.calls.path;
+          return valid
+              ? '${HomeTab.calls.path}&peer=$peer'
+              : HomeTab.calls.path;
         },
       ),
 
@@ -417,7 +419,9 @@ GoRouter buildAppRouter(
             key: state.pageKey,
             child: NotificationRouteBackScope(
               fallbackPath: HomeTab.chats.path,
-              child: ChatScreen(conversationId: id, draft: extra is ChatDraft ? extra.text : null),
+              child: ChatScreen(
+                  conversationId: id,
+                  draft: extra is ChatDraft ? extra.text : null),
             ),
           );
         },

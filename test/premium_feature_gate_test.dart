@@ -61,9 +61,11 @@ void main() {
 
   test('every Premium feature entry uses the feature gate', () {
     String read(String path) => File(path).readAsStringSync();
-    final discovery = read('lib/features/home/screens/discovery_feed_screen.dart');
+    final discovery =
+        read('lib/features/home/screens/discovery_feed_screen.dart');
     final detail = read('lib/features/home/screens/profile_detail_screen.dart');
-    final viewed = read('lib/features/home/screens/viewed_profiles_screen.dart');
+    final viewed =
+        read('lib/features/home/screens/viewed_profiles_screen.dart');
     // Daily view limit: opening a profile, saving a card, and the
     // "Upgrade Now" button.
     expect(
@@ -128,7 +130,8 @@ void main() {
       expect(chat, contains('? ChatAccessReason.suspended'));
       expect(chat, contains('activating: !suspended && _storePurchaseActive'));
       final list = read('lib/features/home/screens/chat_list_screen.dart');
-      expect(list, contains('messagingSuspended && conversation.contentLocked'));
+      expect(
+          list, contains('messagingSuspended && conversation.contentLocked'));
     });
 
     test('expired Premium is never shown as a purchase still activating', () {
@@ -146,9 +149,12 @@ void main() {
     });
 
     test('Discover asks the server before any messaging paywall', () {
-      final discovery = read('lib/features/home/screens/discovery_feed_screen.dart');
-      expect(discovery,
-          contains('onTap: () => openChatForProfile(context, profile.profile)'));
+      final discovery =
+          read('lib/features/home/screens/discovery_feed_screen.dart');
+      expect(
+          discovery,
+          contains(
+              'onTap: () => openChatForProfile(context, profile.profile)'));
     });
 
     test('women see unlimited browsing on the plans screen', () {
@@ -161,9 +167,10 @@ void main() {
     });
 
     test('saving a Discover card counts as a view; unsaving never does', () {
-      final discovery = read('lib/features/home/screens/discovery_feed_screen.dart');
-      final save = discovery.substring(
-          discovery.indexOf('Future<void> _handleBookmark'));
+      final discovery =
+          read('lib/features/home/screens/discovery_feed_screen.dart');
+      final save = discovery
+          .substring(discovery.indexOf('Future<void> _handleBookmark'));
       final recordAt = save.indexOf('_recordVisibleProfileView(id)');
       final writeAt = save.indexOf('BookmarkService.setSaved');
       expect(save, contains('if (!_bookmarked.contains(id)) {'));
@@ -171,17 +178,21 @@ void main() {
       expect(writeAt, greaterThan(recordAt));
       final pending =
           read('supabase/migrations/309_bookmark_needs_counted_view.sql');
-      expect(pending, contains('APPLY TOGETHER WITH THE APP BUILD AFTER 42053'));
+      expect(
+          pending, contains('APPLY TOGETHER WITH THE APP BUILD AFTER 42053'));
     });
 
-    test('Discover is always opposite gender; incognito re-checks Premium',
-        () {
+    test('Discover is always opposite gender; incognito re-checks Premium', () {
       final migration =
           read('supabase/migrations/308_discovery_bookmark_incognito_gaps.sql');
-      expect(migration, contains(
-          r"AND (v_gender_pref IS NULL OR lower(dp.gender::text) = v_gender_pref)"));
-      expect(migration,
-          contains('PERFORM private.sync_incognito_entitlement(v_row.user_id);'));
+      expect(
+          migration,
+          contains(
+              r"AND (v_gender_pref IS NULL OR lower(dp.gender::text) = v_gender_pref)"));
+      expect(
+          migration,
+          contains(
+              'PERFORM private.sync_incognito_entitlement(v_row.user_id);'));
     });
 
     test('Saved and Viewed profiles know about rematch cooldowns', () {
@@ -196,23 +207,27 @@ void main() {
         'lib/features/home/screens/interests_screen.dart',
         'lib/features/home/screens/profile_detail_screen.dart',
       ]) {
-        expect(read(path), contains('ChatAccessReason.guardianApprovalRequired =>'),
+        expect(read(path),
+            contains('ChatAccessReason.guardianApprovalRequired =>'),
             reason: path);
       }
     });
 
     test('free women get a Premium invitation worded for them', () {
       final card = read('lib/features/home/widgets/profile_quality_card.dart');
-      expect(card,
-          contains("'Unlimited browsing, private shortlist and profile boosts'"));
+      expect(
+          card,
+          contains(
+              "'Unlimited browsing, private shortlist and profile boosts'"));
     });
 
     test('guardians read exactly what their member may read', () {
-      final migration =
-          read('supabase/migrations/307_paywall_gender_gaps.sql');
+      final migration = read('supabase/migrations/307_paywall_gender_gaps.sql');
       expect(migration, contains('public.can_read_guardian_mirror(match_id)'));
-      expect(migration,
-          contains("= 'female'\n           OR public.has_active_premium(ward.id)"));
+      expect(
+          migration,
+          contains(
+              "= 'female'\n           OR public.has_active_premium(ward.id)"));
       expect(migration, contains('OR v_content_locked THEN NULL'));
       expect(migration, contains("l.action_type = \\'test_premium_revoked\\'"));
       final guardian =

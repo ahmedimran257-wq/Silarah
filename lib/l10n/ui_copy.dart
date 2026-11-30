@@ -9712,7 +9712,9 @@ extension UiCopyBuildContext on BuildContext {
   /// reordered ("AM 10:30"). Unicode first-strong isolates, invisible on
   /// screen; left-to-right copy is returned unchanged.
   String uiIsolate(String value) =>
-      Directionality.maybeOf(this) == TextDirection.rtl ? isolateBidi(value) : value;
+      Directionality.maybeOf(this) == TextDirection.rtl
+          ? isolateBidi(value)
+          : value;
 
   /// Localizes short relative times that models build without a context, such
   /// as `5m`, `3h ago` or `Just now`.
@@ -9831,8 +9833,7 @@ class UiText extends StatelessWidget {
 
   // Right-to-left letters: Hebrew, Arabic, Syriac, Thaana, NKo, Samaritan,
   // Arabic supplements and presentation forms.
-  static final _rtlLetter =
-      RegExp('[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]');
+  static final _rtlLetter = RegExp('[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]');
   static final _ltrLetter = RegExp('[A-Za-z\u00C0-\u024F]');
 
   /// In an Arabic or Urdu layout, text written only in left-to-right letters
@@ -9860,7 +9861,9 @@ class UiText extends StatelessWidget {
     // Decided on the text as written: Arabic digits are right-to-left
     // characters and would change a Latin run's direction.
     final ltrRun = direction != null && needsLtrRun(text, direction);
-    final language = locale?.languageCode ?? Localizations.maybeLocaleOf(context)?.languageCode ?? '';
+    final language = locale?.languageCode ??
+        Localizations.maybeLocaleOf(context)?.languageCode ??
+        '';
     return Text(
       localizeDigits(text, language),
       style: style,

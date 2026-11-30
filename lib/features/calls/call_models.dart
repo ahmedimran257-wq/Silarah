@@ -37,7 +37,8 @@ enum CallStartOutcome {
 }
 
 class CallStartResult {
-  const CallStartResult(this.outcome, {this.requestId, this.ringSeconds, this.retryAfter, this.quietUntil});
+  const CallStartResult(this.outcome,
+      {this.requestId, this.ringSeconds, this.retryAfter, this.quietUntil});
   final CallStartOutcome outcome;
   final String? requestId;
 
@@ -161,7 +162,8 @@ class CallWallet {
         heldMinutes: (json['held_minutes'] as num?)?.toInt() ?? 0,
         availableMinutes: (json['available_minutes'] as num?)?.toInt() ?? 0,
         canBuyPacks: json['can_buy_packs'] == true,
-        premiumUntil: DateTime.tryParse(json['premium_until']?.toString() ?? ''),
+        premiumUntil:
+            DateTime.tryParse(json['premium_until']?.toString() ?? ''),
         willRenew: json['will_renew'] == true,
         consentRequired: json['consent_required'] == true,
         packs: [
@@ -233,7 +235,14 @@ class CallPack {
 }
 
 /// One call shown in a chat (RPC get_chat_call_state.events).
-enum CallEventOutcome { answered, notAnswered, missed, declined, ringing, connectingOrFailed }
+enum CallEventOutcome {
+  answered,
+  notAnswered,
+  missed,
+  declined,
+  ringing,
+  connectingOrFailed
+}
 
 class ChatCallEvent {
   const ChatCallEvent({
@@ -321,7 +330,8 @@ class ChatCallState {
         callsBlocked: json['calls_blocked'] == true,
         events: (json['events'] as List? ?? const [])
             .whereType<Map>()
-            .map((event) => ChatCallEvent.fromJson(Map<String, dynamic>.from(event)))
+            .map((event) =>
+                ChatCallEvent.fromJson(Map<String, dynamic>.from(event)))
             .whereType<ChatCallEvent>()
             .toList(growable: false),
       );
@@ -368,5 +378,7 @@ String formatCallDuration(int totalSeconds) {
   final m = (seconds % 3600) ~/ 60;
   final s = seconds % 60;
   final mm = h > 0 ? m.toString().padLeft(2, '0') : '$m';
-  return h > 0 ? '$h:$mm:${s.toString().padLeft(2, '0')}' : '$mm:${s.toString().padLeft(2, '0')}';
+  return h > 0
+      ? '$h:$mm:${s.toString().padLeft(2, '0')}'
+      : '$mm:${s.toString().padLeft(2, '0')}';
 }

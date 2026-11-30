@@ -19,7 +19,8 @@ void main() {
 
     expect(
       migration,
-      contains('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated'),
+      contains(
+          'REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated'),
     );
     for (final function in [
       'claim_transactional_email',
@@ -33,7 +34,8 @@ void main() {
     }
   });
 
-  test('every function a migration grants only to service_role is revoked '
+  test(
+      'every function a migration grants only to service_role is revoked '
       'from signed-in members', () {
     final grant = RegExp(
       r'GRANT EXECUTE ON FUNCTION (?:public\.)?([a-z_0-9]+)\([^)]*\)\s+TO\s+service_role\s*;',
@@ -101,7 +103,8 @@ void main() {
     );
 
     final request = _functionBody(migration, 'request_photo_access');
-    expect(request, contains('b.blocker_id = v_owner AND b.blocked_id = v_requester'));
+    expect(request,
+        contains('b.blocker_id = v_owner AND b.blocked_id = v_requester'));
     expect(
       'This profile is not accepting photo access requests.'
           .allMatches(request)

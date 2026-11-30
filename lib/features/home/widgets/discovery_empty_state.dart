@@ -258,9 +258,8 @@ class _DiscoveryEmptyStateState extends State<DiscoveryEmptyState>
                         icon: filtered
                             ? Icons.filter_alt_off_outlined
                             : Icons.refresh_rounded,
-                        onTap: filtered
-                            ? widget.onClearFilters
-                            : widget.onRefresh,
+                        onTap:
+                            filtered ? widget.onClearFilters : widget.onRefresh,
                       ),
                     ),
                   ),
@@ -551,7 +550,9 @@ class DiscoveryArchPainter extends CustomPainter {
     // One slow diagonal light gleam, then rest.
     final sweep = idle;
     if (sweep > 0 && sweep < 1 && entrance >= 1) {
-      final x = arch.left - 60 + (arch.width + 120) * Curves.easeInOut.transform(sweep);
+      final x = arch.left -
+          60 +
+          (arch.width + 120) * Curves.easeInOut.transform(sweep);
       final band = Rect.fromLTRB(x - 40, arch.top, x + 40, ground);
       canvas.drawRect(
         band,

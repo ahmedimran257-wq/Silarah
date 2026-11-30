@@ -73,7 +73,8 @@ class BlockReportCubit extends Cubit<BlockReportState> {
             .limit(200),
         SupabaseService.client
             .from('reports')
-            .select('id, reported_user_id, reason, description, created_at, status')
+            .select(
+                'id, reported_user_id, reason, description, created_at, status')
             .eq('reporter_id', userId)
             .order('created_at', ascending: false)
             .limit(100),

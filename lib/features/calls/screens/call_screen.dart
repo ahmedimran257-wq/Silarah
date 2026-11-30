@@ -28,14 +28,16 @@ class CallScreen extends StatefulWidget {
   final CallController? controller;
 
   /// Photo URLs this member may see, by owner id (tests swap it).
-  final Future<Map<String, String>> Function(List<String> ownerUserIds)? photoLoader;
+  final Future<Map<String, String>> Function(List<String> ownerUserIds)?
+      photoLoader;
 
   @override
   State<CallScreen> createState() => _CallScreenState();
 }
 
 class _CallScreenState extends State<CallScreen> {
-  late final CallController _call = widget.controller ?? CallController.instance;
+  late final CallController _call =
+      widget.controller ?? CallController.instance;
   bool _stillTalkingShown = false;
 
   @override
@@ -75,10 +77,14 @@ class _CallScreenState extends State<CallScreen> {
   void _loadPhoto() {
     final given = _call.photoUrl;
     final id = _otherUserId;
-    if ((given != null && given.isNotEmpty) || id == null || id.isEmpty || id == _photoLoadedFor) return;
+    if ((given != null && given.isNotEmpty) ||
+        id == null ||
+        id.isEmpty ||
+        id == _photoLoadedFor) return;
     _photoLoadedFor = id;
     final load = widget.photoLoader ??
-        (List<String> ids) => ProfilePhotoService.instance.getAuthorizedPhotoUrls(ownerUserIds: ids);
+        (List<String> ids) => ProfilePhotoService.instance
+            .getAuthorizedPhotoUrls(ownerUserIds: ids);
     unawaited(() async {
       try {
         final urls = await load([id]);
@@ -96,7 +102,9 @@ class _CallScreenState extends State<CallScreen> {
     if (!mounted) return;
     _loadPhoto();
     _answerIfAsked();
-    if (_call.warning == CallTimeWarning.stillTalking && _call.isCaller && !_stillTalkingShown) {
+    if (_call.warning == CallTimeWarning.stillTalking &&
+        _call.isCaller &&
+        !_stillTalkingShown) {
       _stillTalkingShown = true;
       unawaited(_askStillTalking());
     }
@@ -124,16 +132,21 @@ class _CallScreenState extends State<CallScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surfaceElevated,
         title: UiText('Still talking?', style: AppTypography.screenTitle),
-        content: UiText('Your hour is almost up. Keep talking to use more of your minutes.',
+        content: UiText(
+            'Your hour is almost up. Keep talking to use more of your minutes.',
             style: AppTypography.body.copyWith(color: AppColors.slateMist)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: UiText('End soon', style: AppTypography.button.copyWith(color: AppColors.slateMist)),
+            child: UiText('End soon',
+                style:
+                    AppTypography.button.copyWith(color: AppColors.slateMist)),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: UiText('Keep talking', style: AppTypography.button.copyWith(color: AppColors.champagneGold)),
+            child: UiText('Keep talking',
+                style: AppTypography.button
+                    .copyWith(color: AppColors.champagneGold)),
           ),
         ],
       ),
@@ -149,7 +162,8 @@ class _CallScreenState extends State<CallScreen> {
     } else if (outcome == 'no_minutes') {
       await _addMinutes();
     } else {
-      _snack('Could not add minutes. Your call continues until the time runs out.');
+      _snack(
+          'Could not add minutes. Your call continues until the time runs out.');
     }
   }
 
@@ -162,7 +176,8 @@ class _CallScreenState extends State<CallScreen> {
     final userId = _otherUserId;
     if (userId == null) return;
     // Reporting ends the call on the server (spec 8).
-    await ReportBottomSheet.show(context, reportedUserId: userId, reportedName: _call.otherName, fromCall: true);
+    await ReportBottomSheet.show(context,
+        reportedUserId: userId, reportedName: _call.otherName, fromCall: true);
   }
 
   Future<void> _chooseRoute() async {
@@ -182,8 +197,12 @@ class _CallScreenState extends State<CallScreen> {
               if (_call.availableRoutes.contains(route))
                 ListTile(
                   leading: Icon(_routeIcon(route), color: AppColors.pearlWhite),
-                  title: UiText.verbatim(_routeTitle(context, route), style: AppTypography.body),
-                  trailing: route == _call.route ? Icon(Icons.check_rounded, color: AppColors.champagneGold) : null,
+                  title: UiText.verbatim(_routeTitle(context, route),
+                      style: AppTypography.body),
+                  trailing: route == _call.route
+                      ? Icon(Icons.check_rounded,
+                          color: AppColors.champagneGold)
+                      : null,
                   onTap: () => Navigator.of(sheetContext).pop(route),
                 ),
           ],
@@ -210,8 +229,14 @@ class _CallScreenState extends State<CallScreen> {
   String _routeTitle(BuildContext context, CallAudioRoute route) {
     final label = context.uiCopy(_routeLabel(route));
     final name =
-        route == CallAudioRoute.bluetooth || route == CallAudioRoute.wired ? _call.routeNames[route]?.trim() : null;
-    return name == null || name.isEmpty || name.toLowerCase() == label.toLowerCase() ? label : '$label · $name';
+        route == CallAudioRoute.bluetooth || route == CallAudioRoute.wired
+            ? _call.routeNames[route]?.trim()
+            : null;
+    return name == null ||
+            name.isEmpty ||
+            name.toLowerCase() == label.toLowerCase()
+        ? label
+        : '$label · $name';
   }
 
   static String _routeLabel(CallAudioRoute route) => switch (route) {
@@ -238,20 +263,26 @@ class _CallScreenState extends State<CallScreen> {
     if (_call.phase != CallPhase.active) return null;
     final minutes = _call.minutesLeftOfHold;
     // The last started minute is already charged, yet up to 59 s remain.
-    if (minutes <= 0 && _call.warning != CallTimeWarning.none) return context.uiCopy('Less than a minute left');
+    if (minutes <= 0 && _call.warning != CallTimeWarning.none)
+      return context.uiCopy('Less than a minute left');
     return switch (_call.warning) {
-      CallTimeWarning.thirtySeconds => context.uiCopy('Less than a minute left'),
+      CallTimeWarning.thirtySeconds =>
+        context.uiCopy('Less than a minute left'),
       CallTimeWarning.twoMinutes ||
       CallTimeWarning.stillTalking =>
         context.uiCopyWith('{minutes} min left', {'minutes': minutes}),
-      CallTimeWarning.none => _call.isCaller ? context.uiCopyWith('{minutes} min left', {'minutes': minutes}) : null,
+      CallTimeWarning.none => _call.isCaller
+          ? context.uiCopyWith('{minutes} min left', {'minutes': minutes})
+          : null,
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final phase = _call.phase;
-    final name = _call.otherName.isEmpty ? context.uiCopy('A Silarah member') : _call.otherName;
+    final name = _call.otherName.isEmpty
+        ? context.uiCopy('A Silarah member')
+        : _call.otherName;
     final meter = _meter(context);
     final warn = _call.warning != CallTimeWarning.none;
     // Back never drops a call by accident; End does. Back is the call
@@ -261,52 +292,74 @@ class _CallScreenState extends State<CallScreen> {
       backgroundColor: AppColors.obsidianDeep,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space24),
+          padding:
+              const EdgeInsets.symmetric(horizontal: AppDimensions.space24),
           child: Column(
             children: [
               const SizedBox(height: AppDimensions.space16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.slateMist),
+                  Icon(Icons.lock_outline_rounded,
+                      size: 14, color: AppColors.slateMist),
                   const SizedBox(width: 6),
                   Flexible(
                     child: UiText(
                       'Calls are private. Silarah never records them.',
                       textAlign: TextAlign.center,
-                      style: AppTypography.caption.copyWith(color: AppColors.slateMist),
+                      style: AppTypography.caption
+                          .copyWith(color: AppColors.slateMist),
                     ),
                   ),
                 ],
               ),
               const Spacer(),
-              _Avatar(name: name, photoUrl: _photoUrl, live: phase == CallPhase.active),
+              _Avatar(
+                  name: name,
+                  photoUrl: _photoUrl,
+                  live: phase == CallPhase.active),
               const SizedBox(height: AppDimensions.space24),
-              UiText.verbatim(name, textAlign: TextAlign.center, style: AppTypography.userName, maxLines: 2),
+              UiText.verbatim(name,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.userName,
+                  maxLines: 2),
               const SizedBox(height: AppDimensions.space8),
               Semantics(
                 liveRegion: true,
                 child: UiText.verbatim(_statusLine(context),
-                    textAlign: TextAlign.center, style: AppTypography.body.copyWith(color: AppColors.slateMist)),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body
+                        .copyWith(color: AppColors.slateMist)),
               ),
               if (meter != null) ...[
                 const SizedBox(height: AppDimensions.space12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(
-                    color: warn ? AppColors.expiryAmber.withValues(alpha: .16) : AppColors.surfaceGlass,
+                    color: warn
+                        ? AppColors.expiryAmber.withValues(alpha: .16)
+                        : AppColors.surfaceGlass,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: warn ? AppColors.expiryAmber : AppColors.cardBorder),
+                    border: Border.all(
+                        color: warn
+                            ? AppColors.expiryAmber
+                            : AppColors.cardBorder),
                   ),
                   child: UiText.verbatim(meter,
-                      style:
-                          AppTypography.caption.copyWith(color: warn ? AppColors.expiryAmber : AppColors.pearlWhite)),
+                      style: AppTypography.caption.copyWith(
+                          color: warn
+                              ? AppColors.expiryAmber
+                              : AppColors.pearlWhite)),
                 ),
               ],
               if (_call.onHold) ...[
                 const SizedBox(height: AppDimensions.space12),
-                UiText('Another call is using your phone. Your microphone is off until it ends.',
-                    textAlign: TextAlign.center, style: AppTypography.caption.copyWith(color: AppColors.expiryAmber)),
+                UiText(
+                    'Another call is using your phone. Your microphone is off until it ends.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption
+                        .copyWith(color: AppColors.expiryAmber)),
               ],
               const Spacer(),
               if (phase == CallPhase.active || phase == CallPhase.connecting)
@@ -359,14 +412,16 @@ class _CallScreenState extends State<CallScreen> {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.photoUrl, required this.live});
+  const _Avatar(
+      {required this.name, required this.photoUrl, required this.live});
   final String name;
   final String? photoUrl;
   final bool live;
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+    final initial =
+        name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       width: 132,
@@ -374,12 +429,15 @@ class _Avatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.surfaceGlassHover,
-        border: Border.all(color: live ? AppColors.verifiedTeal : AppColors.goldBorder, width: 2),
+        border: Border.all(
+            color: live ? AppColors.verifiedTeal : AppColors.goldBorder,
+            width: 2),
         boxShadow: [BoxShadow(color: AppColors.goldGlow, blurRadius: 32)],
       ),
       clipBehavior: Clip.antiAlias,
       child: photoUrl == null || photoUrl!.isEmpty
-          ? Center(child: UiText.verbatim(initial, style: AppTypography.wordmark))
+          ? Center(
+              child: UiText.verbatim(initial, style: AppTypography.wordmark))
           : SilarahBlurImage(imageUrl: photoUrl!, width: 132, height: 132),
     );
   }
@@ -425,7 +483,11 @@ class _LiveControls extends StatelessWidget {
           active: muted,
           onTap: onMute,
         ),
-        _SmallAction(icon: routeIcon, label: routeLabel, active: route != CallAudioRoute.earpiece, onTap: onRoute),
+        _SmallAction(
+            icon: routeIcon,
+            label: routeLabel,
+            active: route != CallAudioRoute.earpiece,
+            onTap: onRoute),
         if (canAddMinutes)
           _SmallAction(
             icon: Icons.add_alarm_rounded,
@@ -434,7 +496,12 @@ class _LiveControls extends StatelessWidget {
             busy: extending,
             onTap: onAddMinutes,
           ),
-        if (canReport) _SmallAction(icon: Icons.flag_outlined, label: 'Report', active: false, onTap: onReport),
+        if (canReport)
+          _SmallAction(
+              icon: Icons.flag_outlined,
+              label: 'Report',
+              active: false,
+              onTap: onReport),
       ],
     );
   }
@@ -477,16 +544,21 @@ class _SmallAction extends StatelessWidget {
                 child: busy
                     ? Padding(
                         padding: const EdgeInsets.all(18),
-                        child: SilarahActivityIndicator(size: 22, color: AppColors.champagneGold),
+                        child: SilarahActivityIndicator(
+                            size: 22, color: AppColors.champagneGold),
                       )
-                    : Icon(icon, color: active ? AppColors.obsidianDeep : AppColors.pearlWhite),
+                    : Icon(icon,
+                        color: active
+                            ? AppColors.obsidianDeep
+                            : AppColors.pearlWhite),
               ),
               const SizedBox(height: 6),
               ExcludeSemantics(
                 child: UiText(label,
                     textAlign: TextAlign.center,
                     maxLines: 2,
-                    style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                    style: AppTypography.caption
+                        .copyWith(color: AppColors.slateMist)),
               ),
             ],
           ),
@@ -497,7 +569,11 @@ class _SmallAction extends StatelessWidget {
 }
 
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.label, required this.color, required this.onTap});
+  const _RoundAction(
+      {required this.icon,
+      required this.label,
+      required this.color,
+      required this.onTap});
   final IconData icon;
   final String label;
   final Color color;
@@ -526,7 +602,9 @@ class _RoundAction extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           ExcludeSemantics(
-            child: UiText(label, style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+            child: UiText(label,
+                style:
+                    AppTypography.caption.copyWith(color: AppColors.slateMist)),
           ),
         ],
       ),

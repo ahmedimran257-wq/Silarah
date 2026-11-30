@@ -13,7 +13,7 @@ permissions:
 jobs:
   matrix:
     name: Verify discovery, quotas, Premium, matching and safety
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 35
     steps:

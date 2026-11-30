@@ -148,7 +148,6 @@ class ThemeCubit extends Cubit<ThemeSelectionState> {
       SilarahSystemBars.forDarkTheme(mode.isDark),
     );
   }
-
 }
 
 class _PlatformBrightnessObserver with WidgetsBindingObserver {

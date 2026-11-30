@@ -8,10 +8,12 @@ import 'call_models.dart';
 /// What the member sees for one call (server: private.call_outcome_for).
 enum CallLogOutcome {
   answered,
+
   /// The caller's view of any call that did not connect: never why.
   noAnswer,
   missed,
   declined,
+
   /// Answered, but the two never connected.
   notConnected,
   ringing,
@@ -84,7 +86,9 @@ class CallLogEntry {
   }
 
   /// Rows that collapse together: same person, same chat.
-  String get peerKey => memberUnavailable ? 'unavailable:$requestId' : '${otherUserId ?? ''}|${matchId ?? ''}';
+  String get peerKey => memberUnavailable
+      ? 'unavailable:$requestId'
+      : '${otherUserId ?? ''}|${matchId ?? ''}';
 
   static CallLogEntry? fromJson(Map<String, dynamic> json) {
     final id = json['request_id']?.toString() ?? '';
@@ -187,14 +191,16 @@ class CallPlan {
   /// into Call now for a Premium member, the paywall for a free man, and
   /// "they will call you" for a free woman (spec 13.3). The server checks
   /// every call again.
-  CallPlanAction actionNow({required bool premium, required bool female, required DateTime now}) {
+  CallPlanAction actionNow(
+      {required bool premium, required bool female, required DateTime now}) {
     if (action != CallPlanAction.waitForTime) return action;
     if (!accepted || !open || now.isBefore(callWindowOpens)) return action;
     if (premium) return CallPlanAction.call;
     return female ? CallPlanAction.waitForCall : CallPlanAction.paywall;
   }
 
-  DateTime get callWindowOpens => plannedFor.subtract(const Duration(minutes: 5));
+  DateTime get callWindowOpens =>
+      plannedFor.subtract(const Duration(minutes: 5));
 
   static List<CallPlan> listFrom(Object? value) => (value as List? ?? const [])
       .whereType<Map>()
@@ -262,14 +268,17 @@ class CallOverview {
         callMode: json['call_mode']?.toString() ?? 'ring',
         includedMinutes: (json['included_minutes'] as num?)?.toInt() ?? 0,
         includedGranted: (json['included_granted'] as num?)?.toInt() ?? 0,
-        includedPeriodEnd: DateTime.tryParse(json['included_period_end']?.toString() ?? '')?.toLocal(),
+        includedPeriodEnd:
+            DateTime.tryParse(json['included_period_end']?.toString() ?? '')
+                ?.toLocal(),
         packMinutes: (json['pack_minutes'] as num?)?.toInt() ?? 0,
         availableMinutes: (json['available_minutes'] as num?)?.toInt() ?? 0,
         canBuyPacks: json['can_buy_packs'] == true,
         monthTalkSeconds: (json['month_talk_seconds'] as num?)?.toInt() ?? 0,
         unseenMissed: (json['unseen_missed'] as num?)?.toInt() ?? 0,
         plans: CallPlan.listFrom(json['plans']),
-        premiumUntil: DateTime.tryParse(json['premium_until']?.toString() ?? '')?.toLocal(),
+        premiumUntil: DateTime.tryParse(json['premium_until']?.toString() ?? '')
+            ?.toLocal(),
         willRenew: json['will_renew'] == true,
         consentRequired: json['consent_required'] == true,
         settling: json['settling'] == true,
@@ -296,7 +305,8 @@ enum CallDayKind { today, yesterday, thisWeek, earlier }
 
 @immutable
 class CallLogSection {
-  const CallLogSection({required this.day, required this.kind, required this.rows});
+  const CallLogSection(
+      {required this.day, required this.kind, required this.rows});
 
   final DateTime day;
   final CallDayKind kind;
@@ -317,14 +327,16 @@ CallDayKind callDayKind(DateTime day, DateTime now) {
 
 /// Groups newest-first entries by local day; consecutive calls with the same
 /// person on the same day collapse into one row (spec 12.5.5).
-List<CallLogSection> groupCallLog(List<CallLogEntry> entries, {required DateTime now}) {
+List<CallLogSection> groupCallLog(List<CallLogEntry> entries,
+    {required DateTime now}) {
   final sections = <CallLogSection>[];
   List<CallLogRow>? rows;
   DateTime? currentDay;
   List<CallLogEntry>? run;
 
   void closeRun() {
-    if (run != null && run!.isNotEmpty) rows!.add(CallLogRow(List.unmodifiable(run!)));
+    if (run != null && run!.isNotEmpty)
+      rows!.add(CallLogRow(List.unmodifiable(run!)));
     run = null;
   }
 
@@ -334,7 +346,8 @@ List<CallLogSection> groupCallLog(List<CallLogEntry> entries, {required DateTime
       closeRun();
       rows = <CallLogRow>[];
       currentDay = day;
-      sections.add(CallLogSection(day: day, kind: callDayKind(day, now), rows: rows));
+      sections.add(
+          CallLogSection(day: day, kind: callDayKind(day, now), rows: rows));
     }
     if (run != null && run!.first.peerKey == entry.peerKey) {
       run!.add(entry);

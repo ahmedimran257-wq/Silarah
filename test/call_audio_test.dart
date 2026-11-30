@@ -15,108 +15,195 @@ void main() {
   const wired = CallAudioRoute.wired;
 
   group('audio route follows headsets like a phone call', () {
-    test('a Bluetooth headset that connects takes the call, even from the speaker', () {
+    test(
+        'a Bluetooth headset that connects takes the call, even from the speaker',
+        () {
       expect(
-        nextAudioRoute(current: speaker, before: {earpiece, speaker}, now: {earpiece, speaker, bluetooth}),
+        nextAudioRoute(
+            current: speaker,
+            before: {earpiece, speaker},
+            now: {earpiece, speaker, bluetooth}),
         bluetooth,
       );
     });
 
     test('wired headphones plugged in take the call', () {
-      expect(nextAudioRoute(current: earpiece, before: {earpiece, speaker}, now: {speaker, wired}), wired);
+      expect(
+          nextAudioRoute(
+              current: earpiece,
+              before: {earpiece, speaker},
+              now: {speaker, wired}),
+          wired);
     });
 
     test('the member\'s choice stays while that route is there', () {
       expect(
-        nextAudioRoute(current: speaker, before: {earpiece, speaker, bluetooth}, now: {earpiece, speaker, bluetooth}),
+        nextAudioRoute(
+            current: speaker,
+            before: {earpiece, speaker, bluetooth},
+            now: {earpiece, speaker, bluetooth}),
         speaker,
       );
     });
 
-    test('the headset goes: back to the earpiece, never the speaker by surprise', () {
-      expect(nextAudioRoute(current: bluetooth, before: {earpiece, speaker, bluetooth}, now: {earpiece, speaker}),
+    test(
+        'the headset goes: back to the earpiece, never the speaker by surprise',
+        () {
+      expect(
+          nextAudioRoute(
+              current: bluetooth,
+              before: {earpiece, speaker, bluetooth},
+              now: {earpiece, speaker}),
           earpiece);
-      expect(nextAudioRoute(current: wired, before: {speaker, wired}, now: {earpiece, speaker}), earpiece);
+      expect(
+          nextAudioRoute(
+              current: wired,
+              before: {speaker, wired},
+              now: {earpiece, speaker}),
+          earpiece);
     });
 
     test('Bluetooth goes while wired is in: wired', () {
-      expect(nextAudioRoute(current: bluetooth, before: {speaker, wired, bluetooth}, now: {speaker, wired}), wired);
+      expect(
+          nextAudioRoute(
+              current: bluetooth,
+              before: {speaker, wired, bluetooth},
+              now: {speaker, wired}),
+          wired);
     });
   });
 
   group('a call ends with one tone', () {
-    test('a connected call: the end tone, for both members, however it ended', () {
+    test('a connected call: the end tone, for both members, however it ended',
+        () {
       for (final copy in [CallEndCopy.ended, CallEndCopy.timeUp]) {
-        expect(callEndTone(copy: copy, connected: true, ringingOut: false), 'ended', reason: copy);
+        expect(callEndTone(copy: copy, connected: true, ringingOut: false),
+            'ended',
+            reason: copy);
       }
     });
 
-    test('a call that rang out and did not connect: one neutral tone, never why', () {
-      expect(callEndTone(copy: CallEndCopy.notAnswered, connected: false, ringingOut: true), 'not_reached');
-      expect(callEndTone(copy: CallEndCopy.ended, connected: false, ringingOut: true), 'not_reached');
+    test(
+        'a call that rang out and did not connect: one neutral tone, never why',
+        () {
+      expect(
+          callEndTone(
+              copy: CallEndCopy.notAnswered,
+              connected: false,
+              ringingOut: true),
+          'not_reached');
+      expect(
+          callEndTone(
+              copy: CallEndCopy.ended, connected: false, ringingOut: true),
+          'not_reached');
     });
 
-    test('the caller hanging up while it rings hears the end tone, not "not reached"', () {
-      expect(callEndTone(copy: CallEndCopy.ended, connected: false, ringingOut: true, endedByMember: true), 'ended');
+    test(
+        'the caller hanging up while it rings hears the end tone, not "not reached"',
+        () {
+      expect(
+          callEndTone(
+              copy: CallEndCopy.ended,
+              connected: false,
+              ringingOut: true,
+              endedByMember: true),
+          'ended');
     });
 
     test('a failure has its own tone', () {
-      expect(callEndTone(copy: CallEndCopy.failed, connected: false, ringingOut: true), 'failed');
-      expect(callEndTone(copy: CallEndCopy.failed, connected: true, ringingOut: false), 'failed');
+      expect(
+          callEndTone(
+              copy: CallEndCopy.failed, connected: false, ringingOut: true),
+          'failed');
+      expect(
+          callEndTone(
+              copy: CallEndCopy.failed, connected: true, ringingOut: false),
+          'failed');
     });
 
     test('a ring the member did not answer ends silently', () {
-      for (final copy in [CallEndCopy.missed, CallEndCopy.declined, CallEndCopy.answeredElsewhere]) {
-        expect(callEndTone(copy: copy, connected: false, ringingOut: false), isNull, reason: copy);
+      for (final copy in [
+        CallEndCopy.missed,
+        CallEndCopy.declined,
+        CallEndCopy.answeredElsewhere
+      ]) {
+        expect(callEndTone(copy: copy, connected: false, ringingOut: false),
+            isNull,
+            reason: copy);
       }
     });
   });
 
   group('wiring', () {
-    final controller = File('lib/features/calls/call_controller.dart').readAsStringSync();
-    final native = File('packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallTones.kt')
+    final controller =
+        File('lib/features/calls/call_controller.dart').readAsStringSync();
+    final native = File(
+            'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallTones.kt')
         .readAsStringSync();
 
-    test('no forced earpiece when a call connects (it kept calls off Bluetooth)', () {
+    test(
+        'no forced earpiece when a call connects (it kept calls off Bluetooth)',
+        () {
       expect(controller, isNot(contains('setRoute(CallAudioRoute.earpiece')));
       expect(controller, contains('call.state.value.audioOutputDevice'));
     });
 
-    test('the ringback starts with the ring and stops when answered or ended', () {
+    test('the ringback starts with the ring and stops when answered or ended',
+        () {
       expect(controller, contains("playTone('ringback')"));
-      expect(RegExp(r"case 'active':\s+_pollTimer\?\.cancel\(\);\s+await _platform\.stopTone\(\);").hasMatch(controller),
+      expect(
+          RegExp(r"case 'active':\s+_pollTimer\?\.cancel\(\);\s+await _platform\.stopTone\(\);")
+              .hasMatch(controller),
           isTrue);
-      expect(controller, contains('await _platform.stopTone();\n    // While the call'));
+      expect(controller,
+          contains('await _platform.stopTone();\n    // While the call'));
     });
 
-    test('the caller ends the call when the paid time is over, not 30 s later', () {
+    test('the caller ends the call when the paid time is over, not 30 s later',
+        () {
       final tick = controller.substring(controller.indexOf('void _onTick('));
-      expect(tick.indexOf('secondsLeftNow <= 0'), lessThan(tick.indexOf('maxDurationSeconds + 5')));
+      expect(tick.indexOf('secondsLeftNow <= 0'),
+          lessThan(tick.indexOf('maxDurationSeconds + 5')));
       expect(tick, contains('hangUp(copy: CallEndCopy.timeUp)'));
-      expect(tick, contains('isCaller && !extending'));
+      // Whitespace-insensitive: dart format may wrap the condition.
+      expect(tick.replaceAll(RegExp(r'\s+'), ' '),
+          contains('isCaller && !extending'));
     });
 
-    test('a finished call puts the phone back in normal audio mode (Android 10: rings vibrate again)', () {
-      final service = File('packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallService.kt')
+    test(
+        'a finished call puts the phone back in normal audio mode (Android 10: rings vibrate again)',
+        () {
+      final service = File(
+              'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallService.kt')
           .readAsStringSync();
       expect(service, contains('CallTones.endCallAudio(this)'));
-      expect(native, contains('if (manager.mode == AudioManager.MODE_IN_COMMUNICATION)'));
-      expect(native, isNot(contains('MODE_IN_CALL')), reason: 'a regular phone call is never touched');
+      expect(native,
+          contains('if (manager.mode == AudioManager.MODE_IN_COMMUNICATION)'));
+      expect(native, isNot(contains('MODE_IN_CALL')),
+          reason: 'a regular phone call is never touched');
       // The engine's audio session ends first (it would put the mode back on
       // regaining focus); the reset runs after it on the main thread.
       final end = native.substring(native.indexOf('fun endCallAudio('));
-      expect(end.indexOf('AudioSwitchManager.instance?.stop()'), lessThan(end.indexOf('main.post')));
-      final telecom = File('packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallTelecom.kt')
+      expect(end.indexOf('AudioSwitchManager.instance?.stop()'),
+          lessThan(end.indexOf('main.post')));
+      final telecom = File(
+              'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallTelecom.kt')
           .readAsStringSync();
       // Answered once Telecom has the call (a dispatched coroutine), not from
       // inside Telecom's connection callback, where the answer was lost.
       expect(telecom, contains('job = scope.launch(Dispatchers.Main) {'),
           reason: 'an answered call is active in Telecom, not ringing');
-      expect(telecom, contains('val result = answer(CallAttributesCompat.CALL_TYPE_AUDIO_CALL)'));
+      expect(
+          telecom,
+          contains(
+              'val result = answer(CallAttributesCompat.CALL_TYPE_AUDIO_CALL)'));
     });
 
-    test('a ring wakes a sleeping screen unless Do Not Disturb or the full-screen setting says no', () {
-      final notifier = File('packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallNotifier.kt')
+    test(
+        'a ring wakes a sleeping screen unless Do Not Disturb or the full-screen setting says no',
+        () {
+      final notifier = File(
+              'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/CallNotifier.kt')
           .readAsStringSync();
       expect(notifier, contains('if (!silent) wakeScreenForRing(context)'));
       expect(notifier, contains('INTERRUPTION_FILTER_ALL'));
@@ -125,26 +212,45 @@ void main() {
       // for 0.2 s before the ring screen. The full-screen ring wakes the
       // screen; this only steps in if it is still off a second later.
       expect(notifier, contains('postDelayed({'));
-      expect(notifier, contains('if (power.isInteractive || ringing == null) return@postDelayed'));
+      expect(
+          notifier,
+          contains(
+              'if (power.isInteractive || ringing == null) return@postDelayed'));
       expect(notifier, contains('RING_WAKE_FALLBACK_MS = 1_000L'));
     });
 
-    test('answering on a locked phone never shows the lock screen between ring and call screens', () {
-      const kotlin = 'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls';
+    test(
+        'answering on a locked phone never shows the lock screen between ring and call screens',
+        () {
+      const kotlin =
+          'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls';
       final ring = File('$kotlin/IncomingCallActivity.kt').readAsStringSync();
       final plugin = File('$kotlin/SilarahCallsPlugin.kt').readAsStringSync();
-      final answer = ring.substring(ring.indexOf('private fun answer()'), ring.indexOf('private fun showConnecting()'));
-      expect(answer.indexOf('SilarahCallsPlugin.prepareCallWindow()'), greaterThan(0));
-      expect(answer.indexOf('SilarahCallsPlugin.prepareCallWindow()'), lessThan(answer.indexOf('startActivity(launch)')),
-          reason: 'Silarah may show over the lock screen before it comes to the front');
+      final answer = ring.substring(ring.indexOf('private fun answer()'),
+          ring.indexOf('private fun showConnecting()'));
+      expect(answer.indexOf('SilarahCallsPlugin.prepareCallWindow()'),
+          greaterThan(0));
+      expect(answer.indexOf('SilarahCallsPlugin.prepareCallWindow()'),
+          lessThan(answer.indexOf('startActivity(launch)')),
+          reason:
+              'Silarah may show over the lock screen before it comes to the front');
       expect(plugin, contains('fun prepareCallWindow()'));
     });
 
-    test('a regular phone call holds the call both ways: microphone off and the other member silent', () {
-      final hold = controller.substring(controller.indexOf('void _onInterrupted('));
-      expect(hold, contains('call.setMicrophoneEnabled(enabled: !interrupted && !muted)'));
+    test(
+        'a regular phone call holds the call both ways: microphone off and the other member silent',
+        () {
+      final hold =
+          controller.substring(controller.indexOf('void _onInterrupted('));
+      expect(
+          hold,
+          contains(
+              'call.setMicrophoneEnabled(enabled: !interrupted && !muted)'));
       expect(hold, contains('_setOtherMemberAudio(call, heard: !interrupted)'));
-      expect(controller, contains('if (onHold && held != null) _setOtherMemberAudio(held, heard: false)'),
+      expect(
+          controller,
+          contains(
+              'if (onHold && held != null) _setOtherMemberAudio(held, heard: false)'),
           reason: 'a track rebuilt during the hold stays silent');
     });
 
@@ -155,7 +261,10 @@ void main() {
 
   test('the Bluetooth rationale exists in every language', () {
     for (final code in callingUiCopy.keys) {
-      for (final key in [bluetoothRationaleCopy, 'Use your Bluetooth headset']) {
+      for (final key in [
+        bluetoothRationaleCopy,
+        'Use your Bluetooth headset'
+      ]) {
         expect(callingUiCopy[code]![key], isNotNull, reason: '$code: $key');
       }
     }

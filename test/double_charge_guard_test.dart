@@ -94,7 +94,8 @@ void main() {
           reason: 'Only authenticated deliveries are acknowledged.');
       expect(ack, lessThan(webhook.indexOf('validRevenueCatEvent(event)')));
     }
-    final handler = webhook.substring(webhook.indexOf('async function handleTransfer('));
+    final handler =
+        webhook.substring(webhook.indexOf('async function handleTransfer('));
     expect(handler, contains('call_service_claim_unclaimed_packs'));
     expect(handler, isNot(contains('apply_revenuecat_subscription_event')),
         reason: 'A transfer never changes Premium.');

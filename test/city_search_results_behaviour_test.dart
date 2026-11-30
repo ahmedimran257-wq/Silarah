@@ -57,9 +57,21 @@ void main() {
       () async {
     final results = await _withFeatures(
       [
-        _place(id: 1, name: 'Ramnagar', state: 'Telangana', county: 'Husnabad mandal'),
-        _place(id: 2, name: 'Ramnagar', state: 'Telangana', county: 'Mirdoddi mandal'),
-        _place(id: 3, name: 'Ramnagar', state: 'Telangana', county: 'Husnabad mandal'),
+        _place(
+            id: 1,
+            name: 'Ramnagar',
+            state: 'Telangana',
+            county: 'Husnabad mandal'),
+        _place(
+            id: 2,
+            name: 'Ramnagar',
+            state: 'Telangana',
+            county: 'Mirdoddi mandal'),
+        _place(
+            id: 3,
+            name: 'Ramnagar',
+            state: 'Telangana',
+            county: 'Husnabad mandal'),
       ],
       () => service.searchCities('Ramnagar', countryCode: 'IN'),
     );
@@ -74,13 +86,22 @@ void main() {
   test('rural settlements and mandal-level places are accepted', () async {
     final results = await _withFeatures(
       [
-        _place(id: 1, name: 'Chinna Thanda', state: 'Telangana', osmValue: 'isolated_dwelling'),
-        _place(id: 2, name: 'Orvakal', state: 'Andhra Pradesh', osmValue: 'county'),
+        _place(
+            id: 1,
+            name: 'Chinna Thanda',
+            state: 'Telangana',
+            osmValue: 'isolated_dwelling'),
+        _place(
+            id: 2,
+            name: 'Orvakal',
+            state: 'Andhra Pradesh',
+            osmValue: 'county'),
       ],
       () => service.searchCities('Or', countryCode: 'IN'),
     );
 
-    expect(results.map((r) => r.city), containsAll(['Chinna Thanda', 'Orvakal']));
+    expect(
+        results.map((r) => r.city), containsAll(['Chinna Thanda', 'Orvakal']));
   });
 
   test('up to fifteen results are offered, in provider order on ties',
@@ -88,7 +109,11 @@ void main() {
     final results = await _withFeatures(
       [
         for (var i = 0; i < 20; i++)
-          _place(id: i, name: 'Shivajinagar', state: 'Maharashtra', county: 'District $i'),
+          _place(
+              id: i,
+              name: 'Shivajinagar',
+              state: 'Maharashtra',
+              county: 'District $i'),
       ],
       () => service.searchCities('Shivajinagar', countryCode: 'IN'),
     );
@@ -134,7 +159,11 @@ void main() {
     await _withFeatures(
       [
         for (var i = 0; i < 6; i++)
-          _place(id: i, name: 'Kosigi', state: 'Andhra Pradesh', county: 'Mandal $i'),
+          _place(
+              id: i,
+              name: 'Kosigi',
+              state: 'Andhra Pradesh',
+              county: 'Mandal $i'),
       ],
       () async {
         await tester.pumpWidget(
@@ -180,7 +209,11 @@ void main() {
     await _withFeatures(
       [
         for (var i = 0; i < 15; i++)
-          _place(id: i, name: 'Ramnagar', state: 'Uttar Pradesh', county: 'District $i'),
+          _place(
+              id: i,
+              name: 'Ramnagar',
+              state: 'Uttar Pradesh',
+              county: 'District $i'),
       ],
       () async {
         await tester.pumpWidget(

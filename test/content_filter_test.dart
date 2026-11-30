@@ -42,8 +42,7 @@ void main() {
         'নয় আট সাত ছয় পাঁচ চার তিন দুই এক শূন্য',
       ];
       for (final text in spelled) {
-        expect(ContentFilter.hasSpelledPhoneNumber(text), isTrue,
-            reason: text);
+        expect(ContentFilter.hasSpelledPhoneNumber(text), isTrue, reason: text);
         expect(ContentFilter.validate(text),
             equals('Phone numbers cannot be shared here.'),
             reason: text);

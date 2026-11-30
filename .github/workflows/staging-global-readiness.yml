@@ -15,7 +15,7 @@ permissions:
 jobs:
   readiness:
     name: Verify India metadata, functions, locations and push queue
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 15
     steps:

@@ -30,7 +30,7 @@ permissions:
 jobs:
   load:
     name: Exercise authenticated read paths
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 12
     steps:

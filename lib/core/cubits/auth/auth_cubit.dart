@@ -368,7 +368,8 @@ class AuthCubit extends Cubit<AuthState> {
           user = refreshed.user ?? SupabaseService.client.auth.currentUser;
         }
         if (user == null) {
-          _emitError(const AuthError(message: 'Authentication failed. No user ID.'));
+          _emitError(
+              const AuthError(message: 'Authentication failed. No user ID.'));
           return;
         }
         if (SupabaseService.client.auth.currentSession == null) {
@@ -977,8 +978,9 @@ class AuthCubit extends Cubit<AuthState> {
         accountRole = userRow['account_role'] as String? ?? 'member';
         final serverCountry =
             (userRow['country_code'] as String?)?.trim().toUpperCase();
-        countryCode =
-            serverCountry == null || serverCountry.isEmpty ? null : serverCountry;
+        countryCode = serverCountry == null || serverCountry.isEmpty
+            ? null
+            : serverCountry;
       }
 
       final profileRow = await profileLoad;
@@ -1111,6 +1113,7 @@ class _UserProfileData {
   });
 
   final String? gender;
+
   /// The account's own country from the server. The device copy in
   /// SharedPreferences may belong to whoever used this phone before.
   final String? countryCode;

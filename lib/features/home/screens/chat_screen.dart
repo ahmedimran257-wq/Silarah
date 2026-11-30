@@ -806,63 +806,67 @@ class _ChatScreenState extends State<ChatScreen>
                             final timeline =
                                 _timeline(conv.messages, callState.events);
                             return timeline.isNotEmpty
-                            ? ListView.builder(
-                                controller: _scrollCtrl,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppDimensions.space16,
-                                  vertical: AppDimensions.space12,
-                                ),
-                                itemCount: timeline.length,
-                                itemBuilder: (_, i) {
-                                  final item = timeline[i];
-                                  if (item is ChatCallEvent) {
-                                    return ChatCallTile(
-                                      key: ValueKey('call_${item.id}'),
-                                      event: item,
-                                      name: conv.matchName,
-                                      iAmFemale: callState.iAmFemale,
-                                      iAmPremium: callState.iAmPremium,
-                                      onCallBack: () => _startCall(conv),
-                                      onAskToCallBack: () => _useOpener(
-                                          context.uiCopy(askToCallBackMessage)),
-                                    );
-                                  }
-                                  final msg = item as ChatMessage;
-                                  final prevItem =
-                                      i > 0 ? timeline[i - 1] : null;
-                                  final prev =
-                                      prevItem is ChatMessage ? prevItem : null;
-                                  final sameAsPrev =
-                                      prev != null && prev.isMe == msg.isMe;
-                                  return _MessageArrival(
-                                    key: ValueKey('message_${msg.id}'),
-                                    animate: _freshMessageIds.remove(msg.id),
-                                    isMine: msg.isMe,
-                                    child: _MessageBubble(
-                                      message: msg,
-                                      sameAsPrev: sameAsPrev,
-                                      onTap: () => context
-                                          .read<ChatCubit>()
-                                          .toggleTimestamp(
-                                              widget.conversationId, msg.id),
-                                      onLongPress: () =>
-                                          msg.status == MessageStatus.failed
+                                ? ListView.builder(
+                                    controller: _scrollCtrl,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppDimensions.space16,
+                                      vertical: AppDimensions.space12,
+                                    ),
+                                    itemCount: timeline.length,
+                                    itemBuilder: (_, i) {
+                                      final item = timeline[i];
+                                      if (item is ChatCallEvent) {
+                                        return ChatCallTile(
+                                          key: ValueKey('call_${item.id}'),
+                                          event: item,
+                                          name: conv.matchName,
+                                          iAmFemale: callState.iAmFemale,
+                                          iAmPremium: callState.iAmPremium,
+                                          onCallBack: () => _startCall(conv),
+                                          onAskToCallBack: () => _useOpener(
+                                              context.uiCopy(
+                                                  askToCallBackMessage)),
+                                        );
+                                      }
+                                      final msg = item as ChatMessage;
+                                      final prevItem =
+                                          i > 0 ? timeline[i - 1] : null;
+                                      final prev = prevItem is ChatMessage
+                                          ? prevItem
+                                          : null;
+                                      final sameAsPrev =
+                                          prev != null && prev.isMe == msg.isMe;
+                                      return _MessageArrival(
+                                        key: ValueKey('message_${msg.id}'),
+                                        animate:
+                                            _freshMessageIds.remove(msg.id),
+                                        isMine: msg.isMe,
+                                        child: _MessageBubble(
+                                          message: msg,
+                                          sameAsPrev: sameAsPrev,
+                                          onTap: () => context
+                                              .read<ChatCubit>()
+                                              .toggleTimestamp(
+                                                  widget.conversationId,
+                                                  msg.id),
+                                          onLongPress: () => msg.status ==
+                                                  MessageStatus.failed
                                               ? _retryMessage(msg)
                                               : _showReportSheet(context, msg),
-                                      onRetry:
-                                          msg.status == MessageStatus.failed
-                                              ? () => _retryMessage(msg)
-                                              : null,
-                                    ),
+                                          onRetry:
+                                              msg.status == MessageStatus.failed
+                                                  ? () => _retryMessage(msg)
+                                                  : null,
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : _SuggestedOpenersArea(
+                                    showOpeners: _showSuggestedOpeners,
+                                    sizeAnim: _openersSize,
+                                    onSelect: _useOpener,
+                                    matchName: conv.matchName,
                                   );
-                                },
-                              )
-                            : _SuggestedOpenersArea(
-                                showOpeners: _showSuggestedOpeners,
-                                sizeAnim: _openersSize,
-                                onSelect: _useOpener,
-                                matchName: conv.matchName,
-                              );
                           },
                         ),
                       ),
@@ -933,15 +937,15 @@ class _ClosedBanner extends StatelessWidget {
                       ? 'You reported a message. This chat is closed while Silarah reviews it.'
                       : 'This match has ended.')
                   : context.uiCopyWith(
-                  switch (closedByMe) {
-                    true => 'You ended this match.',
-                    false => '$name ended this match.',
-                    null => 'This match has ended.',
-                  }
-                      .replaceFirst(RegExp('^${RegExp.escape(name)} ended'),
-                          '{name} ended'),
-                  {'name': name},
-                ),
+                      switch (closedByMe) {
+                        true => 'You ended this match.',
+                        false => '$name ended this match.',
+                        null => 'This match has ended.',
+                      }
+                          .replaceFirst(RegExp('^${RegExp.escape(name)} ended'),
+                              '{name} ended'),
+                      {'name': name},
+                    ),
           style: AppTypography.caption.copyWith(color: AppColors.softCoral),
         )),
       ]),

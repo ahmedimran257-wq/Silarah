@@ -25,7 +25,8 @@ void main() {
     expect(find.text('Messages'), findsOneWidget);
   });
 
-  testWidgets('Back from the Calls tab returns to Discover first', (tester) async {
+  testWidgets('Back from the Calls tab returns to Discover first',
+      (tester) async {
     var returnedToDiscover = false;
     await tester.pumpWidget(
       MaterialApp(

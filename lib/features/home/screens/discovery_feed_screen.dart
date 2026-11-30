@@ -663,8 +663,9 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
       case ProfileInteractionState.pendingReceived:
         return _DiscoveryProfileAction(
           label: 'Review Interest',
-          onTap:
-              widget.onOpenTab == null ? null : () => widget.onOpenTab?.call(HomeTab.interests),
+          onTap: widget.onOpenTab == null
+              ? null
+              : () => widget.onOpenTab?.call(HomeTab.interests),
         );
       case ProfileInteractionState.matched:
         // The server decides access: a paying man whose entitlement has

@@ -19,7 +19,8 @@ void main() {
 
   group('the start reply', () {
     Future<CallStartResult> start(Map<String, dynamic> reply) =>
-        CallApi(invoke: (_) async => reply, rpc: (_, __) async => null).start('m1');
+        CallApi(invoke: (_) async => reply, rpc: (_, __) async => null)
+            .start('m1');
 
     test('quiet hours carry when calls ring again', () async {
       final result = await start({
@@ -33,8 +34,13 @@ void main() {
     });
 
     test('any other refusal carries nothing', () async {
-      final result = await start({'outcome': 'unavailable', 'request_id': 'r1', 'quiet_until': '2026-11-26T02:30:00Z'});
-      expect(result.quietUntil, isNull, reason: 'only with the quiet_hours reason');
+      final result = await start({
+        'outcome': 'unavailable',
+        'request_id': 'r1',
+        'quiet_until': '2026-11-26T02:30:00Z'
+      });
+      expect(result.quietUntil, isNull,
+          reason: 'only with the quiet_hours reason');
     });
   });
 
@@ -56,17 +62,20 @@ void main() {
       return captured;
     }
 
-    testWidgets('when calls ring again today, on the caller\'s own clock', (tester) async {
+    testWidgets('when calls ring again today, on the caller\'s own clock',
+        (tester) async {
       final context = await host(tester, 'en');
       final now = DateTime(2026, 11, 25, 7, 45);
-      final text = quietHoursCopy(context, 'Aisha', DateTime(2026, 11, 25, 8), now: now);
+      final text =
+          quietHoursCopy(context, 'Aisha', DateTime(2026, 11, 25, 8), now: now);
       expect(text, contains('Aisha'));
       expect(text, contains('quiet hours now. Calls ring again at'));
       expect(text, contains('8:00'));
       expect(text, isNot(contains('tomorrow')));
     });
 
-    testWidgets("in the phone's own time format (24 hours here)", (tester) async {
+    testWidgets("in the phone's own time format (24 hours here)",
+        (tester) async {
       late BuildContext captured;
       await tester.pumpWidget(MaterialApp(
         supportedLocales: AppLocalizations.supportedLocales,
@@ -83,38 +92,70 @@ void main() {
           return const SizedBox();
         }),
       ));
-      final text = quietHoursCopy(captured, 'Aisha', DateTime(2026, 11, 25, 20, 30), now: DateTime(2026, 11, 25, 20));
+      final text = quietHoursCopy(
+          captured, 'Aisha', DateTime(2026, 11, 25, 20, 30),
+          now: DateTime(2026, 11, 25, 20));
       expect(text, contains('20:30'));
       expect(text, isNot(contains('PM')));
     });
 
-    testWidgets('"tomorrow" when that is another day for the caller', (tester) async {
+    testWidgets('"tomorrow" when that is another day for the caller',
+        (tester) async {
       final context = await host(tester, 'en');
       final now = DateTime(2026, 11, 25, 23, 30);
-      final text = quietHoursCopy(context, 'Aisha', DateTime(2026, 11, 26, 8), now: now);
+      final text =
+          quietHoursCopy(context, 'Aisha', DateTime(2026, 11, 26, 8), now: now);
       expect(text, contains('Calls ring again tomorrow at'));
     });
 
     testWidgets('in every language', (tester) async {
-      for (final code in ['ar', 'bn', 'de', 'fr', 'hi', 'id', 'ms', 'tr', 'ur']) {
+      for (final code in [
+        'ar',
+        'bn',
+        'de',
+        'fr',
+        'hi',
+        'id',
+        'ms',
+        'tr',
+        'ur'
+      ]) {
         final context = await host(tester, code);
-        final text = quietHoursCopy(context, 'Aisha', DateTime(2026, 11, 25, 8), now: DateTime(2026, 11, 25, 7));
-        expect(text, isNot(contains('quiet hours now')), reason: '$code is translated');
+        final text = quietHoursCopy(context, 'Aisha', DateTime(2026, 11, 25, 8),
+            now: DateTime(2026, 11, 25, 7));
+        expect(text, isNot(contains('quiet hours now')),
+            reason: '$code is translated');
         expect(text, contains('Aisha'), reason: code);
       }
     });
   });
 
-  test('the server tells quiet hours and nothing else, and quiet hours never count', () {
-    final sql = _read('supabase/migrations/333_quiet_hours_told_not_counted.sql');
-    final notice = sql.substring(sql.indexOf('CREATE FUNCTION public.call_service_unrung_notice'));
+  test(
+      'the server tells quiet hours and nothing else, and quiet hours never count',
+      () {
+    final sql =
+        _read('supabase/migrations/333_quiet_hours_told_not_counted.sql');
+    final notice = sql.substring(
+        sql.indexOf('CREATE FUNCTION public.call_service_unrung_notice'));
     final body = notice.substring(0, notice.indexOf(r'$function$;'));
-    expect(body, contains("v_request.reason <> 'quiet_hours' THEN\n    RETURN '{}'::jsonb;"));
-    expect(body, contains('WHERE id = p_request_id AND caller_id = p_caller'), reason: 'only the caller of that call');
-    expect(sql, contains("AND r.reason IN ('calls_off', 'silent', 'muted', 'calls_blocked')"));
-    expect(sql.substring(sql.indexOf('CREATE OR REPLACE FUNCTION private.call_unanswered_block_until')),
+    expect(
+        body,
+        contains(
+            "v_request.reason <> 'quiet_hours' THEN\n    RETURN '{}'::jsonb;"));
+    expect(body, contains('WHERE id = p_request_id AND caller_id = p_caller'),
+        reason: 'only the caller of that call');
+    expect(
+        sql,
+        contains(
+            "AND r.reason IN ('calls_off', 'silent', 'muted', 'calls_blocked')"));
+    expect(
+        sql.substring(sql.indexOf(
+            'CREATE OR REPLACE FUNCTION private.call_unanswered_block_until')),
         isNot(contains("'quiet_hours'")));
     final calls = _read('supabase/functions/calls/index.ts');
-    expect(calls, contains('notice.reason === "quiet_hours" ? { reason: "quiet_hours", quiet_until: notice.quiet_until } : {}'));
+    expect(
+        calls,
+        contains(
+            'notice.reason === "quiet_hours" ? { reason: "quiet_hours", quiet_until: notice.quiet_until } : {}'));
   });
 }

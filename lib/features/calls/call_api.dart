@@ -61,7 +61,9 @@ class CallApi {
       requestId: json['request_id']?.toString(),
       ringSeconds: (json['ring_seconds'] as num?)?.toInt(),
       retryAfter: DateTime.tryParse(json['retry_after']?.toString() ?? ''),
-      quietUntil: json['reason'] == 'quiet_hours' ? DateTime.tryParse(json['quiet_until']?.toString() ?? '') : null,
+      quietUntil: json['reason'] == 'quiet_hours'
+          ? DateTime.tryParse(json['quiet_until']?.toString() ?? '')
+          : null,
     );
   }
 
@@ -73,14 +75,19 @@ class CallApi {
 
   /// The caller's view of a ring: its state, and whether it reached the
   /// other member's phone ("Calling…" until it did, "Ringing…" after).
-  Future<({String outcome, bool delivered})> ringStatus(String requestId) async {
+  Future<({String outcome, bool delivered})> ringStatus(
+      String requestId) async {
     final json = await _invoke({'action': 'status', 'request_id': requestId});
-    return (outcome: json['outcome']?.toString() ?? 'unknown', delivered: json['delivered'] == true);
+    return (
+      outcome: json['outcome']?.toString() ?? 'unknown',
+      delivered: json['delivered'] == true
+    );
   }
 
   /// A live call's paid minutes and time limit now: they grow when the
   /// caller adds minutes.
-  Future<({String outcome, int? maxDurationSeconds, int? holdMinutes})> liveLimits(
+  Future<({String outcome, int? maxDurationSeconds, int? holdMinutes})>
+      liveLimits(
     String requestId,
   ) async {
     final json = await _invoke({'action': 'status', 'request_id': requestId});
@@ -137,7 +144,9 @@ class CallApi {
   Future<CallWallet?> wallet() async {
     try {
       final data = await _rpc('get_my_call_wallet', const {});
-      return data is Map ? CallWallet.fromJson(Map<String, dynamic>.from(data)) : null;
+      return data is Map
+          ? CallWallet.fromJson(Map<String, dynamic>.from(data))
+          : null;
     } catch (error) {
       debugPrint('[CallApi] wallet failed: $error');
       return null;
@@ -149,7 +158,8 @@ class CallApi {
   Future<ChatCallState?> chatState(String matchId) async {
     try {
       final data = await _rpc('get_chat_call_state', {'p_match_id': matchId});
-      if (data is Map) return ChatCallState.fromJson(Map<String, dynamic>.from(data));
+      if (data is Map)
+        return ChatCallState.fromJson(Map<String, dynamic>.from(data));
       debugPrint('[CallApi] chat state: unexpected reply ${data.runtimeType}');
       return null;
     } catch (error) {
@@ -217,7 +227,9 @@ class CallApi {
   Future<CallOverview?> overview() async {
     try {
       final data = await _rpc('get_my_call_overview', const {});
-      return data is Map ? CallOverview.fromJson(Map<String, dynamic>.from(data)) : null;
+      return data is Map
+          ? CallOverview.fromJson(Map<String, dynamic>.from(data))
+          : null;
     } catch (error) {
       debugPrint('[CallApi] overview failed: $error');
       return null;
@@ -271,7 +283,8 @@ class CallApi {
   Future<bool> hide(List<String> requestIds) async {
     if (requestIds.isEmpty) return true;
     try {
-      await _rpc('hide_my_calls', {'p_request_ids': requestIds.take(200).toList()});
+      await _rpc(
+          'hide_my_calls', {'p_request_ids': requestIds.take(200).toList()});
       return true;
     } catch (error) {
       debugPrint('[CallApi] hide failed: $error');
@@ -282,13 +295,15 @@ class CallApi {
   /// `proposed`, `already_planned`, `invalid_time`, `limit_reached`,
   /// `premium_required`, `unavailable`, `not_allowed`, `calls_disabled`,
   /// `account_restricted`, or `failed`.
-  Future<String> proposePlan(String matchId, DateTime at) =>
-      _planCall('propose_call_plan', {'p_match_id': matchId, 'p_planned_for': at.toUtc().toIso8601String()});
+  Future<String> proposePlan(String matchId, DateTime at) => _planCall(
+      'propose_call_plan',
+      {'p_match_id': matchId, 'p_planned_for': at.toUtc().toIso8601String()});
 
   Future<String> respondPlan(String planId, {required bool accept}) =>
       _planCall('respond_call_plan', {'p_plan_id': planId, 'p_accept': accept});
 
-  Future<String> cancelPlan(String planId) => _planCall('cancel_call_plan', {'p_plan_id': planId});
+  Future<String> cancelPlan(String planId) =>
+      _planCall('cancel_call_plan', {'p_plan_id': planId});
 
   Future<String> _planCall(String name, Map<String, Object?> params) async {
     try {
@@ -302,9 +317,11 @@ class CallApi {
 
   /// Whether this phone can ring (notifications on, incoming-call channel
   /// not blocked). The server rings only phones that said yes.
-  Future<bool> reportRingCapability({required String deviceId, required bool canRing}) async {
+  Future<bool> reportRingCapability(
+      {required String deviceId, required bool canRing}) async {
     try {
-      await _rpc('set_my_call_ring_capability', {'p_device_id': deviceId, 'p_can_ring': canRing});
+      await _rpc('set_my_call_ring_capability',
+          {'p_device_id': deviceId, 'p_can_ring': canRing});
       return true;
     } catch (error) {
       debugPrint('[CallApi] ring capability failed: $error');

@@ -12,7 +12,8 @@ import '../../core/services/supabase_service.dart';
 
 @immutable
 class PendingPackPayment {
-  const PendingPackPayment({required this.minutes, required this.balanceBefore, required this.at});
+  const PendingPackPayment(
+      {required this.minutes, required this.balanceBefore, required this.at});
 
   final int minutes;
 
@@ -20,8 +21,11 @@ class PendingPackPayment {
   final int balanceBefore;
   final DateTime at;
 
-  Map<String, Object> toJson() =>
-      {'minutes': minutes, 'before': balanceBefore, 'at': at.toUtc().toIso8601String()};
+  Map<String, Object> toJson() => {
+        'minutes': minutes,
+        'before': balanceBefore,
+        'at': at.toUtc().toIso8601String()
+      };
 
   static PendingPackPayment? fromJson(Object? value) {
     if (value is! Map) return null;
@@ -43,7 +47,8 @@ class CallPackPending {
   final ValueNotifier<PendingPackPayment?> current = ValueNotifier(null);
 
   String? get _key {
-    final user = SupabaseService.isInitialized ? SupabaseService.currentUserId : null;
+    final user =
+        SupabaseService.isInitialized ? SupabaseService.currentUserId : null;
     return user == null ? null : 'call_pack_pending_$user';
   }
 
@@ -69,7 +74,8 @@ class CallPackPending {
   }
 
   Future<void> save(int minutes, int balanceBefore) async {
-    final value = PendingPackPayment(minutes: minutes, balanceBefore: balanceBefore, at: DateTime.now());
+    final value = PendingPackPayment(
+        minutes: minutes, balanceBefore: balanceBefore, at: DateTime.now());
     current.value = value;
     final key = _key;
     if (key == null) return;

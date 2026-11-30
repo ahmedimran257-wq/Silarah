@@ -29,7 +29,11 @@ Widget _app(Widget child, {String locale = 'en'}) => MaterialApp(
 
 final _periodEnd = DateTime.utc(2026, 12, 20);
 
-CallMinutesTerms _terms({bool premium = true, DateTime? until, bool renews = true, int packs = 0}) =>
+CallMinutesTerms _terms(
+        {bool premium = true,
+        DateTime? until,
+        bool renews = true,
+        int packs = 0}) =>
     CallMinutesTerms(
       premium: premium,
       periodEnd: premium ? _periodEnd : null,
@@ -74,7 +78,9 @@ void main() {
       expect(t.resetsOn, _periodEnd);
     });
 
-    test('will not renew: the end date, and the reset while Premium lasts past it', () {
+    test(
+        'will not renew: the end date, and the reset while Premium lasts past it',
+        () {
       final until = DateTime.utc(2027, 3, 1);
       final t = _terms(until: until, renews: false);
       expect(t.availableUntil, until);
@@ -88,7 +94,9 @@ void main() {
       expect(t.resetsOn, isNull);
     });
 
-    test('a renewing plan whose paid period ends first (short month) never shows an end date', () {
+    test(
+        'a renewing plan whose paid period ends first (short month) never shows an end date',
+        () {
       final t = _terms(until: DateTime.utc(2026, 12, 18), renews: true);
       expect(t.availableUntil, isNull);
       expect(t.resetsOn, _periodEnd);
@@ -102,7 +110,8 @@ void main() {
       expect(_terms(premium: false, packs: 0).packsSavedWhileLapsed, isFalse);
     });
 
-    test('the overview and the wallet read the same fields from the server', () {
+    test('the overview and the wallet read the same fields from the server',
+        () {
       final overview = CallOverview.fromJson(const {
         'premium': true,
         'included_period_end': '2026-12-20T00:00:00Z',
@@ -112,7 +121,8 @@ void main() {
         'pack_minutes': 5,
         'plans': [],
       });
-      expect(overview.terms.availableUntil, DateTime.utc(2026, 12, 10).toLocal());
+      expect(
+          overview.terms.availableUntil, DateTime.utc(2026, 12, 10).toLocal());
       expect(overview.consentRequired, isTrue);
       final wallet = CallWallet.fromJson(const {
         'premium': true,
@@ -124,7 +134,8 @@ void main() {
       expect(wallet.terms.resetsOn, isNull);
     });
 
-    testWidgets('the card lines name the dates in the member\'s language', (tester) async {
+    testWidgets('the card lines name the dates in the member\'s language',
+        (tester) async {
       late List<String> lines;
       await tester.pumpWidget(_app(Builder(builder: (context) {
         lines = callMinutesTermLines(
@@ -142,10 +153,18 @@ void main() {
 
   group('a pack is bought only for the signed-in member (6.3)', () {
     test('the store must already know this member', () async {
-      expect(await callPackBuyerConfirmed('member-1', () async => 'member-1'), isTrue);
-      expect(await callPackBuyerConfirmed('member-1', () async => r'$RCAnonymousID:abc'), isFalse);
-      expect(await callPackBuyerConfirmed(null, () async => 'member-1'), isFalse);
-      expect(await callPackBuyerConfirmed('member-1', () async => throw StateError('offline')), isFalse);
+      expect(await callPackBuyerConfirmed('member-1', () async => 'member-1'),
+          isTrue);
+      expect(
+          await callPackBuyerConfirmed(
+              'member-1', () async => r'$RCAnonymousID:abc'),
+          isFalse);
+      expect(
+          await callPackBuyerConfirmed(null, () async => 'member-1'), isFalse);
+      expect(
+          await callPackBuyerConfirmed(
+              'member-1', () async => throw StateError('offline')),
+          isFalse);
     });
   });
 
@@ -163,7 +182,8 @@ void main() {
 
   group('calling terms (6.5)', () {
     test('the server answer has its own outcome and message', () {
-      expect(CallStartOutcome.parse('consent_required'), CallStartOutcome.consentRequired);
+      expect(CallStartOutcome.parse('consent_required'),
+          CallStartOutcome.consentRequired);
     });
 
     test('a member who could not be rung is told to accept the terms', () {
@@ -176,13 +196,18 @@ void main() {
       })!;
       final text = missedCallText('en', push);
       expect(text.title, 'Arif tried to call you');
-      expect(text.body, 'Review and accept the updated terms to receive calls.');
-      expect(missedCallText('ur', push).body, callingUiCopy['ur']!['Review and accept the updated terms to receive calls.']);
+      expect(
+          text.body, 'Review and accept the updated terms to receive calls.');
+      expect(
+          missedCallText('ur', push).body,
+          callingUiCopy['ur']![
+              'Review and accept the updated terms to receive calls.']);
     });
   });
 
   group('pause and deletion say what happens to paid minutes (6.6)', () {
-    Future<void> pump(WidgetTester tester, PaidCallMinutesContext kind, int? minutes) =>
+    Future<void> pump(
+            WidgetTester tester, PaidCallMinutesContext kind, int? minutes) =>
         tester.pumpWidget(_app(PaidCallMinutesNote(
           kind: kind,
           load: () async => minutes,
@@ -192,17 +217,23 @@ void main() {
     testWidgets('deletion warns when there are paid minutes', (tester) async {
       await pump(tester, PaidCallMinutesContext.deletion, 45);
       await tester.pump();
-      expect(find.text('You have 45 paid call minutes. They will be lost and cannot be refunded after deletion.'),
+      expect(
+          find.text(
+              'You have 45 paid call minutes. They will be lost and cannot be refunded after deletion.'),
           findsOneWidget);
     });
 
     testWidgets('pause says they are kept', (tester) async {
       await pump(tester, PaidCallMinutesContext.pause, 12);
       await tester.pump();
-      expect(find.text('Your 12 paid call minutes are kept while your profile is paused.'), findsOneWidget);
+      expect(
+          find.text(
+              'Your 12 paid call minutes are kept while your profile is paused.'),
+          findsOneWidget);
     });
 
-    testWidgets('nothing when there are none, or the balance is negative', (tester) async {
+    testWidgets('nothing when there are none, or the balance is negative',
+        (tester) async {
       for (final minutes in [0, -3, null]) {
         await pump(tester, PaidCallMinutesContext.deletion, minutes);
         await tester.pump();
@@ -211,13 +242,15 @@ void main() {
     });
   });
 
-  test('every new money line exists in all 10 languages with its placeholders', () {
+  test('every new money line exists in all 10 languages with its placeholders',
+      () {
     for (final code in callingUiCopy.keys) {
       for (final key in _newCopy) {
         final translated = callingUiCopy[code]![key];
         expect(translated, isNotNull, reason: '$code: $key');
         for (final placeholder in RegExp(r'\{[a-z_]+\}').allMatches(key)) {
-          expect(translated, contains(placeholder.group(0)), reason: '$code: $key');
+          expect(translated, contains(placeholder.group(0)),
+              reason: '$code: $key');
         }
       }
     }

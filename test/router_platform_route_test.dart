@@ -54,8 +54,8 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/home');
-    expect(
-        router.routeInformationProvider.value.uri.queryParameters['tab'], 'profile');
+    expect(router.routeInformationProvider.value.uri.queryParameters['tab'],
+        'profile');
     expect(find.text('home'), findsOneWidget);
     expect(find.text('launch'), findsNothing);
   });
@@ -113,8 +113,8 @@ void main() {
     popOrGoToFallback(router, '/home?tab=profile');
 
     expect(router.routeInformationProvider.value.uri.path, '/home');
-    expect(
-        router.routeInformationProvider.value.uri.queryParameters['tab'], 'profile');
+    expect(router.routeInformationProvider.value.uri.queryParameters['tab'],
+        'profile');
   });
 
   testWidgets('ordinary in-app back pops instead of replacing home',

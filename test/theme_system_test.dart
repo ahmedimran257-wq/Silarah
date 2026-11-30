@@ -20,13 +20,17 @@ import 'package:silarah/core/theme/system_bars.dart';
 void _expectFirstFrameOnlyHeldForAnsweredCall(String mainSource) {
   expect('deferFirstFrame'.allMatches(mainSource).length, 1);
   expect('allowFirstFrame'.allMatches(mainSource).length, 1);
-  final hold = mainSource.substring(mainSource.indexOf('Future<void> _holdFirstFrameForAnsweredCall()'));
+  final hold = mainSource.substring(
+      mainSource.indexOf('Future<void> _holdFirstFrameForAnsweredCall()'));
   final body = hold.substring(0, hold.indexOf('\n}\n'));
-  expect(body, contains('deferFirstFrame'), reason: 'held only inside the answered-call hold');
-  expect(body.indexOf("if (opened != 'answer') return;"), lessThan(body.indexOf('deferFirstFrame')),
+  expect(body, contains('deferFirstFrame'),
+      reason: 'held only inside the answered-call hold');
+  expect(body.indexOf("if (opened != 'answer') return;"),
+      lessThan(body.indexOf('deferFirstFrame')),
       reason: 'every other launch hands off on the first frame');
   expect(body, contains('binding.allowFirstFrame();'));
-  expect(body, contains('Timer(const Duration(seconds: 10), release);'), reason: 'never held for good');
+  expect(body, contains('Timer(const Duration(seconds: 10), release);'),
+      reason: 'never held for good');
 }
 
 void main() {

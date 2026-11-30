@@ -131,7 +131,8 @@ class AuthorizedProfileService {
         if (prior != null) row.addAll(prior);
       }
     } catch (error) {
-      debugPrint('[AuthorizedProfileService] relationship context skipped: $error');
+      debugPrint(
+          '[AuthorizedProfileService] relationship context skipped: $error');
     }
   }
 }

@@ -177,8 +177,7 @@ class _BlockedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name =
-        memberDisplayName(blockedUser.name, blockedUser.lastInitial);
+    final name = memberDisplayName(blockedUser.name, blockedUser.lastInitial);
     return Container(
       padding: const EdgeInsets.all(AppDimensions.space16),
       decoration: BoxDecoration(

@@ -44,18 +44,23 @@ class _GuardianCallLog extends StatelessWidget {
 
   Future<List<Map<String, dynamic>>> _load() async {
     final results = await Future.wait([
-      SupabaseService.client.rpc('get_guardian_match_calls', params: {'p_match_id': matchId}),
-      SupabaseService.client.rpc('get_guardian_match_call_plans', params: {'p_match_id': matchId}),
+      SupabaseService.client
+          .rpc('get_guardian_match_calls', params: {'p_match_id': matchId}),
+      SupabaseService.client.rpc('get_guardian_match_call_plans',
+          params: {'p_match_id': matchId}),
     ]);
-    List<Map<String, dynamic>> rows(Object? value) => (value as List? ?? const [])
-        .whereType<Map>()
-        .map((row) => Map<String, dynamic>.from(row))
-        .toList();
+    List<Map<String, dynamic>> rows(Object? value) =>
+        (value as List? ?? const [])
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
     // Calls and planned call times, newest first.
     final all = [
       ...rows(results[0]),
-      for (final plan in rows(results[1])) {...plan, 'called_at': plan['planned_for'], 'planned': true},
-    ]..sort((a, b) => b['called_at'].toString().compareTo(a['called_at'].toString()));
+      for (final plan in rows(results[1]))
+        {...plan, 'called_at': plan['planned_for'], 'planned': true},
+    ]..sort((a, b) =>
+        b['called_at'].toString().compareTo(a['called_at'].toString()));
     return all;
   }
 
@@ -67,7 +72,8 @@ class _GuardianCallLog extends StatelessWidget {
         future: _load(),
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const SizedBox(height: 160, child: Center(child: SilarahPulseLoader()));
+            return const SizedBox(
+                height: 160, child: Center(child: SilarahPulseLoader()));
           }
           final rows = snapshot.data ?? const [];
           return Padding(
@@ -78,13 +84,18 @@ class _GuardianCallLog extends StatelessWidget {
               children: [
                 UiText('Call times', style: AppTypography.screenTitle),
                 const SizedBox(height: 4),
-                UiText('Calls are never recorded. You see only when they happened and how long they lasted.',
-                    style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                UiText(
+                    'Calls are never recorded. You see only when they happened and how long they lasted.',
+                    style: AppTypography.caption
+                        .copyWith(color: AppColors.slateMist)),
                 const SizedBox(height: 12),
                 if (snapshot.hasError)
-                  UiText('Call times could not be loaded.', style: AppTypography.body)
+                  UiText('Call times could not be loaded.',
+                      style: AppTypography.body)
                 else if (rows.isEmpty)
-                  UiText('No calls yet', style: AppTypography.body.copyWith(color: AppColors.slateMist))
+                  UiText('No calls yet',
+                      style: AppTypography.body
+                          .copyWith(color: AppColors.slateMist))
                 else
                   Flexible(
                     child: ListView(
@@ -103,16 +114,21 @@ class _GuardianCallLog extends StatelessWidget {
                             ),
                             title: UiText.verbatim(
                               DateFormat.yMMMd(locale).add_jm().format(
-                                  DateTime.parse(row['called_at'].toString()).toLocal()),
+                                  DateTime.parse(row['called_at'].toString())
+                                      .toLocal()),
                               style: AppTypography.body,
                             ),
                             trailing: UiText.verbatim(
                               row['planned'] == true
                                   ? context.uiCopy('Planned call')
                                   : row['answered'] == true
-                                      ? formatCallDuration((row['duration_seconds'] as num?)?.toInt() ?? 0)
+                                      ? formatCallDuration(
+                                          (row['duration_seconds'] as num?)
+                                                  ?.toInt() ??
+                                              0)
                                       : context.uiCopy('Not answered'),
-                              style: AppTypography.caption.copyWith(color: AppColors.slateMist),
+                              style: AppTypography.caption
+                                  .copyWith(color: AppColors.slateMist),
                             ),
                           ),
                       ],

@@ -11,7 +11,8 @@ import 'package:silarah/features/calls/call_pack_pending.dart';
 import 'package:silarah/features/calls/widgets/call_minutes_sheet.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
 
-Future<void> _pump(WidgetTester tester, PackBuyStage stage, {VoidCallback? onRetry, String lang = 'en'}) =>
+Future<void> _pump(WidgetTester tester, PackBuyStage stage,
+        {VoidCallback? onRetry, String lang = 'en'}) =>
     tester.pumpWidget(MaterialApp(
       locale: Locale(lang),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -19,7 +20,8 @@ Future<void> _pump(WidgetTester tester, PackBuyStage stage, {VoidCallback? onRet
         ...AppLocalizations.localizationsDelegates,
         GlobalMaterialLocalizations.delegate,
       ],
-      home: Scaffold(body: PackBuyStatus(stage: stage, minutes: 20, onRetry: onRetry)),
+      home: Scaffold(
+          body: PackBuyStatus(stage: stage, minutes: 20, onRetry: onRetry)),
     ));
 
 void main() {
@@ -28,7 +30,8 @@ void main() {
       PackBuyStage.opening: 'Opening Google Play…',
       PackBuyStage.confirming: 'Payment received · adding 20 minutes…',
       PackBuyStage.added: '20 minutes added',
-      PackBuyStage.pending: 'Payment pending. Your 20 minutes are added automatically when Google Play confirms it.',
+      PackBuyStage.pending:
+          'Payment pending. Your 20 minutes are added automatically when Google Play confirms it.',
       PackBuyStage.failed: "Payment didn't go through. You weren't charged.",
     };
     for (final entry in expected.entries) {
@@ -65,16 +68,20 @@ void main() {
     final store = CallPackPending.instance;
     await store.save(20, 34);
     expect(store.current.value?.minutes, 20);
-    expect(await store.settleWith(34), isFalse, reason: 'balance unchanged: still pending');
+    expect(await store.settleWith(34), isFalse,
+        reason: 'balance unchanged: still pending');
     expect(store.current.value, isNotNull);
     expect(await store.settleWith(54), isTrue, reason: 'the minutes landed');
     expect(store.current.value, isNull);
   });
 
-  test('the sheet never tells a declined buyer they were not charged "twice"', () {
-    final sheet = File('lib/features/calls/widgets/call_minutes_sheet.dart').readAsStringSync();
+  test('the sheet never tells a declined buyer they were not charged "twice"',
+      () {
+    final sheet = File('lib/features/calls/widgets/call_minutes_sheet.dart')
+        .readAsStringSync();
     expect(sheet, isNot(contains('charged twice')));
-    expect(sheet, contains('CallPackPending.instance.save(pack.minutes, before)'));
+    expect(
+        sheet, contains('CallPackPending.instance.save(pack.minutes, before)'));
     expect(sheet, contains('PackBuyStatus('));
     // The sheet watches against its own starting balance: the Calls tab card
     // may clear the shared record first (found on the OnePlus, 25 Nov).

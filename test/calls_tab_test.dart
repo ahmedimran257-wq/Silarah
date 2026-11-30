@@ -34,7 +34,8 @@ import 'package:silarah/l10n/generated/app_localizations.dart';
 
 const _locales = ['en', 'ar', 'bn', 'de', 'fr', 'hi', 'id', 'ms', 'tr', 'ur'];
 
-CallingRules _rules({bool on = true, int limit = 3, int included = 30}) => CallingRules.fromJson({
+CallingRules _rules({bool on = true, int limit = 3, int included = 30}) =>
+    CallingRules.fromJson({
       'calls_enabled': on,
       'unanswered_call_limit': limit,
       'included_minutes': included,
@@ -79,11 +80,16 @@ Map<String, Object?> _row(
     };
 
 Widget _app(Widget child,
-        {String locale = 'en', double textScale = 1, GlobalKey? captureKey, List<String>? fontFallback}) =>
+        {String locale = 'en',
+        double textScale = 1,
+        GlobalKey? captureKey,
+        List<String>? fontFallback}) =>
     MaterialApp(
       locale: Locale(locale),
       // Screenshots only: the test renderer has no Arabic-script glyphs.
-      theme: fontFallback == null ? null : ThemeData(fontFamilyFallback: fontFallback),
+      theme: fontFallback == null
+          ? null
+          : ThemeData(fontFamilyFallback: fontFallback),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         ...AppLocalizations.localizationsDelegates,
@@ -91,10 +97,13 @@ Widget _app(Widget child,
       ],
       builder: (context, app) {
         final scaled = MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: app!,
         );
-        return captureKey == null ? scaled : RepaintBoundary(key: captureKey, child: scaled);
+        return captureKey == null
+            ? scaled
+            : RepaintBoundary(key: captureKey, child: scaled);
       },
       home: Scaffold(backgroundColor: AppColors.obsidianNight, body: child),
     );
@@ -107,7 +116,8 @@ void main() {
     test('names and the old numbers both open the right tab', () {
       expect(HomeTab.parse('calls'), HomeTab.calls);
       expect(HomeTab.parse('chats'), HomeTab.chats);
-      expect(HomeTab.parse('3'), HomeTab.profile, reason: 'stored links: 3 = Profile');
+      expect(HomeTab.parse('3'), HomeTab.profile,
+          reason: 'stored links: 3 = Profile');
       expect(HomeTab.parse('2'), HomeTab.chats);
       expect(HomeTab.parse('4'), isNull);
       expect(HomeTab.parse('nonsense'), isNull);
@@ -125,21 +135,28 @@ void main() {
       return captured;
     }
 
-    testWidgets('Urdu: "Today، 10:30 AM" with the time isolated, never "AM 10:30"', (tester) async {
+    testWidgets(
+        'Urdu: "Today، 10:30 AM" with the time isolated, never "AM 10:30"',
+        (tester) async {
       final context = await contextFor(tester, 'ur');
       final at = DateTime(2026, 11, 24, 10, 30);
       final label = planTimeLabel(context, at, DateTime(2026, 11, 24, 10));
       expect(label, contains('،'), reason: 'the Urdu comma');
       expect(label, contains(isolateBidi('10:30 AM')));
-      expect(context.uiCopyWith('You can call again after {time}.', {'time': '10:30 AM'}),
+      expect(
+          context.uiCopyWith(
+              'You can call again after {time}.', {'time': '10:30 AM'}),
           contains(isolateBidi('10:30 AM')));
     });
 
     testWidgets('left-to-right copy is unchanged', (tester) async {
       final context = await contextFor(tester, 'en');
       final at = DateTime(2026, 11, 24, 10, 30);
-      expect(planTimeLabel(context, at, DateTime(2026, 11, 24, 10)), 'Today, 10:30 AM');
-      expect(context.uiCopyWith('You can call again after {time}.', {'time': '10:30 AM'}),
+      expect(planTimeLabel(context, at, DateTime(2026, 11, 24, 10)),
+          'Today, 10:30 AM');
+      expect(
+          context.uiCopyWith(
+              'You can call again after {time}.', {'time': '10:30 AM'}),
           'You can call again after 10:30 AM.');
     });
   });
@@ -149,7 +166,8 @@ void main() {
     List<CallLogEntry> entries(List<Map<String, Object?>> rows) =>
         rows.map(CallLogEntry.fromJson).whereType<CallLogEntry>().toList();
 
-    test('consecutive calls with one person on one day collapse with a count', () {
+    test('consecutive calls with one person on one day collapse with a count',
+        () {
       final sections = groupCallLog(
         entries([
           _row('a', DateTime(2026, 11, 22, 17), outcome: 'missed'),
@@ -175,8 +193,12 @@ void main() {
         ]),
         now: now,
       );
-      expect(sections.map((s) => s.kind),
-          [CallDayKind.today, CallDayKind.yesterday, CallDayKind.thisWeek, CallDayKind.earlier]);
+      expect(sections.map((s) => s.kind), [
+        CallDayKind.today,
+        CallDayKind.yesterday,
+        CallDayKind.thisWeek,
+        CallDayKind.earlier
+      ]);
     });
 
     test('unavailable members never collapse and show no name', () {
@@ -206,14 +228,19 @@ void main() {
           'action': action,
         })!;
 
-    test('the call window opens 5 minutes before for the member who may call', () {
+    test('the call window opens 5 minutes before for the member who may call',
+        () {
       final p = plan('wait_for_time');
       final before = at.subtract(const Duration(minutes: 6));
       final inside = at.subtract(const Duration(minutes: 4));
-      expect(p.actionNow(premium: true, female: false, now: before), CallPlanAction.waitForTime);
-      expect(p.actionNow(premium: true, female: false, now: inside), CallPlanAction.call);
-      expect(p.actionNow(premium: false, female: false, now: inside), CallPlanAction.paywall);
-      expect(p.actionNow(premium: false, female: true, now: inside), CallPlanAction.waitForCall);
+      expect(p.actionNow(premium: true, female: false, now: before),
+          CallPlanAction.waitForTime);
+      expect(p.actionNow(premium: true, female: false, now: inside),
+          CallPlanAction.call);
+      expect(p.actionNow(premium: false, female: false, now: inside),
+          CallPlanAction.paywall);
+      expect(p.actionNow(premium: false, female: true, now: inside),
+          CallPlanAction.waitForCall);
     });
   });
 
@@ -223,7 +250,8 @@ void main() {
       for (final section in callingGuideSections) {
         for (final line in section.lines) {
           for (final ph in RegExp(r'\{([a-z_]+)\}').allMatches(line)) {
-            expect(values.containsKey(ph.group(1)), isTrue, reason: '$line: ${ph.group(0)}');
+            expect(values.containsKey(ph.group(1)), isTrue,
+                reason: '$line: ${ph.group(0)}');
           }
         }
       }
@@ -236,14 +264,16 @@ void main() {
             final translated = callingUiCopy[code]![source];
             expect(translated, isNotNull, reason: '$code: $source');
             for (final ph in RegExp(r'\{[a-z_]+\}').allMatches(source)) {
-              expect(translated, contains(ph.group(0)), reason: '$code: $source');
+              expect(translated, contains(ph.group(0)),
+                  reason: '$code: $source');
             }
           }
         }
       }
     });
 
-    testWidgets('the guide shows the server\'s numbers, not fixed ones', (tester) async {
+    testWidgets('the guide shows the server\'s numbers, not fixed ones',
+        (tester) async {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -253,7 +283,8 @@ void main() {
       await tester.tap(find.byType(CallingGuideButton));
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.textContaining('4 times without an answer'), findsOneWidget);
-      expect(find.textContaining('45 call minutes every 30 days'), findsOneWidget);
+      expect(
+          find.textContaining('45 call minutes every 30 days'), findsOneWidget);
     });
   });
 
@@ -264,15 +295,21 @@ void main() {
           CallsHub.instance.rules.value = _rules(on: false, included: 45);
           addTearDown(() => CallsHub.instance.rules.value = null);
           await tester.pumpWidget(_app(
-            SingleChildScrollView(child: PremiumIncludedFeatures(isFemale: female)),
+            SingleChildScrollView(
+                child: PremiumIncludedFeatures(isFemale: female)),
             locale: code,
           ));
-          expect(find.byIcon(Icons.call_outlined), findsNothing, reason: 'switch off: unchanged');
+          expect(find.byIcon(Icons.call_outlined), findsNothing,
+              reason: 'switch off: unchanged');
           CallsHub.instance.rules.value = _rules(included: 45);
           await tester.pump();
           expect(find.byIcon(Icons.call_outlined), findsOneWidget);
-          final label = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').join('\n');
-          expect(label, contains(localizeDigits('45', code)), reason: 'minutes come from the server');
+          final label = tester
+              .widgetList<Text>(find.byType(Text))
+              .map((t) => t.data ?? '')
+              .join('\n');
+          expect(label, contains(localizeDigits('45', code)),
+              reason: 'minutes come from the server');
           expect(tester.takeException(), isNull);
         });
       }
@@ -346,7 +383,8 @@ void main() {
           'plans': [],
         });
       }
-      final controller = CallLogController(api: api, photos: (_) async => const {});
+      final controller =
+          CallLogController(api: api, photos: (_) async => const {});
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(
         // A fresh screen per pump: the recorder pumps several in one test.
@@ -361,28 +399,38 @@ void main() {
       return hub;
     }
 
-    testWidgets('minutes, monthly talk time, day groups and collapsed rows', (tester) async {
+    testWidgets('minutes, monthly talk time, day groups and collapsed rows',
+        (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pump(tester, [
         _row('a', now, outcome: 'missed', unseen: true),
-        _row('b', now.subtract(const Duration(minutes: 1)), outcome: 'missed', unseen: true),
+        _row('b', now.subtract(const Duration(minutes: 1)),
+            outcome: 'missed', unseen: true),
         _row('c', now.subtract(const Duration(minutes: 2)),
-            other: 'u2', name: 'Bilal', direction: 'outgoing', talk: 125, used: 3),
+            other: 'u2',
+            name: 'Bilal',
+            direction: 'outgoing',
+            talk: 125,
+            used: 3),
       ]);
       expect(find.text('72'), findsOneWidget, reason: 'available minutes');
-      expect(find.textContaining('You talked 2 h 15 m this month'), findsOneWidget);
+      expect(find.textContaining('You talked 2 h 15 m this month'),
+          findsOneWidget);
       expect(find.text('TODAY'), findsOneWidget);
       expect(find.text('Abdul A.'), findsOneWidget);
-      expect(find.text(' (2)'), findsOneWidget, reason: 'the count beside the name, never cut off');
+      expect(find.text(' (2)'), findsOneWidget,
+          reason: 'the count beside the name, never cut off');
       expect(find.textContaining('2:05'), findsOneWidget);
       expect(find.textContaining('3 min used'), findsOneWidget);
       final missedName = tester.widget<Text>(find.text('Abdul A.'));
-      expect(missedName.style?.color, AppColors.softCoral, reason: 'missed in the error colour');
+      expect(missedName.style?.color, AppColors.softCoral,
+          reason: 'missed in the error colour');
     });
 
-    testWidgets('a collapsed row is coloured by the call it shows, the latest', (tester) async {
+    testWidgets('a collapsed row is coloured by the call it shows, the latest',
+        (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -391,28 +439,48 @@ void main() {
         _row('a', now, talk: 77, used: 2),
         _row('b', now.subtract(const Duration(minutes: 1)), outcome: 'missed'),
         // Latest: an outgoing call they did not answer.
-        _row('c', now.subtract(const Duration(minutes: 2)), other: 'u2', name: 'Bilal', direction: 'outgoing',
+        _row('c', now.subtract(const Duration(minutes: 2)),
+            other: 'u2',
+            name: 'Bilal',
+            direction: 'outgoing',
             outcome: 'missed'),
-        _row('d', now.subtract(const Duration(minutes: 3)), other: 'u2', name: 'Bilal', outcome: 'missed'),
+        _row('d', now.subtract(const Duration(minutes: 3)),
+            other: 'u2', name: 'Bilal', outcome: 'missed'),
       ]);
       final answered = tester.widget<Text>(find.text('Abdul A.'));
-      expect(answered.style?.color, isNot(AppColors.softCoral), reason: 'shows "Incoming · 1:17"');
+      expect(answered.style?.color, isNot(AppColors.softCoral),
+          reason: 'shows "Incoming · 1:17"');
       final noAnswer = tester.widget<Text>(find.text('Bilal A.'));
-      expect(noAnswer.style?.color, isNot(AppColors.softCoral), reason: 'shows "No answer" on my own call');
+      expect(noAnswer.style?.color, isNot(AppColors.softCoral),
+          reason: 'shows "No answer" on my own call');
     });
 
-    testWidgets('someone who blocked me: "Member unavailable", no photo, no call back', (tester) async {
+    testWidgets(
+        'someone who blocked me: "Member unavailable", no photo, no call back',
+        (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pump(tester, [
-        _row('a', now, other: 'u9', direction: 'outgoing', outcome: 'answered', talk: 90, used: 2, unavailable: true),
-        _row('b', now.subtract(const Duration(hours: 1)), other: 'u2', name: 'Bilal', direction: 'outgoing',
-            outcome: 'answered', talk: 60, used: 1),
+        _row('a', now,
+            other: 'u9',
+            direction: 'outgoing',
+            outcome: 'answered',
+            talk: 90,
+            used: 2,
+            unavailable: true),
+        _row('b', now.subtract(const Duration(hours: 1)),
+            other: 'u2',
+            name: 'Bilal',
+            direction: 'outgoing',
+            outcome: 'answered',
+            talk: 60,
+            used: 1),
       ]);
       expect(find.textContaining('Member unavailable'), findsOneWidget);
       expect(find.textContaining('Silarah member'), findsNothing);
-      expect(find.byIcon(Icons.call_outlined), findsOneWidget, reason: 'only the available member has a call-back button');
+      expect(find.byIcon(Icons.call_outlined), findsOneWidget,
+          reason: 'only the available member has a call-back button');
     });
 
     testWidgets('empty history explains itself', (tester) async {
@@ -427,12 +495,24 @@ void main() {
         tester.view.physicalSize = const Size(360, 2400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        await pump(tester, [
-          _row('a', now, outcome: 'missed', name: 'Abdulrahman Mohammed Al-Farouqi', unseen: true),
-          _row('b', now.subtract(const Duration(minutes: 5)),
-              other: 'u2', name: 'Bilal', direction: 'outgoing', talk: 3599, used: 60),
-          _row('c', now.subtract(const Duration(days: 1)), unavailable: true),
-        ], locale: code, textScale: 2);
+        await pump(
+            tester,
+            [
+              _row('a', now,
+                  outcome: 'missed',
+                  name: 'Abdulrahman Mohammed Al-Farouqi',
+                  unseen: true),
+              _row('b', now.subtract(const Duration(minutes: 5)),
+                  other: 'u2',
+                  name: 'Bilal',
+                  direction: 'outgoing',
+                  talk: 3599,
+                  used: 60),
+              _row('c', now.subtract(const Duration(days: 1)),
+                  unavailable: true),
+            ],
+            locale: code,
+            textScale: 2);
         expect(tester.takeException(), isNull);
         expect(find.byType(CallsTabScreen), findsOneWidget);
       });
@@ -443,9 +523,12 @@ void main() {
       if (output == null) return;
       await tester.runAsync(() async {
         for (final family in ['Inter', 'PlayfairDisplay']) {
-          await (FontLoader(family)..addFont(rootBundle.load('assets/fonts/$family.ttf'))).load();
+          await (FontLoader(family)
+                ..addFont(rootBundle.load('assets/fonts/$family.ttf')))
+              .load();
         }
-        await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        await (FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
             .load();
       });
       // Arabic and Urdu need a font with their glyphs, which the test renderer
@@ -454,30 +537,45 @@ void main() {
       if (rtlFont != null) {
         await tester.runAsync(() async {
           final bytes = await File(rtlFont).readAsBytes();
-          await (FontLoader('RtlScript')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+          await (FontLoader('RtlScript')
+                ..addFont(Future.value(ByteData.sublistView(bytes))))
+              .load();
         });
       }
-      Future<void> shot(String name, {required String locale, double textScale = 1, bool loading = false}) async {
+      Future<void> shot(String name,
+          {required String locale,
+          double textScale = 1,
+          bool loading = false}) async {
         final capture = GlobalKey();
         tester.view.physicalSize = const Size(360, 1500);
         tester.view.devicePixelRatio = 1;
-        await pump(tester, [
-          _row('a', now, outcome: 'missed', name: 'Abdulrahman', unseen: true),
-          _row('b', now.subtract(const Duration(minutes: 5)),
-              other: 'u2', name: 'Bilal', direction: 'outgoing', talk: 125, used: 3),
-          _row('c', now.subtract(const Duration(days: 1)), unavailable: true),
-        ],
+        await pump(
+            tester,
+            [
+              _row('a', now,
+                  outcome: 'missed', name: 'Abdulrahman', unseen: true),
+              _row('b', now.subtract(const Duration(minutes: 5)),
+                  other: 'u2',
+                  name: 'Bilal',
+                  direction: 'outgoing',
+                  talk: 125,
+                  used: 3),
+              _row('c', now.subtract(const Duration(days: 1)),
+                  unavailable: true),
+            ],
             locale: locale,
             textScale: textScale,
             captureKey: capture,
             loading: loading,
             fontFallback: rtlFont == null ? null : const ['RtlScript']);
         expect(tester.takeException(), isNull);
-        final boundary = capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final boundary = capture.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
         await tester.runAsync(() async {
           final image = await boundary.toImage(pixelRatio: 2);
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
-          await File('$output/$name.png').writeAsBytes(data!.buffer.asUint8List());
+          await File('$output/$name.png')
+              .writeAsBytes(data!.buffer.asUint8List());
           image.dispose();
         });
       }
@@ -510,10 +608,15 @@ void main() {
           tester.view.physicalSize = const Size(360, 1400);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          await pump(tester, [
-            _row('a', now, outcome: 'missed', name: 'Abdulrahman Mohammed Al-Farouqi'),
-            _row('b', now.subtract(const Duration(days: 1)), unavailable: true),
-          ], locale: code);
+          await pump(
+              tester,
+              [
+                _row('a', now,
+                    outcome: 'missed', name: 'Abdulrahman Mohammed Al-Farouqi'),
+                _row('b', now.subtract(const Duration(days: 1)),
+                    unavailable: true),
+              ],
+              locale: code);
           expect(tester.takeException(), isNull);
         });
       }
@@ -521,24 +624,37 @@ void main() {
   });
 
   group('return-to-call bar (12.1)', () {
-    test('shows for a ringing-out, connecting or live call off the call screen only', () {
-      final call = CallController(api: CallApi(invoke: (_) async => const {}, rpc: (_, __) async => null));
+    test(
+        'shows for a ringing-out, connecting or live call off the call screen only',
+        () {
+      final call = CallController(
+          api: CallApi(
+              invoke: (_) async => const {}, rpc: (_, __) async => null));
       expect(CallReturnBarHost.showsFor(call), isFalse, reason: 'idle');
-      for (final phase in [CallPhase.outgoing, CallPhase.connecting, CallPhase.active]) {
+      for (final phase in [
+        CallPhase.outgoing,
+        CallPhase.connecting,
+        CallPhase.active
+      ]) {
         call.phase = phase;
         call.screenShown = false;
         expect(CallReturnBarHost.showsFor(call), isTrue, reason: '$phase');
         call.screenShown = true;
-        expect(CallReturnBarHost.showsFor(call), isFalse, reason: '$phase on screen');
+        expect(CallReturnBarHost.showsFor(call), isFalse,
+            reason: '$phase on screen');
       }
       call
         ..phase = CallPhase.incoming
         ..screenShown = false;
-      expect(CallReturnBarHost.showsFor(call), isFalse, reason: 'the ring has its own screen');
+      expect(CallReturnBarHost.showsFor(call), isFalse,
+          reason: 'the ring has its own screen');
     });
 
-    testWidgets('the app below keeps its state when the bar appears', (tester) async {
-      final call = CallController(api: CallApi(invoke: (_) async => const {}, rpc: (_, __) async => null));
+    testWidgets('the app below keeps its state when the bar appears',
+        (tester) async {
+      final call = CallController(
+          api: CallApi(
+              invoke: (_) async => const {}, rpc: (_, __) async => null));
       final key = GlobalKey<_CounterState>();
       await tester.pumpWidget(_app(CallReturnBarHost(
         controller: call,
@@ -560,7 +676,8 @@ void main() {
   group('minutes card copy uses the server numbers', () {
     testWidgets('free member: included minutes from the rules', (tester) async {
       await tester.pumpWidget(_app(CallMinutesCard(
-        overview: CallOverview.fromJson(const {'premium': false, 'female': true, 'plans': []}),
+        overview: CallOverview.fromJson(
+            const {'premium': false, 'female': true, 'plans': []}),
         includedMinutes: 45,
         onTopUp: () {},
         onPremium: () {},

@@ -31,7 +31,8 @@ import '../widgets/calls_tab_widgets.dart';
 import '../widgets/chat_call_widgets.dart';
 
 class CallsTabScreen extends StatefulWidget {
-  const CallsTabScreen({super.key, this.initialPeerId, this.controller, this.hub});
+  const CallsTabScreen(
+      {super.key, this.initialPeerId, this.controller, this.hub});
 
   /// Opens this member's call details once the history has loaded.
   final String? initialPeerId;
@@ -70,10 +71,13 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
     final peer = widget.initialPeerId;
     if (peer == null || _peerOpened || !mounted) return;
     _peerOpened = true;
-    final rows = groupCallLog(_log.visibleEntries, now: DateTime.now()).expand((s) => s.rows);
+    final rows = groupCallLog(_log.visibleEntries, now: DateTime.now())
+        .expand((s) => s.rows);
     var row = rows.where((r) => r.latest.otherUserId == peer).firstOrNull;
     if (row == null) {
-      final calls = await CallApi.instance.log(otherUserId: peer, limit: 100).catchError((_) => <CallLogEntry>[]);
+      final calls = await CallApi.instance
+          .log(otherUserId: peer, limit: 100)
+          .catchError((_) => <CallLogEntry>[]);
       if (calls.isEmpty || !mounted) return;
       row = CallLogRow(calls);
     }
@@ -81,7 +85,11 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait([_hub.refresh(), _log.load(quiet: true), CallPackPending.instance.load()]);
+    await Future.wait([
+      _hub.refresh(),
+      _log.load(quiet: true),
+      CallPackPending.instance.load()
+    ]);
   }
 
   Future<void> _openDetails(CallLogRow row) async {
@@ -188,7 +196,10 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
         final overview = _hub.overview;
         if (overview != null) {
           unawaited(_log.loadPhotosFor(
-            overview.plans.where((p) => !p.memberUnavailable).map((p) => p.otherUserId).whereType<String>(),
+            overview.plans
+                .where((p) => !p.memberUnavailable)
+                .map((p) => p.otherUserId)
+                .whereType<String>(),
           ));
         }
         return Column(
@@ -197,20 +208,25 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
             Expanded(
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
-                  if (notification.metrics.extentAfter < 480) unawaited(_log.loadMore());
+                  if (notification.metrics.extentAfter < 480)
+                    unawaited(_log.loadMore());
                   return false;
                 },
                 child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics()),
                   slivers: [
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.horizontalMargin),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimensions.horizontalMargin),
                       sliver: SliverList.list(
                         children: [
                           if (!_hub.phoneCanRing) ...[
                             SilarahEntrance(
                               child: CallNotificationsPrompt(
-                                onOpenSettings: () => unawaited(CallPlatform.instance.openNotificationSettings()),
+                                onOpenSettings: () => unawaited(CallPlatform
+                                    .instance
+                                    .openNotificationSettings()),
                               ),
                             ),
                             const SizedBox(height: AppDimensions.space12),
@@ -219,24 +235,29 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                             SilarahEntrance(
                               child: CallMinutesCard(
                                 overview: overview,
-                                includedMinutes: _hub.rules.value?.includedMinutes ?? 0,
+                                includedMinutes:
+                                    _hub.rules.value?.includedMinutes ?? 0,
                                 onTopUp: () async {
                                   await showCallMinutesSheet(context);
                                   unawaited(_hub.refresh());
                                 },
-                                onPremium: () => PaywallGateSheet.show(context, gate: PremiumGate.calls),
+                                onPremium: () => PaywallGateSheet.show(context,
+                                    gate: PremiumGate.calls),
                               ),
                             ),
                             if (overview.monthTalkSeconds > 0) ...[
                               const SizedBox(height: AppDimensions.space14),
                               SilarahEntrance(
                                 delay: const Duration(milliseconds: 60),
-                                child: CallInsightLine(seconds: overview.monthTalkSeconds),
+                                child: CallInsightLine(
+                                    seconds: overview.monthTalkSeconds),
                               ),
                             ],
-                            if (overview.plans.isNotEmpty && _log.filter != CallLogFilter.planned) ...[
+                            if (overview.plans.isNotEmpty &&
+                                _log.filter != CallLogFilter.planned) ...[
                               const SizedBox(height: AppDimensions.space20),
-                              CallDayHeader(label: context.uiCopy('Planned calls')),
+                              CallDayHeader(
+                                  label: context.uiCopy('Planned calls')),
                               for (final plan in overview.plans) ...[
                                 _planCard(plan, overview),
                                 const SizedBox(height: AppDimensions.space8),
@@ -255,9 +276,11 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                         onSelected: _log.setFilter,
                       ),
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: AppDimensions.space8)),
+                    const SliverToBoxAdapter(
+                        child: SizedBox(height: AppDimensions.space8)),
                     ..._body(context, overview),
-                    const SliverToBoxAdapter(child: SizedBox(height: AppDimensions.space32)),
+                    const SliverToBoxAdapter(
+                        child: SizedBox(height: AppDimensions.space32)),
                   ],
                 ),
               ),
@@ -275,15 +298,24 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
         premium: overview?.premium ?? false,
         female: overview?.female ?? false,
         onCall: () => _callPlan(plan),
-        onPremium: () => PaywallGateSheet.show(context, gate: PremiumGate.calls),
+        onPremium: () =>
+            PaywallGateSheet.show(context, gate: PremiumGate.calls),
         onRespond: (accept) => _respond(plan, accept),
         onCancel: () => _cancel(plan),
       );
 
   List<Widget> _body(BuildContext context, CallOverview? overview) {
-    EdgeInsets pad() => const EdgeInsets.symmetric(horizontal: AppDimensions.horizontalMargin);
-    if (_log.loading && (_log.filter == CallLogFilter.planned ? _log.plans.isEmpty : _log.entries.isEmpty)) {
-      return [SliverPadding(padding: pad(), sliver: const SliverToBoxAdapter(child: CallsListSkeleton()))];
+    EdgeInsets pad() =>
+        const EdgeInsets.symmetric(horizontal: AppDimensions.horizontalMargin);
+    if (_log.loading &&
+        (_log.filter == CallLogFilter.planned
+            ? _log.plans.isEmpty
+            : _log.entries.isEmpty)) {
+      return [
+        SliverPadding(
+            padding: pad(),
+            sliver: const SliverToBoxAdapter(child: CallsListSkeleton()))
+      ];
     }
     if (_log.failed && _log.isEmpty) {
       return [
@@ -300,11 +332,23 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
     }
     if (_log.isEmpty) {
       final (title, subtitle) = switch (_log.filter) {
-        _ when _log.query.isNotEmpty => ('No calls with that name', 'Try another name.'),
+        _ when _log.query.isNotEmpty => (
+            'No calls with that name',
+            'Try another name.'
+          ),
         CallLogFilter.missed => ('No missed calls', 'You are all caught up.'),
-        CallLogFilter.incoming => ('No incoming calls yet', 'Calls from your matches will show here.'),
-        CallLogFilter.outgoing => ('No outgoing calls yet', 'Calls you make will show here.'),
-        CallLogFilter.planned => ('No planned calls', 'Choose a time to talk from a chat or a call\'s details.'),
+        CallLogFilter.incoming => (
+            'No incoming calls yet',
+            'Calls from your matches will show here.'
+          ),
+        CallLogFilter.outgoing => (
+            'No outgoing calls yet',
+            'Calls you make will show here.'
+          ),
+        CallLogFilter.planned => (
+            'No planned calls',
+            'Choose a time to talk from a chat or a call\'s details.'
+          ),
         CallLogFilter.all => (
             'Your calls will appear here',
             'Call a match from your chat. Calls are private and never recorded.',
@@ -312,7 +356,10 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
       };
       return [
         SliverToBoxAdapter(
-          child: SilarahEmptyState(visual: SilarahEmptyVisual.calls, title: title, subtitle: subtitle),
+          child: SilarahEmptyState(
+              visual: SilarahEmptyVisual.calls,
+              title: title,
+              subtitle: subtitle),
         ),
       ];
     }
@@ -322,7 +369,8 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
           padding: pad(),
           sliver: SliverList.separated(
             itemCount: _log.plans.length,
-            separatorBuilder: (_, __) => const SizedBox(height: AppDimensions.space8),
+            separatorBuilder: (_, __) =>
+                const SizedBox(height: AppDimensions.space8),
             itemBuilder: (context, i) => SilarahEntrance(
               delay: Duration(milliseconds: (i.clamp(0, 6)) * 40),
               child: _planCard(_log.plans[i], overview),
@@ -348,7 +396,8 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
               row: row,
               photoUrl: _log.photoUrls[entry.otherUserId],
               onOpen: () => unawaited(_openDetails(row)),
-              onCallBack: canCallBack ? () => unawaited(_callBack(entry)) : null,
+              onCallBack:
+                  canCallBack ? () => unawaited(_callBack(entry)) : null,
               onRemove: () => _remove(row),
             ),
           ),
@@ -359,10 +408,14 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
     if (_log.loadingMore) {
       items.add(const Padding(
         padding: EdgeInsets.all(AppDimensions.space16),
-        child: Center(child: SilarahActivityIndicator(size: 22, label: 'Loading more calls')),
+        child: Center(
+            child: SilarahActivityIndicator(
+                size: 22, label: 'Loading more calls')),
       ));
     }
-    return [SliverPadding(padding: pad(), sliver: SliverList.list(children: items))];
+    return [
+      SliverPadding(padding: pad(), sliver: SliverList.list(children: items))
+    ];
   }
 
   Widget _header(BuildContext context) {
@@ -391,7 +444,8 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                         hintText: context.uiCopy('Search by name'),
-                        hintStyle: AppTypography.body.copyWith(color: AppColors.slateMist),
+                        hintStyle: AppTypography.body
+                            .copyWith(color: AppColors.slateMist),
                         isDense: true,
                         filled: true,
                         fillColor: AppColors.surfaceGlass,
@@ -400,11 +454,13 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                           vertical: AppDimensions.space12,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+                          borderRadius:
+                              BorderRadius.circular(AppDimensions.radiusButton),
                           borderSide: BorderSide(color: AppColors.cardBorder),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+                          borderRadius:
+                              BorderRadius.circular(AppDimensions.radiusButton),
                           borderSide: BorderSide(color: AppColors.goldBorder),
                         ),
                       ),
@@ -417,7 +473,8 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                         alignment: AlignmentDirectional.centerStart,
                         child: Semantics(
                           header: true,
-                          child: UiText('Calls', style: AppTypography.screenTitle, maxLines: 1),
+                          child: UiText('Calls',
+                              style: AppTypography.screenTitle, maxLines: 1),
                         ),
                       ),
                     ),
@@ -427,7 +484,8 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
           const CallingGuideButton(),
           const SizedBox(width: AppDimensions.space8),
           SilarahPressable(
-            semanticLabel: context.uiCopy(_searching ? 'Close search' : 'Search calls'),
+            semanticLabel:
+                context.uiCopy(_searching ? 'Close search' : 'Search calls'),
             onTap: _toggleSearch,
             child: AnimatedContainer(
               duration: AppDimensions.durationTransition,
@@ -437,7 +495,10 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
               decoration: BoxDecoration(
                 color: AppColors.surfaceGlass,
                 shape: BoxShape.circle,
-                border: Border.all(color: _searching ? AppColors.goldBorder : AppColors.cardBorder),
+                border: Border.all(
+                    color: _searching
+                        ? AppColors.goldBorder
+                        : AppColors.cardBorder),
               ),
               child: Icon(
                 _searching ? Icons.close_rounded : Icons.search_rounded,

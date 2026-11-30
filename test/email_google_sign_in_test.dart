@@ -185,7 +185,8 @@ void main() {
     });
   }
 
-  testWidgets('the welcome screen offers Google and sends new members to the '
+  testWidgets(
+      'the welcome screen offers Google and sends new members to the '
       'terms, which then resume Google', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(412, 915);

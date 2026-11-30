@@ -21,7 +21,9 @@ class CallReturnBarHost extends StatelessWidget {
   /// A ring has its own screen and notification, so no bar.
   static bool showsFor(CallController call) =>
       !call.screenShown &&
-      (call.phase == CallPhase.outgoing || call.phase == CallPhase.connecting || call.phase == CallPhase.active);
+      (call.phase == CallPhase.outgoing ||
+          call.phase == CallPhase.connecting ||
+          call.phase == CallPhase.active);
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,10 @@ class CallReturnBarHost extends StatelessWidget {
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: visible
-                  ? _Bar(call: call, topInset: topInset, onTap: call.showCallScreen)
+                  ? _Bar(
+                      call: call,
+                      topInset: topInset,
+                      onTap: call.showCallScreen)
                   : const SizedBox(width: double.infinity),
             ),
             Expanded(
@@ -72,8 +77,11 @@ class _Bar extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = call.phase == CallPhase.active && call.connectedAt != null;
     final status = active
-        ? context.uiCopyWith('Tap to return to call · {time}', {'time': formatCallDuration(call.elapsedSeconds)})
-        : context.uiCopy(call.phase == CallPhase.outgoing ? 'Calling… Tap to return' : 'Connecting… Tap to return');
+        ? context.uiCopyWith('Tap to return to call · {time}',
+            {'time': formatCallDuration(call.elapsedSeconds)})
+        : context.uiCopy(call.phase == CallPhase.outgoing
+            ? 'Calling… Tap to return'
+            : 'Connecting… Tap to return');
     final color = AppColors.verifiedTeal;
     final onColor = AppColors.readableOn(color);
     return Semantics(
@@ -98,13 +106,17 @@ class _Bar extends StatelessWidget {
                   const SizedBox(width: AppDimensions.space8),
                   Expanded(
                     child: UiText.verbatim(
-                      call.otherName.isEmpty ? status : '${call.otherName} · $status',
+                      call.otherName.isEmpty
+                          ? status
+                          : '${call.otherName} · $status',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(color: onColor, fontWeight: FontWeight.w600),
+                      style: AppTypography.caption.copyWith(
+                          color: onColor, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  if (call.muted) Icon(Icons.mic_off_rounded, size: 16, color: onColor),
+                  if (call.muted)
+                    Icon(Icons.mic_off_rounded, size: 16, color: onColor),
                 ],
               ),
             ),

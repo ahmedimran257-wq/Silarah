@@ -28,7 +28,8 @@ import 'calls_tab_widgets.dart';
 /// Minutes go to the member the store account belongs to. A pack is bought
 /// only when the store already knows this member, so a paid pack can never
 /// land on an anonymous store ID (docs/voice_calling_spec.md 6.3).
-Future<bool> callPackBuyerConfirmed(String? memberId, Future<String> Function() storeUserId) async {
+Future<bool> callPackBuyerConfirmed(
+    String? memberId, Future<String> Function() storeUserId) async {
   if (memberId == null || memberId.isEmpty) return false;
   try {
     return await storeUserId() == memberId;
@@ -38,7 +39,8 @@ Future<bool> callPackBuyerConfirmed(String? memberId, Future<String> Function() 
 }
 
 /// Returns true when minutes were added during the sheet.
-Future<bool> showCallMinutesSheet(BuildContext context, {bool duringCall = false}) async {
+Future<bool> showCallMinutesSheet(BuildContext context,
+    {bool duringCall = false}) async {
   final result = await showSilarahBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -58,7 +60,16 @@ class _CallMinutesSheet extends StatefulWidget {
 
 /// Where a pack purchase is, shown live at the top of the sheet (like Play's
 /// own order status): never a silent spinner or a line at the bottom.
-enum PackBuyStage { idle, opening, confirming, added, pending, slow, failed, accountNotReady }
+enum PackBuyStage {
+  idle,
+  opening,
+  confirming,
+  added,
+  pending,
+  slow,
+  failed,
+  accountNotReady
+}
 
 class _CallMinutesSheetState extends State<_CallMinutesSheet> {
   CallWallet? _wallet;
@@ -130,7 +141,10 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
           wallet.packs.map((pack) => pack.productId).toList(),
           productCategory: ProductCategory.nonSubscription,
         );
-        products = {for (final product in list) product.identifier.split(':').first: product};
+        products = {
+          for (final product in list)
+            product.identifier.split(':').first: product
+        };
       } catch (error) {
         debugPrint('[CallMinutesSheet] store products unavailable: $error');
       }
@@ -154,7 +168,8 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
       _stageMinutes = pack.minutes;
       _retryPack = null;
     });
-    if (!await callPackBuyerConfirmed(SupabaseService.currentUserId, () => Purchases.appUserID)) {
+    if (!await callPackBuyerConfirmed(
+        SupabaseService.currentUserId, () => Purchases.appUserID)) {
       if (!mounted) return;
       setState(() {
         _buying = null;
@@ -185,7 +200,8 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
             _retryPack = pack;
         }
       });
-      if (_stage == PackBuyStage.pending) unawaited(_watchPending(pack.minutes, before));
+      if (_stage == PackBuyStage.pending)
+        unawaited(_watchPending(pack.minutes, before));
       return;
     }
     // Play charged; the server adds the minutes when RevenueCat tells it
@@ -217,8 +233,8 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
   }
 
   String? _termsDetail(BuildContext context, CallWallet wallet) {
-    final lines = callMinutesTermLines(
-        context, wallet.terms, DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()));
+    final lines = callMinutesTermLines(context, wallet.terms,
+        DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()));
     return lines.isEmpty ? null : lines.join('\n');
   }
 
@@ -233,9 +249,11 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(top: BorderSide(color: AppColors.goldBorder)),
         ),
-        padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + MediaQuery.of(context).viewPadding.bottom),
+        padding: EdgeInsets.fromLTRB(
+            24, 20, 24, 24 + MediaQuery.of(context).viewPadding.bottom),
         child: _loading
-            ? const SizedBox(height: 160, child: Center(child: SilarahPulseLoader()))
+            ? const SizedBox(
+                height: 160, child: Center(child: SilarahPulseLoader()))
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,29 +263,42 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                       const SizedBox(width: AppDimensions.minTouchTarget),
                       Expanded(
                         child: UiText('Call minutes',
-                            style: AppTypography.screenTitle, textAlign: TextAlign.center),
+                            style: AppTypography.screenTitle,
+                            textAlign: TextAlign.center),
                       ),
                       const CallingGuideButton(),
                     ],
                   ),
                   const SizedBox(height: AppDimensions.space16),
                   if (wallet == null)
-                    UiText('Minutes could not be loaded. Check your connection and try again.',
+                    UiText(
+                        'Minutes could not be loaded. Check your connection and try again.',
                         textAlign: TextAlign.center,
-                        style: AppTypography.body.copyWith(color: AppColors.slateMist))
+                        style: AppTypography.body
+                            .copyWith(color: AppColors.slateMist))
                   else if (!wallet.premium) ...[
                     UiText.verbatim(
-                        context.uiCopyWith('Calls are part of Premium. Premium includes {included} call minutes every month.',
-                            {'included': CallsHub.instance.rules.value?.includedMinutes ?? 0}),
+                        context.uiCopyWith(
+                            'Calls are part of Premium. Premium includes {included} call minutes every month.',
+                            {
+                              'included': CallsHub
+                                      .instance.rules.value?.includedMinutes ??
+                                  0
+                            }),
                         textAlign: TextAlign.center,
-                        style: AppTypography.body.copyWith(color: AppColors.slateMist)),
+                        style: AppTypography.body
+                            .copyWith(color: AppColors.slateMist)),
                     if (wallet.terms.packsSavedWhileLapsed) ...[
                       const SizedBox(height: AppDimensions.space8),
                       UiText.verbatim(
-                          context.uiCopyWith('Your {minutes} pack minutes are saved. Renew Premium to use them.',
-                              {'minutes': wallet.packMinutes}),
+                          context.uiCopyWith(
+                              'Your {minutes} pack minutes are saved. Renew Premium to use them.',
+                              {
+                                'minutes': wallet.packMinutes
+                              }),
                           textAlign: TextAlign.center,
-                          style: AppTypography.body.copyWith(color: AppColors.champagneGold)),
+                          style: AppTypography.body
+                              .copyWith(color: AppColors.champagneGold)),
                     ],
                     const SizedBox(height: AppDimensions.space16),
                     FilledButton(
@@ -281,26 +312,32 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                     PackBuyStatus(
                       stage: _stage,
                       minutes: _stageMinutes,
-                      onRetry: _retryPack == null ? null : () => _buy(_retryPack!),
+                      onRetry:
+                          _retryPack == null ? null : () => _buy(_retryPack!),
                     ),
                     _BalanceRow(
                       label: 'Included with Premium',
-                      value: context.uiCopyWith('{minutes} min', {'minutes': wallet.includedMinutes}),
+                      value: context.uiCopyWith(
+                          '{minutes} min', {'minutes': wallet.includedMinutes}),
                       detail: _termsDetail(context, wallet),
                     ),
                     _BalanceRow(
                       label: 'Pack minutes',
-                      value: context.uiCopyWith('{minutes} min', {'minutes': wallet.packMinutes}),
-                      detail: context.uiCopy('Pack minutes never expire. They work while you have Premium.'),
+                      value: context.uiCopyWith(
+                          '{minutes} min', {'minutes': wallet.packMinutes}),
+                      detail: context.uiCopy(
+                          'Pack minutes never expire. They work while you have Premium.'),
                       warn: wallet.negative,
                       highlight: _stage == PackBuyStage.added,
                     ),
                     if (wallet.negative)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+                        padding:
+                            const EdgeInsets.only(bottom: AppDimensions.space8),
                         child: UiText(
                           'Your pack balance is below zero because Google Play refunded a pack. Add minutes to call again.',
-                          style: AppTypography.caption.copyWith(color: AppColors.expiryAmber),
+                          style: AppTypography.caption
+                              .copyWith(color: AppColors.expiryAmber),
                         ),
                       ),
                     const SizedBox(height: AppDimensions.space8),
@@ -310,25 +347,32 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                           minutes: pack.minutes,
                           price: _products[pack.productId]?.priceString,
                           busy: _buying == pack.productId,
-                          enabled: _buying == null && _products[pack.productId] != null,
+                          enabled: _buying == null &&
+                              _products[pack.productId] != null,
                           onTap: () => _buy(pack),
                         ),
                     const SizedBox(height: AppDimensions.space8),
-                    UiText("Only the caller's minutes are used, per started minute. Answering never uses minutes.",
+                    UiText(
+                        "Only the caller's minutes are used, per started minute. Answering never uses minutes.",
                         textAlign: TextAlign.center,
-                        style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                        style: AppTypography.caption
+                            .copyWith(color: AppColors.slateMist)),
                     // Shown before purchase (Consumer Protection E-Commerce
                     // Rules): packs are non-refundable, with the policy a tap away.
                     if (wallet.canBuyPacks) ...[
                       const SizedBox(height: AppDimensions.space4),
-                      UiText('Minute packs are non-refundable, except as set out in the Refund Policy.',
+                      UiText(
+                          'Minute packs are non-refundable, except as set out in the Refund Policy.',
                           textAlign: TextAlign.center,
-                          style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                          style: AppTypography.caption
+                              .copyWith(color: AppColors.slateMist)),
                       Center(
                         child: TextButton(
                           key: const ValueKey('call-packs-refund-policy'),
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => const LegalDocScreen(type: 'refund-policy'))),
+                          onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) => const LegalDocScreen(
+                                      type: 'refund-policy'))),
                           child: const UiText('Refund Policy'),
                         ),
                       ),
@@ -342,7 +386,12 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
 }
 
 class _BalanceRow extends StatelessWidget {
-  const _BalanceRow({required this.label, required this.value, this.detail, this.warn = false, this.highlight = false});
+  const _BalanceRow(
+      {required this.label,
+      required this.value,
+      this.detail,
+      this.warn = false,
+      this.highlight = false});
   final String label;
   final String value;
   final String? detail;
@@ -363,7 +412,9 @@ class _BalanceRow extends StatelessWidget {
               children: [
                 UiText(label, style: AppTypography.bodyMedium),
                 if (detail != null)
-                  UiText.verbatim(detail!, style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                  UiText.verbatim(detail!,
+                      style: AppTypography.caption
+                          .copyWith(color: AppColors.slateMist)),
               ],
             ),
           ),
@@ -406,35 +457,38 @@ class _PackTile extends StatelessWidget {
         duration: AppDimensions.durationReveal,
         opacity: enabled || busy ? 1 : 0.45,
         child: Material(
-        color: AppColors.surfaceGlass,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-          side: BorderSide(color: AppColors.cardBorder),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-          onTap: enabled ? onTap : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Icon(Icons.call_rounded, color: AppColors.champagneGold, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: UiText.verbatim(
-                      context.uiCopyWith('{minutes} minutes', {'minutes': minutes}),
-                      style: AppTypography.bodyMedium),
-                ),
-                if (busy)
-                  const SilarahActivityIndicator(size: 18)
-                else
-                  UiText.verbatim(price ?? '—',
-                      style: AppTypography.bodyMedium.copyWith(color: AppColors.champagneGold)),
-              ],
+          color: AppColors.surfaceGlass,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+            side: BorderSide(color: AppColors.cardBorder),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+            onTap: enabled ? onTap : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.call_rounded,
+                      color: AppColors.champagneGold, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: UiText.verbatim(
+                        context.uiCopyWith(
+                            '{minutes} minutes', {'minutes': minutes}),
+                        style: AppTypography.bodyMedium),
+                  ),
+                  if (busy)
+                    const SilarahActivityIndicator(size: 18)
+                  else
+                    UiText.verbatim(price ?? '—',
+                        style: AppTypography.bodyMedium
+                            .copyWith(color: AppColors.champagneGold)),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -442,7 +496,8 @@ class _PackTile extends StatelessWidget {
 
 /// The live purchase status at the top of the minutes sheet.
 class PackBuyStatus extends StatelessWidget {
-  const PackBuyStatus({super.key, required this.stage, required this.minutes, this.onRetry});
+  const PackBuyStatus(
+      {super.key, required this.stage, required this.minutes, this.onRetry});
   final PackBuyStage stage;
   final int minutes;
   final VoidCallback? onRetry;
@@ -452,57 +507,71 @@ class PackBuyStatus extends StatelessWidget {
     final values = {'minutes': minutes};
     final (String? text, Color color, Widget? lead) = switch (stage) {
       PackBuyStage.idle => (null, AppColors.slateMist, null),
-      PackBuyStage.opening =>
-        (context.uiCopy('Opening Google Play…'), AppColors.champagneGold, const SilarahActivityIndicator(size: 18)),
+      PackBuyStage.opening => (
+          context.uiCopy('Opening Google Play…'),
+          AppColors.champagneGold,
+          const SilarahActivityIndicator(size: 18)
+        ),
       PackBuyStage.confirming => (
-          context.uiCopyWith('Payment received · adding {minutes} minutes…', values),
+          context.uiCopyWith(
+              'Payment received · adding {minutes} minutes…', values),
           AppColors.champagneGold,
           const SilarahActivityIndicator(size: 18)
         ),
       PackBuyStage.added => (
           context.uiCopyWith('{minutes} minutes added', values),
           AppColors.verifiedTeal,
-          Icon(Icons.check_circle_rounded, color: AppColors.verifiedTeal, size: 20)
+          Icon(Icons.check_circle_rounded,
+              color: AppColors.verifiedTeal, size: 20)
         ),
       PackBuyStage.pending => (
           context.uiCopyWith(
-              'Payment pending. Your {minutes} minutes are added automatically when Google Play confirms it.', values),
+              'Payment pending. Your {minutes} minutes are added automatically when Google Play confirms it.',
+              values),
           AppColors.expiryAmber,
-          Icon(Icons.hourglass_top_rounded, color: AppColors.expiryAmber, size: 20)
+          Icon(Icons.hourglass_top_rounded,
+              color: AppColors.expiryAmber, size: 20)
         ),
       PackBuyStage.slow => (
-          context.uiCopy('Your minutes are on their way. They will appear shortly; you will not be charged again.'),
+          context.uiCopy(
+              'Your minutes are on their way. They will appear shortly; you will not be charged again.'),
           AppColors.expiryAmber,
           Icon(Icons.schedule_rounded, color: AppColors.expiryAmber, size: 20)
         ),
       PackBuyStage.failed => (
           context.uiCopy("Payment didn't go through. You weren't charged."),
           AppColors.softCoral,
-          Icon(Icons.error_outline_rounded, color: AppColors.softCoral, size: 20)
+          Icon(Icons.error_outline_rounded,
+              color: AppColors.softCoral, size: 20)
         ),
       PackBuyStage.accountNotReady => (
           context.uiCopy(
               "We couldn't confirm your account with Google Play yet. Please try again in a moment. You were not charged."),
           AppColors.softCoral,
-          Icon(Icons.error_outline_rounded, color: AppColors.softCoral, size: 20)
+          Icon(Icons.error_outline_rounded,
+              color: AppColors.softCoral, size: 20)
         ),
     };
-    final retry = onRetry != null && (stage == PackBuyStage.failed || stage == PackBuyStage.accountNotReady);
+    final retry = onRetry != null &&
+        (stage == PackBuyStage.failed || stage == PackBuyStage.accountNotReady);
     return AnimatedSize(
       duration: AppDimensions.durationReveal,
       alignment: Alignment.topCenter,
       child: AnimatedSwitcher(
         duration: AppDimensions.durationReveal,
         child: text == null
-            ? const SizedBox(width: double.infinity, key: ValueKey('pack-status-idle'))
+            ? const SizedBox(
+                width: double.infinity, key: ValueKey('pack-status-idle'))
             : Container(
                 key: ValueKey('pack-status-${stage.name}'),
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: AppDimensions.space16),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+                  borderRadius:
+                      BorderRadius.circular(AppDimensions.radiusButton),
                   border: Border.all(color: color.withValues(alpha: 0.45)),
                 ),
                 child: Semantics(
@@ -511,7 +580,9 @@ class PackBuyStatus extends StatelessWidget {
                     children: [
                       if (lead != null) ...[lead, const SizedBox(width: 12)],
                       Expanded(
-                        child: UiText.verbatim(text, style: AppTypography.bodyMedium.copyWith(color: color)),
+                        child: UiText.verbatim(text,
+                            style: AppTypography.bodyMedium
+                                .copyWith(color: color)),
                       ),
                       if (retry)
                         TextButton(
@@ -527,4 +598,3 @@ class PackBuyStatus extends StatelessWidget {
     );
   }
 }
-

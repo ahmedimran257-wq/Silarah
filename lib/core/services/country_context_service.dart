@@ -107,6 +107,7 @@ class CountryContextService {
     'province',
     'region',
   };
+
   /// With this many cached matches the cache alone is a full answer.
   static const _enoughCachedCities = 5;
 
@@ -572,7 +573,10 @@ class CountryContextService {
       ...provider.where((result) => !cachedNames.contains(
             '${result.countryCode}|${result.city.toLowerCase()}|${result.state.toLowerCase()}',
           )),
-    ].where((result) => seen.add(_cityResultKey(result))).take(_maxCityResults).toList();
+    ]
+        .where((result) => seen.add(_cityResultKey(result)))
+        .take(_maxCityResults)
+        .toList();
   }
 
   List<CityResult> _rankPhotonCities(List<CityResult> results, String query) {
