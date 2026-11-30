@@ -993,3 +993,237 @@ export async function retryCallJob(formData: FormData) {
     return "Job queued again. The call worker picks it up within seconds.";
   }, "Saved.", formData);
 }
+
+// ---------------------------------------------------------------------------
+// Money page (migration 348). Super admin only; the database re-checks the
+// role, validates every value and writes the audit log.
+// ---------------------------------------------------------------------------
+
+const financeErrors: [string, string][] = [
+  ["reason_required", "Give a reason of at least 5 characters for the audit log."],
+  ["amount_inr_required", "Enter what this cost in rupees (from your card or bank statement)."],
+  ["invalid_date", "Choose a valid date."],
+  ["invalid_payout", "Enter the date, month and amount of the payout."],
+  ["expense_not_found", "That cost was already removed. Refresh the page."],
+  ["payout_not_found", "That payout was already removed. Refresh the page."],
+  ["transaction_not_found", "That payment could not be found. Refresh the page."],
+  ["finance_settings_gstin_check", "A GSTIN has 15 characters, for example 36ABCDE1234F1Z5."],
+  ["finance_settings_check", "Turning GST on needs the date your registration started."],
+  ["finance_expenses_check", "GST paid cannot be more than the amount paid."],
+  ["violates check constraint", "One of the values is outside what is allowed. Check the form."],
+];
+
+async function runFinanceRpc<T>(name: string, values: Record<string, unknown>) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(name, values);
+  if (error) {
+    const known = financeErrors.find(([fragment]) => error.message.includes(fragment));
+    if (known) throw new UserFacingError(known[1]);
+    throw new Error(error.message);
+  }
+  return data as T;
+}
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.");
+const optionalText = (max: number) => z.string().trim().max(max).optional().default("");
+const rupees = z.coerce.number().finite().min(0).max(100_000_000);
+
+const expenseSchema = z.object({
+  id: z.union([uuidSchema, z.literal("")]).optional().default(""),
+  spentOn: isoDate,
+  vendor: z.string().trim().min(2, "Name who you paid (at least 2 characters).").max(120),
+  category: z.enum([
+    "hosting_database", "calling", "email_messaging", "payments_billing", "domain_website",
+    "store_developer", "software_tools", "marketing", "legal_accounting", "devices_hardware",
+    "bank_charges", "taxes_government", "people_contractors", "other",
+  ]),
+  description: optionalText(500),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency such as INR or USD."),
+  amount: rupees.refine((value) => value > 0, "Enter the amount paid."),
+  amountInr: z.union([rupees, z.literal("")]).optional(),
+  gstPaid: rupees.optional().default(0),
+  invoiceRef: optionalText(120),
+  paymentMethod: z.enum(["card", "upi", "bank_transfer", "cash", "store_deduction", "other"]),
+  recurring: z.enum(["none", "monthly", "yearly"]),
+});
+
+export async function saveFinanceExpense(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const parsed = expenseSchema.parse({
+      id: formString(formData, "id"),
+      spentOn: formData.get("spentOn"),
+      vendor: formData.get("vendor"),
+      category: formData.get("category"),
+      description: formString(formData, "description"),
+      currency: formString(formData, "currency") || "INR",
+      amount: formData.get("amount"),
+      amountInr: formString(formData, "amountInr"),
+      gstPaid: formString(formData, "gstPaid") || 0,
+      invoiceRef: formString(formData, "invoiceRef"),
+      paymentMethod: formData.get("paymentMethod"),
+      recurring: formData.get("recurring"),
+    });
+    const amountInr = parsed.currency === "INR" ? parsed.amount : Number(parsed.amountInr || 0);
+    if (!(amountInr > 0)) throw new UserFacingError("Enter what this cost in rupees (from your card or bank statement).");
+    if (parsed.gstPaid > amountInr) throw new UserFacingError("GST paid cannot be more than the amount paid.");
+    await runFinanceRpc("admin_finance_save_expense", {
+      p_id: parsed.id || null,
+      p_spent_on: parsed.spentOn,
+      p_vendor: parsed.vendor,
+      p_category: parsed.category,
+      p_description: parsed.description,
+      p_currency: parsed.currency,
+      p_amount: parsed.amount,
+      p_amount_inr: amountInr,
+      p_gst_paid_inr: parsed.gstPaid,
+      p_invoice_ref: parsed.invoiceRef,
+      p_payment_method: parsed.paymentMethod,
+      p_recurring: parsed.recurring,
+    });
+    return parsed.id ? "Cost updated." : "Cost added.";
+  }, "Saved.", formData);
+}
+
+const removeSchema = z.object({
+  id: uuidSchema,
+  reason: z.string().trim().min(5, "Give a reason of at least 5 characters for the audit log.").max(500),
+});
+
+export async function deleteFinanceExpense(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const parsed = removeSchema.parse({ id: formData.get("id"), reason: formData.get("reason") });
+    await runFinanceRpc("admin_finance_delete_expense", { p_id: parsed.id, p_reason: parsed.reason });
+    return "Cost removed. It stays in the audit trail.";
+  }, "Removed.", formData);
+}
+
+export async function copyRecurringExpenses(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const month = isoDate.parse(formData.get("month"));
+    const added = await runFinanceRpc<number>("admin_finance_copy_recurring", { p_month: month });
+    return added === 0
+      ? "Nothing to copy: every monthly cost is already recorded for this month."
+      : `Added ${added} monthly ${added === 1 ? "cost" : "costs"} from last month. Check the amounts against your bills.`;
+  }, "Done.", formData);
+}
+
+const payoutSchema = z.object({
+  id: z.union([uuidSchema, z.literal("")]).optional().default(""),
+  receivedOn: isoDate,
+  periodMonth: z.string().regex(/^\d{4}-\d{2}$/, "Choose the month the payout is for."),
+  amount: z.coerce.number().finite().refine((value) => value !== 0 && Math.abs(value) <= 100_000_000, "Enter the amount received."),
+  source: z.enum(["google_play", "other"]),
+  reference: optionalText(120),
+  note: optionalText(500),
+});
+
+export async function saveFinancePayout(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const parsed = payoutSchema.parse({
+      id: formString(formData, "id"),
+      receivedOn: formData.get("receivedOn"),
+      periodMonth: formData.get("periodMonth"),
+      amount: formData.get("amount"),
+      source: formData.get("source"),
+      reference: formString(formData, "reference"),
+      note: formString(formData, "note"),
+    });
+    await runFinanceRpc("admin_finance_save_payout", {
+      p_id: parsed.id || null,
+      p_received_on: parsed.receivedOn,
+      p_source: parsed.source,
+      p_period_month: `${parsed.periodMonth}-01`,
+      p_amount_inr: parsed.amount,
+      p_reference: parsed.reference,
+      p_note: parsed.note,
+    });
+    return parsed.id ? "Payout updated." : "Payout recorded.";
+  }, "Saved.", formData);
+}
+
+export async function deleteFinancePayout(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const parsed = removeSchema.parse({ id: formData.get("id"), reason: formData.get("reason") });
+    await runFinanceRpc("admin_finance_delete_payout", { p_id: parsed.id, p_reason: parsed.reason });
+    return "Payout removed. It stays in the audit trail.";
+  }, "Removed.", formData);
+}
+
+export async function setFinanceTransactionExcluded(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const parsed = removeSchema.extend({ excluded: z.enum(["true", "false"]) }).parse({
+      id: formData.get("id"),
+      reason: formData.get("reason"),
+      excluded: formData.get("excluded"),
+    });
+    await runFinanceRpc("admin_finance_set_excluded", {
+      p_id: parsed.id,
+      p_excluded: parsed.excluded === "true",
+      p_reason: parsed.reason,
+    });
+    return parsed.excluded === "true" ? "Left out of every total." : "Counted in the totals again.";
+  }, "Saved.", formData);
+}
+
+const financeSettingsSchema = z.object({
+  gstRegistered: z.enum(["true", "false"]),
+  gstRegisteredFrom: z.union([isoDate, z.literal("")]),
+  gstin: z.string().trim().toUpperCase().regex(/^$|^[0-9]{2}[A-Z0-9]{13}$/, "A GSTIN has 15 characters, for example 36ABCDE1234F1Z5."),
+  gstRate: z.coerce.number().min(0).max(40),
+  gstThreshold: z.coerce.number().positive().max(1_000_000_000),
+  gstWarning: z.coerce.number().positive().max(1_000_000_000),
+  storeFeePercent: z.coerce.number().min(0).max(50),
+  fyStartMonth: z.coerce.number().int().min(1).max(12),
+  reason: z.string().trim().min(5, "Give a reason of at least 5 characters for the audit log.").max(500),
+}).superRefine((value, ctx) => {
+  if (value.gstRegistered === "true" && !value.gstRegisteredFrom) {
+    ctx.addIssue({ code: "custom", message: "Turning GST on needs the date your registration started." });
+  }
+  if (value.gstWarning >= value.gstThreshold) {
+    ctx.addIssue({ code: "custom", message: "The early warning must be lower than the GST limit." });
+  }
+});
+
+export async function updateFinanceSettings(formData: FormData) {
+  await guardedAction("/money", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "manageFinance");
+    const parsed = financeSettingsSchema.parse({
+      gstRegistered: formData.get("gstRegistered") === "true" ? "true" : "false",
+      gstRegisteredFrom: formString(formData, "gstRegisteredFrom"),
+      gstin: formString(formData, "gstin"),
+      gstRate: formData.get("gstRate"),
+      gstThreshold: formData.get("gstThreshold"),
+      gstWarning: formData.get("gstWarning"),
+      storeFeePercent: formData.get("storeFeePercent"),
+      fyStartMonth: formData.get("fyStartMonth"),
+      reason: formData.get("reason"),
+    });
+    await runFinanceRpc("admin_finance_update_settings", {
+      p_settings: {
+        gst_registered: parsed.gstRegistered === "true",
+        gst_registered_from: parsed.gstRegisteredFrom,
+        gstin: parsed.gstin,
+        gst_rate: parsed.gstRate,
+        gst_threshold_inr: parsed.gstThreshold,
+        gst_warning_inr: parsed.gstWarning,
+        store_fee_percent: parsed.storeFeePercent,
+        fy_start_month: parsed.fyStartMonth,
+      },
+      p_reason: parsed.reason,
+    });
+    return "Money settings saved.";
+  }, "Saved.", formData);
+}

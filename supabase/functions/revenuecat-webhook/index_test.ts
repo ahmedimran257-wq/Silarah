@@ -62,6 +62,7 @@ interface Backend {
   brevoCalls: number;
   outboxUpdates: Record<string, unknown>[];
   callResult: Record<string, unknown>;
+  financeError: boolean;
 }
 
 function backend(overrides: Partial<Backend> = {}): Backend {
@@ -74,6 +75,7 @@ function backend(overrides: Partial<Backend> = {}): Backend {
     brevoCalls: 0,
     outboxUpdates: [],
     callResult: { applied: true, minutes: 20 },
+    financeError: false,
     ...overrides,
   };
 }
@@ -108,6 +110,9 @@ async function deliver(
           : json(db.applyResult);
       }
       if (rpc === "claim_transactional_email") return json(db.claimRows);
+      if (rpc === "finance_record_store_event" && db.financeError) {
+        return json({ message: "fixture failure", code: "XX000" }, 500);
+      }
       if (rpc.startsWith("call_service_")) {
         return db.callResult.__error
           ? json({ message: "fixture failure", code: "XX000" }, 500)
@@ -726,4 +731,72 @@ Deno.test("a member's event with an anonymous alias claims packs paid under it",
   assertEquals(claim?.p_user, MEMBER);
   assertEquals(claim?.p_app_ids, ["$RCAnonymousID:fixture"]);
   assertEquals(claim?.p_source, "alias");
+});
+
+// Money ledger (migration 348): every charge and refund is booked once,
+// with the amount the member paid; other events book nothing.
+const booked = (db: Backend) =>
+  db.rpcCalls.filter((call) => call.fn === "finance_record_store_event")
+    .map((call) => call.body.p_event as Record<string, unknown>);
+
+Deno.test("a Premium purchase is booked with the price the member paid", async () => {
+  const db = backend({ claimRows: [{ id: "outbox-1" }] });
+  await deliver(
+    db,
+    event({ tax_percentage: 0.1525, commission_percentage: 0.15, country_code: "IN" }),
+  );
+  const [row] = booked(db);
+  assertEquals(row.type, "INITIAL_PURCHASE");
+  assertEquals(row.price_in_purchased_currency, 299);
+  assertEquals(row.currency, "INR");
+  assertEquals(row.commission_percentage, 0.15);
+  assertEquals(row.country_code, "IN");
+  assertEquals(booked(db).length, 1);
+});
+
+Deno.test("a refund is booked as a negative amount", async () => {
+  const db = backend();
+  await deliver(
+    db,
+    event({
+      type: "CANCELLATION",
+      cancel_reason: "CUSTOMER_SUPPORT",
+      price: -3.15,
+      price_in_purchased_currency: -299,
+    }),
+  );
+  assertEquals(booked(db).map((row) => row.price_in_purchased_currency), [-299]);
+});
+
+Deno.test("events without a charge book nothing", async () => {
+  for (
+    const overrides of [
+      { type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE" },
+      { type: "EXPIRATION", expiration_at_ms: Date.now() - 1000 },
+      { type: "INITIAL_PURCHASE", price: 0, price_in_purchased_currency: 0 },
+    ]
+  ) {
+    const db = backend();
+    await deliver(db, event(overrides));
+    assertEquals(booked(db).length, 0, String(overrides.type));
+  }
+});
+
+Deno.test("a call pack is booked before its minutes are credited", async () => {
+  const db = backend();
+  await deliver(
+    db,
+    packEvent({ price: 1.12, price_in_purchased_currency: 99, product_id: "silarah_calls_150" }),
+  );
+  const names = db.rpcCalls.map((call) => call.fn);
+  const bookedAt = names.indexOf("finance_record_store_event");
+  assert(bookedAt >= 0 && bookedAt < names.indexOf("call_service_credit_pack"));
+  assertEquals(booked(db)[0].price_in_purchased_currency, 99);
+});
+
+Deno.test("a booking failure asks RevenueCat to retry", async () => {
+  const db = backend({ financeError: true });
+  const response = await deliver(db, packEvent());
+  assertEquals(response.status, 500);
+  assertEquals(callRpc(db, "call_service_credit_pack"), undefined);
 });

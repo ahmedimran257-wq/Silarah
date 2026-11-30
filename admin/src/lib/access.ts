@@ -41,6 +41,7 @@ export const areaRoles = {
   referrals: publishing,
   calls: everyone,
   exports: owner,
+  money: owner,
   security: owner,
   staff: owner,
 } as const satisfies Record<string, readonly AdminRole[]>;
@@ -76,6 +77,8 @@ export const actionRoles = {
   claimCallPacks: publishing,
   viewCallHistory: everyone,
   manageStaff: owner,
+  // Money page (migration 348); the database re-checks super admin.
+  manageFinance: owner,
 } as const satisfies Record<string, readonly AdminRole[]>;
 
 export type AdminAction = keyof typeof actionRoles;
@@ -133,6 +136,12 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/subscriptions", label: "Subscriptions", area: "subscriptions", icon: "subscriptions" },
       { href: "/referrals", label: "Referrals", area: "referrals", icon: "referrals" },
       { href: "/calls", label: "Voice calls", area: "calls", icon: "calls" },
+    ],
+  },
+  {
+    label: "Business",
+    items: [
+      { href: "/money", label: "Money", area: "money", icon: "money" },
     ],
   },
   {

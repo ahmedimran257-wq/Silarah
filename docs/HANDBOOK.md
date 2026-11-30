@@ -26,6 +26,10 @@ sign-in with a verified email or Continue with Google.
   Silarah's own FCM, native ring screen. Spec: [voice_calling_spec.md](voice_calling_spec.md),
   member rules: [voice_calling_member_rules.md](voice_calling_member_rules.md).
 - Staff admin panel: `admin/` (Next.js on Cloudflare Workers, admin.silarah.com).
+  Its **Money** page (super admins, migration 348) keeps the books: the
+  RevenueCat webhook books every payment and refund, the owner adds running
+  costs and Google payouts, and the page shows profit, the payout check, the
+  GST limit tracker and spreadsheets for the accountant.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 

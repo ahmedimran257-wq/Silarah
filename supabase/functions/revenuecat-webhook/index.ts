@@ -236,6 +236,11 @@ Deno.serve(async (req: Request) => {
     return new Response("Internal Server Error", { status: 500 });
   }
 
+  // Bookkeeping for the Money page. A failure returns 500 so RevenueCat
+  // retries; the apply above and this ledger are idempotent on the event id.
+  const moneyFailure = await recordMoney(event);
+  if (moneyFailure) return moneyFailure;
+
   // A refunded Premium payment also removes that period's included call
   // minutes (spec 6). Idempotent on the RevenueCat event id.
   if (
@@ -343,6 +348,72 @@ interface RevenueCatEvent {
   cancel_reason?: string;
   transferred_from?: string[];
   transferred_to?: string[];
+  purchased_at_ms?: number;
+  tax_percentage?: number;
+  commission_percentage?: number;
+  country_code?: string;
+  offer_code?: string | null;
+  renewal_number?: number;
+}
+
+// Mirrors public.finance_record_store_event: purchases and renewals with a
+// price, cancellations with a negative price (refunds) and reversed refunds.
+function movesMoney(event: RevenueCatEvent): boolean {
+  const amount = chargedAmount(event);
+  if (amount == null || !Number.isFinite(amount) || amount === 0) return false;
+  switch (event.type) {
+    case "INITIAL_PURCHASE":
+    case "RENEWAL":
+    case "NON_RENEWING_PURCHASE":
+      return amount > 0;
+    case "CANCELLATION":
+      return amount < 0;
+    case "REFUND_REVERSED":
+      return true;
+    default:
+      return false;
+  }
+}
+
+// The Money page's ledger (migration 348). Only charges, refunds and
+// reversed refunds are booked. Returns a 500 response when the row could
+// not be written, so RevenueCat delivers the event again.
+async function recordMoney(event: RevenueCatEvent): Promise<Response | null> {
+  if (!movesMoney(event)) return null;
+  const { error } = await createAdminClient().rpc(
+    "finance_record_store_event",
+    {
+      p_event: {
+        id: event.id,
+        type: event.type,
+        app_user_id: event.app_user_id,
+        product_id: event.product_id ?? null,
+        new_product_id: event.new_product_id ?? null,
+        cancel_reason: event.cancel_reason ?? null,
+        currency: event.currency ?? null,
+        price: event.price ?? null,
+        price_in_purchased_currency: event.price_in_purchased_currency ?? null,
+        tax_percentage: event.tax_percentage ?? null,
+        commission_percentage: event.commission_percentage ?? null,
+        store: event.store ?? null,
+        environment: event.environment ?? null,
+        country_code: event.country_code ?? null,
+        period_type: event.period_type ?? null,
+        renewal_number: event.renewal_number ?? null,
+        offer_code: event.offer_code ?? null,
+        transaction_id: event.transaction_id ?? null,
+        original_transaction_id: event.original_transaction_id ?? null,
+        purchased_at_ms: event.purchased_at_ms ?? null,
+        event_timestamp_ms: event.event_timestamp_ms ?? null,
+      },
+    },
+  );
+  if (!error) return null;
+  console.error(
+    "[revenuecat-webhook] Money ledger write failed:",
+    error.message,
+  );
+  return new Response("Internal Server Error", { status: 500 });
 }
 
 // `price` is always USD; `currency` names what the member actually paid in.
@@ -638,6 +709,9 @@ async function handleCallPackEvent(event: RevenueCatEvent): Promise<Response> {
       `[revenuecat-webhook] Call pack ${event.product_id} arrived WITH entitlements; detach them in RevenueCat.`,
     );
   }
+  const moneyFailure = await recordMoney(event);
+  if (moneyFailure) return moneyFailure;
+
   const supabase = createAdminClient();
   const member = isUuid(event.app_user_id) ? event.app_user_id : null;
   const transactionId = event.transaction_id ?? event.original_transaction_id ?? "";
