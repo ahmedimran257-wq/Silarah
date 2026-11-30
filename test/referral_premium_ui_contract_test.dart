@@ -27,7 +27,8 @@ void main() {
     // grant read moments earlier.
     expect(
       mainSource,
-      contains('unawaited(_refreshPremiumEntitlement(refreshDiscovery: true));'),
+      contains(
+          'unawaited(_refreshPremiumEntitlement(refreshDiscovery: true));'),
     );
     expect(
       mainSource,
@@ -59,7 +60,7 @@ void main() {
     expect(subscription, contains("context.uiCopy('Manage Subscription')"));
   });
 
-  test('profile exposes a prominent referral Premium banner', () {
+  test('referral and test Premium show inside the profile card', () {
     expect(profile, contains('_ReferralPremiumProfileBanner'));
     expect(profile, contains('subscription.isTemporaryPromotional'));
     expect(profile, contains('subscription.isTestOnly'));

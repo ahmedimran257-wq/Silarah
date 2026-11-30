@@ -4,6 +4,8 @@
 const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   'ar': {
     'Test Premium is active': 'اشتراك Premium التجريبي نشط',
+    'Test Premium': 'Premium التجريبي',
+    'New reply': 'رد جديد',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'وصول مؤقت بإشراف المالك. لم يتم إنشاء عملية شراء أو تجديد أو مكافأة إحالة.',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -43,6 +45,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'bn': {
     'Test Premium is active': 'টেস্ট Premium সক্রিয় আছে',
+    'Test Premium': 'টেস্ট Premium',
+    'New reply': 'নতুন উত্তর',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'মালিকের তত্ত্বাবধানে অস্থায়ী অ্যাক্সেস। কোনো ক্রয়, নবায়ন বা রেফারেল পুরস্কার তৈরি হয়নি।',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -82,6 +86,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'de': {
     'Test Premium is active': 'Test-Premium ist aktiv',
+    'Test Premium': 'Test-Premium',
+    'New reply': 'Neue Antwort',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'Vorübergehender, beaufsichtigter Zugang. Es wurden weder Kauf noch Verlängerung oder Empfehlungsprämie angelegt.',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -123,6 +129,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'fr': {
     'Test Premium is active': 'Premium de test est actif',
+    'Test Premium': 'Premium de test',
+    'New reply': 'Nouvelle réponse',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         "Accès temporaire supervisé par le propriétaire. Aucun achat, renouvellement ni avantage de parrainage n’a été créé.",
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -164,6 +172,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'hi': {
     'Test Premium is active': 'टेस्ट Premium सक्रिय है',
+    'Test Premium': 'टेस्ट Premium',
+    'New reply': 'नया जवाब',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'मालिक की निगरानी वाला अस्थायी एक्सेस। कोई खरीदारी, नवीनीकरण या रेफ़रल पुरस्कार नहीं बनाया गया।',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -204,6 +214,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'id': {
     'Test Premium is active': 'Premium Uji Coba aktif',
+    'Test Premium': 'Premium Uji Coba',
+    'New reply': 'Balasan baru',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'Akses sementara dalam pengawasan pemilik. Tidak ada pembelian, perpanjangan, atau hadiah referal yang dibuat.',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -244,6 +256,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'ms': {
     'Test Premium is active': 'Premium Ujian aktif',
+    'Test Premium': 'Premium Ujian',
+    'New reply': 'Balasan baharu',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'Akses sementara di bawah seliaan pemilik. Tiada pembelian, pembaharuan atau ganjaran rujukan dibuat.',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -285,6 +299,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'tr': {
     'Test Premium is active': 'Test Premium etkin',
+    'Test Premium': 'Test Premium',
+    'New reply': 'Yeni yanıt',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'Sahibin gözetiminde geçici erişim. Satın alma, yenileme veya davet ödülü oluşturulmadı.',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':
@@ -325,6 +341,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   },
   'ur': {
     'Test Premium is active': 'ٹیسٹ Premium فعال ہے',
+    'Test Premium': 'ٹیسٹ Premium',
+    'New reply': 'نیا جواب',
     'Temporary owner-supervised access. No purchase, renewal or referral reward was created.':
         'مالک کی نگرانی میں عارضی رسائی۔ کوئی خریداری، تجدید یا ریفرل انعام نہیں بنایا گیا۔',
     'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.':

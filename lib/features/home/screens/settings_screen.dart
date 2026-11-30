@@ -41,6 +41,7 @@ import '../../../core/cubits/account_standing/account_standing_cubit.dart';
 import '../../../core/cubits/subscription/subscription_cubit.dart';
 import '../../../core/cubits/subscription/subscription_state.dart';
 import '../../../core/models/onboarding_data.dart';
+import '../../../core/services/privacy_reply_service.dart';
 import '../../../core/services/profile_photo_service.dart';
 import '../../../core/services/personal_data_export_service.dart';
 import '../../../core/services/incognito_service.dart';
@@ -611,7 +612,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// An hour in the phone's own time format (12 or 24 hours), the same
   /// as the Calls section's quiet-hours line.
-  static String _fmtHour(BuildContext context, int h) => MaterialLocalizations.of(context).formatTimeOfDay(
+  static String _fmtHour(BuildContext context, int h) =>
+      MaterialLocalizations.of(context).formatTimeOfDay(
         TimeOfDay(hour: h % 24, minute: 0),
         alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
       );
@@ -1881,10 +1883,38 @@ class _PrivacySectionState extends State<_PrivacySection> {
         title: const UiText('Privacy requests'),
         subtitle:
             const UiText('Access, correction, erasure, consent and nomination'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => const PrivacyRequestsScreen(),
-        )),
+        trailing: ValueListenableBuilder<int>(
+          valueListenable: PrivacyReplyService.instance.unseen,
+          builder: (context, unseen, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (unseen > 0)
+                Container(
+                  key: const ValueKey('privacy-requests-new-reply'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.champagneGold.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: UiText(
+                    context.uiCopy('New reply'),
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.champagneGold,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const PrivacyRequestsScreen(),
+          ));
+          await PrivacyReplyService.instance.refresh();
+        },
       ),
     ]);
   }
@@ -2514,7 +2544,8 @@ class _DividerFull extends StatelessWidget {
 /// Invite screen; without a code (offline, signed out) the link alone.
 Future<void> _shareSilarah(BuildContext context) async {
   final l10n = AppLocalizations.of(context);
-  final fallback = '${context.uiCopy('Get Silarah:')} ${PublicSiteLinks.origin}';
+  final fallback =
+      '${context.uiCopy('Get Silarah:')} ${PublicSiteLinks.origin}';
   final code = SupabaseService.isInitialized
       ? await ReferralService.instance.getCodeOrNull()
       : null;

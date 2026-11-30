@@ -17,12 +17,16 @@ class ProfileHeaderActionRail extends StatelessWidget {
     required this.onProfileViews,
     required this.onNotifications,
     required this.onSettings,
+    this.settingsAttention = false,
   });
 
   final int unseenViewCount;
   final VoidCallback onProfileViews;
   final VoidCallback onNotifications;
   final VoidCallback onSettings;
+
+  /// Something in Settings waits for the member (a privacy-request reply).
+  final bool settingsAttention;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +57,7 @@ class ProfileHeaderActionRail extends StatelessWidget {
             semanticLabel: context.uiCopy('Settings'),
             icon: Icons.settings_outlined,
             onTap: onSettings,
+            showDot: settingsAttention,
           ),
         ],
       ),
@@ -140,23 +145,48 @@ class _RailIconAction extends StatelessWidget {
     required this.semanticLabel,
     required this.icon,
     required this.onTap,
+    this.showDot = false,
   });
 
   final String semanticLabel;
   final IconData icon;
   final VoidCallback onTap;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
     return SilarahPressable(
-      semanticLabel: semanticLabel,
+      semanticLabel: showDot
+          ? '$semanticLabel. ${context.uiCopy('New reply')}'
+          : semanticLabel,
       onTap: onTap,
       child: SizedBox.square(
         dimension: AppDimensions.minTouchTarget,
-        child: Icon(
-          icon,
-          color: AppColors.slateMist,
-          size: AppDimensions.iconSizeLarge,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              icon,
+              color: AppColors.slateMist,
+              size: AppDimensions.iconSizeLarge,
+            ),
+            if (showDot)
+              Positioned(
+                key: const ValueKey('profile-settings-attention-dot'),
+                top: 11,
+                right: 11,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.champagneGold,
+                    border:
+                        Border.all(color: AppColors.surfaceGlass, width: 1.5),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

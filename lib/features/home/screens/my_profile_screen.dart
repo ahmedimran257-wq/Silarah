@@ -19,6 +19,7 @@ import '../../../core/cubits/notifications/notifications_cubit.dart';
 import '../../../core/models/discovery_profile.dart';
 import '../../../core/models/onboarding_data.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/privacy_reply_service.dart';
 import '../../../core/services/bookmark_service.dart';
 import '../../../core/services/billing_portal_service.dart';
 import '../../../core/services/connectivity_service.dart';
@@ -499,6 +500,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
   }
 
   Future<void> _loadViewActivity() async {
+    unawaited(PrivacyReplyService.instance.refresh());
     try {
       final summary = await ProfileViewService.instance.activitySummary();
       if (mounted) {
@@ -580,25 +582,31 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                     ),
                   ),
                   const SizedBox(width: AppDimensions.space8),
-                  ProfileHeaderActionRail(
-                    unseenViewCount: _unseenViewCount,
-                    onProfileViews: _openProfileViews,
-                    onNotifications: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const NotificationsScreen(),
-                      ),
-                    ),
-                    onSettings: () async {
-                      await Navigator.of(context).push(
+                  ValueListenableBuilder<int>(
+                    valueListenable: PrivacyReplyService.instance.unseen,
+                    builder: (context, unseenReplies, _) =>
+                        ProfileHeaderActionRail(
+                      settingsAttention: unseenReplies > 0,
+                      unseenViewCount: _unseenViewCount,
+                      onProfileViews: _openProfileViews,
+                      onNotifications: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const SettingsScreen(),
+                          builder: (_) => const NotificationsScreen(),
                         ),
-                      );
-                      if (!context.mounted) return;
-                      await context.read<AccountStandingCubit>().refresh();
-                      await _loadTrustState();
-                      await _loadIncognito(force: true);
-                    },
+                      ),
+                      onSettings: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SettingsScreen(),
+                          ),
+                        );
+                        if (!context.mounted) return;
+                        await context.read<AccountStandingCubit>().refresh();
+                        await _loadTrustState();
+                        await _loadIncognito(force: true);
+                        await PrivacyReplyService.instance.refresh();
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -624,22 +632,6 @@ class _MyProfileScreenState extends State<MyProfileScreen>
 
             // A failed renewal needs attention, so it stands apart at the top.
             const _SubscriptionCard.status(),
-
-            BlocBuilder<SubscriptionCubit, SubscriptionState>(
-              builder: (context, subscription) {
-                if (!subscription.isTemporaryPromotional) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                  child: _ReferralPremiumProfileBanner(
-                    expiresAt: subscription.expiresAt,
-                    isTest: subscription.isTestOnly,
-                    onTap: () => context.push(AppRoutes.subscription),
-                  ),
-                );
-              },
-            ),
 
             if (_profileRefreshFailed)
               Padding(
@@ -1896,77 +1888,15 @@ class _ReferralPremiumProfileBannerState
                 remaining?.inMinutes.clamp(1, 59) ?? 1,
               );
 
-    return SilarahPressable(
+    // 30 Nov 2026: time-limited Premium sits inside the profile card, in
+    // the same row as paid Premium, with its countdown.
+    final title = isTest
+        ? context.uiCopy('Test Premium')
+        : l10n.referral_premiumActiveTitle;
+    return ProfileMembershipStrip(
+      detail: '$title · $remainingText',
+      actionLabel: l10n.referral_premiumFeaturesUnlocked,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(AppDimensions.space16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.champagneGold.withValues(alpha: 0.16),
-              AppColors.verifiedTeal.withValues(alpha: 0.10),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-          border: Border.all(color: AppColors.goldBorder, width: 1.4),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.champagneGold.withValues(alpha: 0.06),
-              blurRadius: 22,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.champagneGold.withValues(alpha: 0.14),
-                border: Border.all(color: AppColors.goldBorder),
-              ),
-              child: Icon(
-                Icons.workspace_premium_rounded,
-                color: AppColors.champagneGold,
-                size: 26,
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  UiText(
-                    isTest
-                        ? context.uiCopy('Test Premium is active')
-                        : l10n.referral_premiumActiveTitle,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.champagneGold,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  UiText(
-                    remainingText,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.verifiedTeal,
-                    ),
-                  ),
-                  UiText(
-                    l10n.referral_premiumFeaturesUnlocked,
-                    style: AppTypography.caption,
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.champagneGold,
-              size: AppDimensions.iconSizeMedium,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -2005,8 +1935,7 @@ class _SubscriptionCard extends StatelessWidget {
             freeMessaging: MessagingAccessPolicy.hasFreeMessaging(gender),
           );
         } else {
-          // Healthy paid Premium lives inside the profile card; referral and
-          // test Premium have their own banner.
+          // Healthy Premium of every kind lives inside the profile card.
           if (state.status != SubscriptionStatus.grace) {
             return const SizedBox.shrink();
           }
@@ -2066,7 +1995,8 @@ Future<void> _openGooglePlaySubscriptions(BuildContext context) async {
   );
 }
 
-/// Paid Premium inside the profile card, for men and women alike.
+/// Premium inside the profile card, for men and women alike: paid Premium
+/// with its renewal date, referral and test Premium with a countdown.
 class _PremiumMembership extends StatelessWidget {
   const _PremiumMembership();
 
@@ -2094,6 +2024,19 @@ class _PremiumMembership extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<SubscriptionCubit, SubscriptionState>(
       builder: (context, state) {
+        // Referral and test Premium: same place as paid Premium, with a
+        // live countdown instead of a renewal date.
+        final subscription = state;
+        if (subscription.isTemporaryPromotional) {
+          return Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space16),
+            child: _ReferralPremiumProfileBanner(
+              expiresAt: subscription.expiresAt,
+              isTest: subscription.isTestOnly,
+              onTap: () => context.push(AppRoutes.subscription),
+            ),
+          );
+        }
         final expiry = state.paidExpiresAt ?? state.expiresAt;
         if (state.status != SubscriptionStatus.active ||
             !state.hasPaidPremium ||

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/services/privacy_reply_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../l10n/ui_copy.dart';
 
@@ -101,6 +104,10 @@ class _PrivacyRequestsScreenState extends State<PrivacyRequestsScreen> {
           _requests = rows;
           _loadError = null;
         });
+        // Opening the list reads every reply: clear the Settings dots.
+        if (widget.provider == null) {
+          unawaited(PrivacyReplyService.instance.markSeen());
+        }
       }
     } catch (_) {
       if (mounted && generation == _loadGeneration) {
