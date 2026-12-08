@@ -37,8 +37,9 @@ sign-in with a verified email or Continue with Google.
 
 - Google Play granted production access. The first India production release
   is awaiting owner approval. Build `1.1.3+50500` is the candidate with the
-  updated policy. Refund retries, proceeds estimates and policy 2.8.1 have
-  been tested on staging.
+  updated policy. Refund retries and proceeds estimates have been tested on
+  staging. Both public websites now show prelaunch Android access information.
+  The pricing page advises browsing nearby profiles before buying Premium.
 - Launch market: **India only, Android only**. Global/US/Canada work is parked
   on the `expansion/us-canada` branch and must not be merged before the India
   launch is stable.
@@ -143,7 +144,9 @@ the PC).
 
 - Policy text lives in `lib/core/legal/legal_documents.dart` (version and
   effective date) with translations in `legal_translations.dart`, mirrored on
-  `site/*/index.html`. Release candidate 2.8.1 (8 December 2026) follows production version 2.8.0 (29 November 2026).
+  `site/*/index.html`. Version 2.8.1 went live on the website and in the
+  production database on 8 December 2026. Migration 352 keeps existing
+  2.8.0 consent receipts valid.
 - A policy change needs: draft for the owner's approval, version bump, a
   migration that records the new consent version, the site pages, and the
   legal tests.
