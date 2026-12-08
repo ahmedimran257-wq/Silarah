@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url><loc>https://silarah.com/</loc><xhtml:link rel="alternate" hreflang="en-IN" href="https://silarah.com/"/><xhtml:link rel="alternate" hreflang="hi-IN" href="https://silarah.com/hi/"/><xhtml:link rel="alternate" hreflang="ur-IN" href="https://silarah.com/ur/"/><xhtml:link rel="alternate" hreflang="x-default" href="https://silarah.com/"/><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://silarah.com/muslim-matrimony-india/</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://silarah.com/guides/</loc><lastmod>2026-11-29</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://silarah.com/guides/</loc><lastmod>2026-12-08</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://silarah.com/guides/choosing-a-muslim-matrimony-app/</loc><lastmod>2026-11-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://silarah.com/guides/muslim-matrimony-safety/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://silarah.com/guides/serious-matrimony-conversations/</loc><lastmod>2026-11-28</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -64,4 +64,5 @@
   <url><loc>https://silarah.com/shia-muslim-matrimony/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://silarah.com/muslim-second-marriage/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://silarah.com/muslim-matrimony-for-women/</loc><lastmod>2026-12-08</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://silarah.com/guides/muslim-marriage-biodata/</loc><lastmod>2026-12-08</lastmod></url>
 </urlset>
