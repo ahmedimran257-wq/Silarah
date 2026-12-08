@@ -11,9 +11,37 @@ void main() {
 
   test('homepage has a real primary conversion path', () {
     expect(home, contains('href="https://app.silarah.com/"'));
-    expect(home, contains('Get Android access'));
+    expect(home, contains('Ask about Android access'));
     expect(home, contains('Explore the experience'));
     expect(home, isNot(contains('Visit Help Center')));
+  });
+
+  test('launch advice appears beside both plan prices in each language', () {
+    for (final entry in {
+      'site/index.html': 'before buying Premium',
+      'site/pricing/index.html': 'before buying Premium',
+      'site/hi/index.html': 'प्रीमियम खरीदने से पहले',
+      'site/ur/index.html': 'پریمیم خریدنے سے پہلے',
+    }.entries) {
+      final html = File(entry.key).readAsStringSync();
+      final card = html.split('<article class="premium-card">').last;
+      final pricesAndAdvice = card.split('<ul>').first;
+      expect(pricesAndAdvice, contains('₹749'), reason: entry.key);
+      expect(pricesAndAdvice, contains(entry.value), reason: entry.key);
+    }
+  });
+
+  test('safety guides explain the app verifies email only', () {
+    for (final entry in {
+      'site': 'Silarah does not verify phone numbers.',
+      'site/hi': 'सिलाराह फ़ोन नंबर की जाँच नहीं करता।',
+      'site/ur': 'سلارہ فون نمبر کی تصدیق نہیں کرتی۔',
+    }.entries) {
+      final guide = File(
+        '${entry.key}/guides/muslim-matrimony-safety/index.html',
+      ).readAsStringSync();
+      expect(guide, contains(entry.value));
+    }
   });
 
   test('verification language does not confuse liveness with identity', () {
@@ -120,8 +148,9 @@ void main() {
     final launch = File('site-app/index.html').readAsStringSync();
     expect(launch, contains('Silarah for Android'));
     expect(launch, contains('noindex,nofollow,noarchive'));
-    expect(launch, contains('does not currently offer profile registration'));
-    expect(launch, contains('Ask about Android access'));
+    expect(launch, contains('Public downloads will open here'));
+    expect(launch, contains('Email us about Android access'));
+    expect(launch, isNot(contains('unfinished web build')));
     expect(launch, isNot(contains('site.webmanifest')));
     expect(launch, isNot(contains('main.dart.js')));
     expect(launch, isNot(contains('firebase')));

@@ -17,6 +17,7 @@ Key facts (updated 8 December 2026):
 - Filters: age, sect, deen (practice) level, education, family type, marital status (never married, divorced, widowed), children; Premium adds state, city, distance, All India, mother tongue, community, post-marriage living and trust checks.
 - Languages: English, Hindi, Urdu, Bengali, Arabic and more. Website in English, Hindi and Urdu.
 - Pricing (India): Premium ₹299 per month or ₹749 every 3 months; includes 30 voice-call minutes every 30 days. Optional minute packs: 20 min ₹19, 60 min ₹49, 150 min ₹99, 350 min ₹199 (no scheduled expiry, active Premium required, unused minutes lost on account deletion). Google Play shows final prices and taxes.
+- At launch, members may find few profiles nearby or matching their preferences. Browse for free first and wait for more members before buying Premium if local profiles are limited.
 - Availability: India only, Android only. iOS planned; no date promised.
 - Contact: support@silarah.com · safety@silarah.com · privacy@silarah.com
 

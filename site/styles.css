@@ -934,6 +934,13 @@ footer:not(.site-footer) a:hover { color: var(--emerald); }
 /* Trust cards: three distinct signals. */
 .trust-card-grid { grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); }
 
+/* Localized homepages have one hero column and no desktop quote card. */
+@media (max-width: 780px) {
+  html:is(:lang(hi), :lang(ur)) .editorial-hero { min-height: 0; }
+  html:is(:lang(hi), :lang(ur)) .editorial-hero-content { padding-block: 110px 68px; align-content: start; }
+  html:is(:lang(hi), :lang(ur)) .editorial-hero .hero-shade { background: linear-gradient(0deg, #f7f3ea 0%, rgba(247,243,234,.96) 52%, rgba(247,243,234,.8)); }
+}
+
 /* Hindi and Urdu: system Indic and Nastaliq faces, generous line height. */
 :lang(hi) { --serif: "Noto Serif Devanagari", "Nirmala UI", "Mangal", Georgia, serif; --sans: "Noto Sans Devanagari", "Nirmala UI", "Mangal", "Segoe UI", system-ui, sans-serif; }
 :lang(ur) { --serif: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", "Segoe UI", serif; --sans: "Noto Naskh Arabic", "Noto Nastaliq Urdu", "Segoe UI", system-ui, sans-serif; }

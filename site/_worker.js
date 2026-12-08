@@ -92,15 +92,12 @@ const PLAY_LISTING = `https://play.google.com/store/apps/details?id=${PACKAGE}`;
 const APP_HANDOFF = 'https://app.silarah.com/';
 const PLAY_STATUS_KEY = 'https://silarah.com/__play-listing-status';
 const PLAY_LABELS = {
-  'Android access': 'Get the app',
-  'View Android access': 'Get it on Google Play',
-  'Get Android access': 'Get it on Google Play',
-  'Android एक्सेस': 'ऐप पाएँ',
-  'Android एक्सेस देखें': 'Google Play पर पाएँ',
-  'Android एक्सेस पाएँ': 'Google Play पर पाएँ',
-  'Android رسائی': 'ایپ حاصل کریں',
-  'Android رسائی دیکھیں': 'Google Play سے حاصل کریں',
-  'Android رسائی حاصل کریں': 'Google Play سے حاصل کریں',
+  'Ask about access': 'Get the app',
+  'Ask about Android access': 'Get it on Google Play',
+  'ऐप के बारे में पूछें': 'ऐप पाएँ',
+  'Android ऐप के बारे में पूछें': 'Google Play पर पाएँ',
+  'ایپ کے بارے میں پوچھیں': 'ایپ حاصل کریں',
+  'اینڈرائیڈ ایپ کے بارے میں پوچھیں': 'Google Play سے حاصل کریں',
 };
 
 async function checkPlayListing() {
