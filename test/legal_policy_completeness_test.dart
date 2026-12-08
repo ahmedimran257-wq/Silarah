@@ -43,6 +43,10 @@ void main() {
   });
 
   test('public site exposes every policy with canonical metadata', () {
+    final centre = File('site/legal/index.html').readAsStringSync();
+    expect(centre,
+        contains('Current policy bundle · Version ${LegalDocuments.version}'));
+    expect(centre, contains('effective ${LegalDocuments.effectiveDate}.'));
     for (final entry in expected.entries) {
       final file = File('site/${entry.key}/index.html');
       expect(file.existsSync(), isTrue, reason: file.path);
@@ -65,6 +69,23 @@ void main() {
     }
   });
 
+  test('guardian and pack disclosures agree in the app and on the website', () {
+    for (final slug in ['privacy', 'guardian-policy']) {
+      final document = LegalDocuments.all.firstWhere((d) => d.slug == slug);
+      for (final text in [
+        document.sections.map((s) => s.body).join(' '),
+        File('site/$slug/index.html').readAsStringSync(),
+      ]) {
+        expect(text, contains('whether calls were answered'));
+        expect(text, contains('planned call times'));
+      }
+    }
+    final pricing = File('site/pricing/index.html').readAsStringSync();
+    expect(pricing, contains('Deleting your account forfeits unused minutes'));
+    expect(pricing, contains('next top-up first covers the negative balance'));
+    expect(pricing, isNot(contains('after two refunded packs')));
+  });
+
   test('settings and onboarding use the versioned policy catalogue', () {
     final settings = File('lib/features/home/screens/settings_screen.dart')
         .readAsStringSync();
@@ -83,9 +104,11 @@ void main() {
     final policy270 = File(
       'supabase/migrations/335_policy_270_voice_calling.sql',
     ).readAsStringSync();
-    // 345 patches those bodies again for the current bundle.
     final policy280 = File(
       'supabase/migrations/345_policy_280_google_sign_in.sql',
+    ).readAsStringSync();
+    final policy281 = File(
+      'supabase/migrations/352_policy_281_call_disclosures.sql',
     ).readAsStringSync();
 
     expect(settings, contains('LegalDocuments.all'));
@@ -93,7 +116,7 @@ void main() {
     expect(consentService, contains('LegalDocuments.version'));
     expect(originalConsentMigration, contains("'community_guidelines'"));
     expect(currentConsentMigration, contains("'2.4.0', '2.5.0'"));
-    expect(policy280, contains("'${LegalDocuments.version}'"));
+    expect(policy281, contains("'${LegalDocuments.version}'"));
     for (final fn in [
       'public.begin_signup_consent_transaction(text,jsonb)',
       'public.finalize_signup_consents(uuid)',
@@ -104,10 +127,11 @@ void main() {
     ]) {
       expect(policy270, contains(fn));
       expect(policy280, contains(fn));
+      expect(policy281, contains(fn));
     }
     expect(policy270, contains("RAISE EXCEPTION 'policy_270"));
     expect(policy280, contains("RAISE EXCEPTION 'policy_280"));
-    for (final migration in [policy270, policy280]) {
+    for (final migration in [policy270, policy280, policy281]) {
       expect(migration, isNot(contains('UPDATE public.user_consents')));
       expect(migration, isNot(contains('INSERT INTO public.user_consents')));
     }
@@ -117,7 +141,7 @@ void main() {
 
   test('2.8 Continue with Google is disclosed the same way in app and site',
       () {
-    expect(LegalDocuments.version, '2.8.0');
+    expect(LegalDocuments.version, '2.8.1');
     final app = LegalDocuments.privacy.sections.map((s) => s.body).join(' ');
     final html = File('site/privacy/index.html').readAsStringSync();
     for (final copy in [app, html]) {

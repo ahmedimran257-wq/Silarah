@@ -291,7 +291,7 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                     _BalanceRow(
                       label: 'Pack minutes',
                       value: context.uiCopyWith('{minutes} min', {'minutes': wallet.packMinutes}),
-                      detail: context.uiCopy('Pack minutes never expire. They work while you have Premium.'),
+                      detail: context.uiCopy('Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes.'),
                       warn: wallet.negative,
                       highlight: _stage == PackBuyStage.added,
                     ),

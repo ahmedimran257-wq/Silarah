@@ -2,21 +2,21 @@
 
 > Silarah is a Muslim matrimony app for India, built for serious nikah introductions. Members keep their photos private, can involve a wali (guardian), and talk to matches through private voice calls without sharing phone numbers. Android only; adults (18+) in India.
 
-Key facts (updated 29 November 2026):
+Key facts (updated 8 December 2026):
 
 - Product: Muslim matrimony / rishta app ("Silarah: Muslim Matrimony") on Android, package com.silarah.app. Website: https://silarah.com
 - Who it is for: adults aged 18+ in India who are legally able to marry and are seeking a serious nikah, and families helping them (parents can manage a profile for a son, daughter, brother or sister).
 - Not a dating app: interest first, then chat. Messaging opens only after both people accept an interest.
 - Private photos: visible to everyone, only after mutual interest, or only to members the owner approves.
 - Private voice calls (new): matches call each other inside Silarah; nobody sees a phone number; calls are never recorded; only matches can call; members choose Ring, Silent or Calls off; mute, block or report from the call screen.
-- Wali / Guardian mode: an adult member can invite a guardian to follow conversations transparently; for calls the guardian sees only times and lengths.
+- Wali / Guardian mode: an adult member can invite a guardian to follow conversations transparently; a linked guardian sees call times, answered status, duration and planned calls. Call audio stays private.
 - Women message and answer calls free after a match. Men need Premium to send messages.
 - Sign-in: verified email or Continue with Google. No phone number or KYC required.
 - Photo verification: guided look, smile and blink check, reviewed by a person against the profile photo; captures deleted after review and within 48 hours; not legal identity verification.
 - Sects in India: Sunni (Hanafi, Shafi'i, Maliki, Hanbali, Barelvi / Ahl-e-Sunnat, Deobandi, Ahl-e-Hadith / Salafi, Tablighi Jamaat), Shia (Ithna Ashari / Twelver, Ismaili, Dawoodi Bohra, Sulaimani Bohra), Ahmadiyya, other.
 - Filters: age, sect, deen (practice) level, education, family type, marital status (never married, divorced, widowed), children; Premium adds state, city, distance, All India, mother tongue, community, post-marriage living and trust checks.
 - Languages: English, Hindi, Urdu, Bengali, Arabic and more. Website in English, Hindi and Urdu.
-- Pricing (India): Premium ₹299 per month or ₹749 every 3 months; includes 30 voice-call minutes every 30 days. Optional minute packs: 20 min ₹19, 60 min ₹49, 150 min ₹99, 350 min ₹199 (never expire; need active Premium). Google Play shows final prices and taxes.
+- Pricing (India): Premium ₹299 per month or ₹749 every 3 months; includes 30 voice-call minutes every 30 days. Optional minute packs: 20 min ₹19, 60 min ₹49, 150 min ₹99, 350 min ₹199 (no scheduled expiry, active Premium required, unused minutes lost on account deletion). Google Play shows final prices and taxes.
 - Availability: India only, Android only. iOS planned; no date promised.
 - Contact: support@silarah.com · safety@silarah.com · privacy@silarah.com
 

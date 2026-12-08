@@ -32,8 +32,8 @@ Cost basis (verified 22 Nov 2026):
   needs Premium to answer too, so "answering is always free" is said to women only.
 - Included minutes: 30 every 30 days counted from the member's Premium start (annual and 3-month plans
   get 30 per 30-day period). Not rolled over. Used before pack minutes.
-- Pack minutes never expire, but can only be used while Premium is active (stated before purchase:
-  "Calls need an active Premium plan").
+- Pack minutes have no scheduled expiry and require active Premium. Deleting the account forfeits
+  unused pack minutes. The purchase screen explains both conditions.
 
 ## 3. Packs (Google Play consumables, Premium members only)
 
@@ -168,7 +168,7 @@ privacy-safe names and missed calls.
   latest event keeps it going).
 - "Unused included minutes don't carry over; they reset on {date}." only while Premium lasts past the
   period end.
-- "Pack minutes never expire; you need Premium to use them." Lapsed with pack minutes: "Your {minutes}
+- "Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes." Lapsed with pack minutes: "Your {minutes}
   pack minutes are saved. Renew Premium to use them."
 - Holds and settlement use included minutes before pack minutes. A call that crosses a period reset
   keeps its hold on the old period; the unused part goes back there and the new period starts full.
@@ -217,7 +217,7 @@ privacy-safe names and missed calls.
   to ring, her account unavailable, his plan, her calling terms - none of those disturbed her or was
   her answer to him.
   Report from the call screen. No recording, ever.
-- Guardian mode: Guardian sees call time and length only; never blocks calls.
+- A linked guardian sees call times, answered status, duration and planned call times. Call audio is private.
 - Call history in the chat and in the data export; deleted with the account.
 - Android: restore `RECORD_AUDIO` (currently removed in the manifest), microphone rationale screen,
   microphone foreground service started only after Answer, Play declarations (foreground service with

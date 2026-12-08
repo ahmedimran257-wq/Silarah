@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
   // subscription state, and records the ledger row atomically. Stale concurrent
   // RevenueCat webhooks cannot overwrite newer state.
   const { data: applyResult, error: applyError } = await supabase.rpc(
-    "apply_revenuecat_subscription_event",
+    "apply_revenuecat_subscription_and_minutes",
     {
       p_user_id: supabaseUserId,
       p_provider_event_id: event.id,
@@ -221,6 +221,8 @@ Deno.serve(async (req: Request) => {
       p_currency: event.currency ?? null,
       p_price: chargedAmount(event),
       p_event_expires_at: expiresAt,
+      p_transaction_id: event.transaction_id ?? null,
+      p_purchased_at_ms: event.purchased_at_ms ?? null,
       p_replaced_product_id: eventType === "PRODUCT_CHANGE" &&
           event.new_product_id
         ? event.product_id ?? null
@@ -240,25 +242,6 @@ Deno.serve(async (req: Request) => {
   // retries; the apply above and this ledger are idempotent on the event id.
   const moneyFailure = await recordMoney(event);
   if (moneyFailure) return moneyFailure;
-
-  // A refunded Premium payment also removes that period's included call
-  // minutes (spec 6). Idempotent on the RevenueCat event id.
-  if (
-    applyResult?.applied &&
-    (eventType === "REFUND" || eventType === "REVOCATION")
-  ) {
-    const { error: forfeitError } = await supabase.rpc(
-      "call_service_forfeit_included",
-      { p_user: supabaseUserId, p_event_id: `${event.id}:included` },
-    );
-    if (forfeitError) {
-      console.error(
-        `[revenuecat-webhook] Included call minutes not removed for ${supabaseUserId}:`,
-        forfeitError.message,
-      );
-      return new Response("Internal Server Error", { status: 500 });
-    }
-  }
 
   // A plan change is noted, not applied: the new plan's own event starts it
   // (an INITIAL_PURCHASE at once for an upgrade, a RENEWAL under the new plan

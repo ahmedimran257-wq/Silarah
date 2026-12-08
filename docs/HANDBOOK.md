@@ -33,11 +33,12 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (29 November 2026)
+## 2. Status (8 December 2026)
 
-- Version `1.1.1+50300` is published on Play **closed testing** (Google sign-in,
-  voice calling, policy 2.8.0). Production access is to be applied for around
-  1 December 2026, after the 14-day tester period.
+- Google Play granted production access. The first India production release
+  is awaiting owner approval. Build `1.1.3+50500` is the candidate with the
+  updated policy. Refund retries, proceeds estimates and policy 2.8.1 have
+  been tested on staging.
 - Launch market: **India only, Android only**. Global/US/Canada work is parked
   on the `expansion/us-canada` branch and must not be merged before the India
   launch is stable.
@@ -142,7 +143,7 @@ the PC).
 
 - Policy text lives in `lib/core/legal/legal_documents.dart` (version and
   effective date) with translations in `legal_translations.dart`, mirrored on
-  `site/*/index.html`. Current version 2.8.0 (29 November 2026).
+  `site/*/index.html`. Release candidate 2.8.1 (8 December 2026) follows production version 2.8.0 (29 November 2026).
 - A policy change needs: draft for the owner's approval, version bump, a
   migration that records the new consent version, the site pages, and the
   legal tests.

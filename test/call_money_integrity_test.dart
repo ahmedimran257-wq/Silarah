@@ -44,7 +44,7 @@ const _newCopy = [
   'Available until {date}',
   "Unused included minutes don't carry over; they reset on {date}.",
   'Your {minutes} pack minutes are saved. Renew Premium to use them.',
-  'Pack minutes never expire. They work while you have Premium.',
+  'Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes.',
   "We couldn't confirm your account with Google Play yet. Please try again in a moment. You were not charged.",
   'Payment pending. Your {minutes} minutes are added automatically when Google Play confirms it.',
   'Opening Google Play…',

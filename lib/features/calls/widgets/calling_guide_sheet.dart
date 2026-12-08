@@ -37,7 +37,7 @@ const List<CallingGuideSection> callingGuideSections = [
     title: 'Call minutes',
     lines: [
       'Premium includes {included} call minutes every {period_days} days. Unused minutes do not carry over.',
-      'Minute packs never expire, but you need Premium to use them.',
+      'Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes.',
       'Only the caller\'s minutes are used, per started minute. A call lasts up to {max_call} minutes at a time.',
       'Minute packs are non-refundable, except as set out in the Refund Policy.',
       'If Google Play refunds a pack, its minutes are removed. If you had used them, add minutes before calling again.',
@@ -73,7 +73,7 @@ const List<CallingGuideSection> callingGuideSections = [
     title: 'Privacy',
     lines: [
       'Calls are never recorded. Silarah keeps only when calls happened and how long they lasted, for {retention} months.',
-      'If you use Guardian mode, your Guardian sees call times and lengths only.',
+      'Your linked guardian sees call times, answered status, duration and planned call times. Call audio stays private.',
     ],
   ),
 ];

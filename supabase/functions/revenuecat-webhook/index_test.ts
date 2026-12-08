@@ -104,7 +104,7 @@ async function deliver(
     if (rpc) {
       const args = await request.json();
       db.rpcCalls.push({ fn: rpc, body: args });
-      if (rpc === "apply_revenuecat_subscription_event") {
+      if (rpc === "apply_revenuecat_subscription_and_minutes") {
         return db.applyError
           ? json({ message: "fixture failure", code: "XX000" }, 500)
           : json(db.applyResult);
@@ -176,7 +176,7 @@ function event(overrides: Record<string, unknown> = {}) {
 }
 
 const applyCall = (db: Backend) =>
-  db.rpcCalls.find((call) => call.fn === "apply_revenuecat_subscription_event")
+  db.rpcCalls.find((call) => call.fn === "apply_revenuecat_subscription_and_minutes")
     ?.body;
 const notified = (db: Backend) =>
   db.rpcCalls.some((call) => call.fn === "queue_notification");
@@ -618,16 +618,34 @@ Deno.test("pack from another app, store or sandbox stranger is rejected", async 
   }
 });
 
-Deno.test("Premium refund removes the period's included call minutes", async () => {
-  const db = backend();
+Deno.test("a finance retry reuses the same atomic subscription and minute adjustment", async () => {
+  const purchaseTime = Date.now() - DAY;
+  const refund = event({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT",
+    expiration_at_ms: Date.now() - 1000, price_in_purchased_currency: -299,
+    transaction_id: "fixture-payment", purchased_at_ms: purchaseTime });
+  const db = backend({ financeError: true });
+  assertEquals((await deliver(db, refund)).status, 500);
+  const first = applyCall(db)!;
+  assertEquals(first.p_transaction_id, "fixture-payment");
+  assertEquals(first.p_purchased_at_ms, purchaseTime);
+  assertEquals(first.p_event_type, "REFUND");
+  db.financeError = false;
+  db.applyResult = { applied: false, reason: "duplicate_event" };
+  db.rpcCalls.length = 0;
+  assertEquals((await deliver(db, refund)).status, 200);
+  assertEquals(applyCall(db), first);
+  assertEquals(booked(db).length, 1);
+  assert(!notified(db));
+});
+
+Deno.test("a wallet failure retries the entire subscription transaction", async () => {
+  const db = backend({ applyError: true });
   const response = await deliver(
     db,
     event({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT", expiration_at_ms: Date.now() - 1000 }),
   );
-  assertEquals(response.status, 200);
-  const forfeit = callRpc(db, "call_service_forfeit_included");
-  assertEquals(forfeit?.p_user, MEMBER);
-  assert(String(forfeit?.p_event_id).endsWith(":included"));
+  assertEquals(response.status, 500);
+  assertEquals(booked(db).length, 0);
 });
 
 Deno.test("ordinary renewal does not touch call minutes", async () => {

@@ -24,59 +24,24 @@ Silarah: Muslim Matrimony
 
 ## Short description (max 80)
 
-Muslim matrimony for nikah: private photos, wali mode & voice calls, no numbers
+Muslim matrimony in India with photo privacy, wali mode and private voice calls
 
 ## Full description (max 4000)
 
-Find your life partner for nikah on Silarah, the Muslim matrimony app where your photos stay private, your family can stay involved, and you can talk by voice without ever sharing your phone number.
+Silarah is a Muslim matrimony app for adults in India seeking nikah. Create a profile for yourself or help a family member look for a rishta. Describe your faith, family and what matters to you in a marriage.
 
-Silarah is made for single Muslims in India and the families helping them find a rishta. Every profile is built around deen, family and marriage intentions, so introductions start serious and stay respectful.
+This is our first public release. There may be few or no profiles in your area or matching your preferences. Start with the free version. If you see few profiles, please wait until more people join before buying Premium.
 
-Meet Muslim brides and grooms for shaadi and nikah from Hyderabad, Lucknow, Mumbai, Delhi, Bengaluru, Kolkata and across India, from every sect, community and mother tongue. Search for yourself, or create a profile for your son, daughter, brother or sister.
+Getting to know someone
+• Choose who can see your photos. You can share them with everyone, after mutual interest, or only with people you approve.
+• Send an interest when a profile appeals to you. Chat opens once the interest is accepted. Women can message accepted connections for free. Men need active Premium to send messages.
+• If you want family involved, invite a wali (guardian) to follow your conversations.
+• Sign up with a verified email address or Google. You can block or report a member, pause your profile or delete your account.
 
-NEW: PRIVATE VOICE CALLS
-• Call your matches inside Silarah. Nobody sees your phone number
-• Calls are never recorded
-• Only your matches can call you, and you choose Ring, Silent or Calls off
-• Women answer calls free, without Premium
-• Plan a call for a time that suits you both, with a reminder before it starts
-• Mute or block calls from one person, or report a call from the call screen
-• In Guardian mode, your wali sees when calls happened and how long they lasted, never what was said
+Private voice calls
+Call a match inside the app without sharing your phone number. Premium is required to start a call. Women can answer for free. Only the caller uses minutes. Silarah does not record calls.
 
-WHY SILARAH
-• Private photos: show them to everyone, only after mutual interest, or only to people you approve
-• Photo verification: optional profile-photo verification with human review
-• Wali mode: invite a guardian to follow conversations, or let a parent manage the profile
-• Interest first, then chat: messaging opens only after both people accept
-• Women message free: women can read and reply to accepted connections without a subscription
-• No phone number needed: sign up with a verified email or Continue with Google
+Optional Premium and minute packs
+Premium adds state, city, distance and other search filters. It also includes private shortlists, compatibility insights based on your stated preferences and 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
 
-FIND THE RIGHT RISHTA
-• Discover Muslim brides and grooms across India
-• Filter by age, sect, deen level, education, family type, marital status and children
-• Premium adds state, city, distance, All India, mother tongue, community, post-marriage living and trust-check filters
-• Premium compatibility insights show where your stated preferences align with someone else's
-• Make it yours with three themes: Ivory & Emerald, Rose & Marigold and OLED Night
-
-SAFE AND RESPECTFUL BY DESIGN
-• Photos are safety-checked on your phone before they are published
-• Block or report anyone, at any time
-• Pause discovery whenever you need a break, or delete your account permanently
-• Premium Incognito Discovery hides you from general search while keeping your existing matches
-
-PREMIUM
-Premium lets you start voice calls with your matches and lets men message accepted connections. It includes 30 call minutes every 30 days and adds compatibility insights, private shortlists with notes, one-time reminders, Incognito Discovery and a weekly profile boost. Need more talk time? Optional minute packs never expire and are used while Premium is active. Prices, billing periods, trials and renewal terms are always shown by Google Play before you buy.
-
-Available in English, Hindi, Urdu, Bengali, Arabic and more.
-
-This release is for adults in India. Registration, discovery and billing are not offered outside India yet.
-
-Good to know: only the caller's minutes are used, and calls last up to 60 minutes at a time. Compatibility insights explain how stated preferences align; they are not a character, safety or marriage-outcome assessment and never reveal another member's raw preferences. Shortlist notes and reminders are visible only to you. Incognito keeps existing interests, matches, approved photo access and guardian links in place.
-
-Silarah is for adults aged 18 and over. Verification improves trust but is not a guarantee of character, compatibility or safety. Keep conversations on Silarah, never share verification codes, and use block or report whenever something feels wrong.
-
-Start your search for a righteous spouse on Silarah, the Muslim matrimony app made for nikah.
-
-Support: support@silarah.com
-Safety: safety@silarah.com
-Privacy: privacy@silarah.com
+For adults aged 18 and over in India. Support: support@silarah.com

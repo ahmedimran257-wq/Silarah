@@ -14,9 +14,9 @@ brackets. Copy is in `lib/l10n/calling_ui_copy.dart` (10 languages).
 
 **Call minutes**
 - Premium includes {included} [30] call minutes every {period_days} [30] days. Unused minutes do not carry over.
-- Minute packs never expire, but you need Premium to use them.
+- Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes.
 - Only the caller's minutes are used, per started minute. A call lasts up to {max_call} [60] minutes at a time.
-- If a pack is refunded, its minutes are removed. After {refunds} [2] refunds, packs can no longer be bought.
+- If a pack is refunded, its minutes are removed. Active Premium members can top up again. A new pack first covers any negative balance.
 
 **Ringing and your choices**
 - A call rings for {ring} [30] seconds. Choose Ring, Silent or Calls off in Settings.
@@ -38,7 +38,7 @@ brackets. Copy is in `lib/l10n/calling_ui_copy.dart` (10 languages).
 
 **Privacy**
 - Calls are never recorded. Silarah keeps only when calls happened and how long they lasted, for {retention} [12] months.
-- If you use Guardian mode, your Guardian sees call times and lengths only.
+- Your linked guardian sees call times, answered status, duration and planned call times. Call audio stays private.
 
 ## Messages at the moment a rule applies
 
@@ -49,7 +49,6 @@ brackets. Copy is in `lib/l10n/calling_ui_copy.dart` (10 languages).
 | Premium needed | Calls paywall: "Talk with your matches" |
 | No minutes | Minute packs sheet |
 | Negative balance after a refund | "Your pack balance is below zero after a refund. Add minutes to call again." |
-| Refund purchase limit | "After {refunds} refunded packs, minute packs can no longer be bought on this account. Your included minutes still work." |
 | Switch off or monthly brake | "Calling is paused right now. Please try again later." |
 | Notifications off on this phone | "Turn on call notifications. Calls cannot ring on this phone. Your matches see that you are not taking calls." |
 | Planned call missed | "Missed scheduled call" |
@@ -57,7 +56,7 @@ brackets. Copy is in `lib/l10n/calling_ui_copy.dart` (10 languages).
 | Calling terms not accepted (callee's missed call) | "{name} tried to call you" / "Review and accept the updated terms to receive calls." |
 | Premium will not renew, or ends before the period | "Available until {date}" |
 | Period reset date (Premium lasts past it) | "Unused included minutes don't carry over; they reset on {date}." |
-| Pack minutes line | "Pack minutes never expire; you need Premium to use them." |
+| Pack minutes line | "Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes." |
 | Premium ended with pack minutes | "Your {minutes} pack minutes are saved. Renew Premium to use them." |
 | Store account not confirmed before a purchase | "We couldn't confirm your account with Google Play yet. Please try again in a moment. You were not charged." |
 | Pending payment (UPI) | "Your payment is pending. Minutes are added automatically when it completes; you won't be charged twice." |
@@ -77,25 +76,25 @@ brackets. Copy is in `lib/l10n/calling_ui_copy.dart` (10 languages).
 3. **Retention.** Call metadata 12 months, longer only while an open report between the two members
    needs it; deleted with the account. Minutes ledger (purchases, refunds, charges) is the member's
    account history and is deleted with the account. "Remove from history" hides rows for the member only.
-4. **Guardian.** In Guardian mode the Guardian sees call times, lengths and planned call times, never
+4. **Guardian.** In Guardian mode the Guardian sees call times, answered status, duration and planned call times, never
    content.
 5. **Payments.** Minute packs are Google Play consumables (₹19 / 49 / 99 / 199 for 20 / 60 / 150 / 350
-   minutes in India); packs never expire but need active Premium; refunds remove the minutes and may make
-   the balance negative; after 2 refunds packs can no longer be bought; a refunded Premium period removes
+   minutes in India); packs have no scheduled expiry, require active Premium, and are forfeited on account deletion; refunds remove the minutes and may make
+   the balance negative; active Premium members can still top up; a refunded Premium period removes
    that period's included minutes.
 6. **Permissions.** Microphone (asked only when starting or answering a call), notifications (to ring),
    full-screen calls on the lock screen (Android 14+ setting), Bluetooth (headsets), and Android's
    own-call management (self-managed calls) with a phone-call foreground service while a call is live.
 7. **Safety.** Unanswered-call limit, per-person mute / block, reporting from calls ends the call,
    Silarah may review call metadata when handling a report.
-8. **Data export** includes call history (with removed rows marked), planned calls, the call setting and
-   the minutes ledger. and a minutes summary (packs bought, minutes refunded, used, forfeited).
+8. **Data export** includes call history (with removed rows marked), planned calls, the call setting,
+   the minutes ledger and a summary of minutes bought, refunded, used and forfeited.
 9. **Included minutes and Premium runs.** Included minutes come in 30-day periods from the start of an
    unbroken Premium run (subscription incl. grace / billing retry, or a grant). Renewal and plan changes
    continue the run; a new purchase after Premium ended starts fresh periods. Unused included minutes
    do not carry over.
 10. **Refunds of packs.** A refund removes exactly that purchase's minutes, once; a reversed refund
-   gives them back and no longer counts toward the 2-refund limit. A pack paid from a store account that
+   gives the minutes back. A pack paid from a store account that
    cannot be matched to a member is kept and credited once the member is identified (automatically, or
    by Silarah support after checking the order).
 11. **Deletion.** Paid call minutes are lost on account deletion and are not refunded; pausing keeps
