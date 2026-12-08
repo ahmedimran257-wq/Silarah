@@ -35,10 +35,9 @@ sign-in with a verified email or Continue with Google.
 
 ## 2. Status (8 December 2026)
 
-- Google Play granted production access. The first India production release
-  is awaiting owner approval. Build `1.1.3+50500` is the candidate with the
-  updated policy. Refund retries and proceeds estimates have been tested on
-  staging. Both public websites now show prelaunch Android access information.
+- The Android app is publicly available on Google Play in India. The website
+  links directly to the listing using official English, Hindi and Urdu badges.
+  Refund retries and proceeds estimates have been tested on staging.
   The pricing page advises browsing nearby profiles before buying Premium.
 - Launch market: **India only, Android only**. Global/US/Canada work is parked
   on the `expansion/us-canada` branch and must not be merged before the India
@@ -122,12 +121,10 @@ the PC).
   work.
 - Bump the stylesheet query (`styles.css?v=YYYYMMDD`) on every page when
   `styles.css` changes.
-- `site/_worker.js` personalises pages at the edge (state name, outside-India
-  note, language offer) and **switches every "Android access" button to the
-  Google Play listing automatically once the public listing exists**.
-  `site-app/_worker.js` redirects app.silarah.com to Play the same way. Local
-  test override: `--binding PLAY_LISTING_STATUS=live|not-live` with
-  `wrangler pages dev`.
+- The static pages link directly to Google Play. Their download badges come
+  from Google's official localized web badge assets. `site/_worker.js`
+  personalises pages at the edge (state name, outside-India note, language
+  offer). `site-app/_worker.js` handles existing app.silarah.com links.
 - SEO / AEO / GEO: every indexable page has a title (≈50–60 chars), a
   description (≈120–160), canonical, Open Graph/Twitter tags and JSON-LD;
   `sitemap.xml` lists every page; `llms.txt` holds verified facts for AI

@@ -10,8 +10,17 @@ void main() {
   });
 
   test('homepage has a real primary conversion path', () {
-    expect(home, contains('href="https://app.silarah.com/"'));
-    expect(home, contains('Ask about Android access'));
+    const listing =
+        'https://play.google.com/store/apps/details?id=com.silarah.app';
+    for (final lang in ['en', 'hi', 'ur']) {
+      final prefix = lang == 'en' ? 'site' : 'site/$lang';
+      final page = File('$prefix/index.html').readAsStringSync();
+      expect(
+          page,
+          contains(
+              'class="play-badge" href="$listing"><img src="/assets/google-play-$lang.png"'));
+      expect(File('site/assets/google-play-$lang.png').existsSync(), isTrue);
+    }
     expect(home, contains('Explore the experience'));
     expect(home, isNot(contains('Visit Help Center')));
   });

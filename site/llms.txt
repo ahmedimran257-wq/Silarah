@@ -4,7 +4,7 @@
 
 Key facts (updated 8 December 2026):
 
-- Product: Muslim matrimony / rishta app ("Silarah: Muslim Matrimony") on Android, package com.silarah.app. Website: https://silarah.com
+- Product: Muslim matrimony / rishta app ("Silarah: Muslim Matrimony") on Android, package com.silarah.app. Download in India: https://play.google.com/store/apps/details?id=com.silarah.app
 - Who it is for: adults aged 18+ in India who are legally able to marry and are seeking a serious nikah, and families helping them (parents can manage a profile for a son, daughter, brother or sister).
 - Not a dating app: interest first, then chat. Messaging opens only after both people accept an interest.
 - Private photos: visible to everyone, only after mutual interest, or only to members the owner approves.

@@ -19,8 +19,9 @@ void main() {
       expect(html, contains('rel="canonical"'), reason: page.path);
       expect(
         html,
-        contains('https://app.silarah.com/'),
-        reason: '${page.path} has no route back into Silarah',
+        contains(
+            'href="https://play.google.com/store/apps/details?id=com.silarah.app"'),
+        reason: '${page.path} has no Google Play download link',
       );
     }
   });

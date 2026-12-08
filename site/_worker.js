@@ -83,66 +83,6 @@ const OFFER = {
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|lighthouse|headless/i;
 
-// Google Play hand-off. Until the public listing exists every "Android access"
-// button opens app.silarah.com ("Preparing Play access"). Once Google serves
-// the real listing page, the same buttons point straight at Google Play and
-// read "Get it on Google Play" — for visitors and crawlers alike, no redeploy.
-const PACKAGE = 'com.silarah.app';
-const PLAY_LISTING = `https://play.google.com/store/apps/details?id=${PACKAGE}`;
-const APP_HANDOFF = 'https://app.silarah.com/';
-const PLAY_STATUS_KEY = 'https://silarah.com/__play-listing-status';
-const PLAY_LABELS = {
-  'Ask about access': 'Get the app',
-  'Ask about Android access': 'Get it on Google Play',
-  'ऐप के बारे में पूछें': 'ऐप पाएँ',
-  'Android ऐप के बारे में पूछें': 'Google Play पर पाएँ',
-  'ایپ کے بارے میں پوچھیں': 'ایپ حاصل کریں',
-  'اینڈرائیڈ ایپ کے بارے میں پوچھیں': 'Google Play سے حاصل کریں',
-};
-
-async function checkPlayListing() {
-  try {
-    const response = await fetch(`${PLAY_LISTING}&hl=en&gl=IN`, {
-      headers: { 'accept-language': 'en-IN,en;q=0.8', 'user-agent': 'Mozilla/5.0 (compatible; SilarahListingCheck/1.0)' },
-    });
-    if (response.status !== 200) return 'not-live';
-    const body = await response.text();
-    return body.includes(`id=${PACKAGE}`) && !body.includes('requested URL was not found') ? 'live' : 'not-live';
-  } catch {
-    return 'not-live';
-  }
-}
-
-async function playListingIsLive(env, ctx) {
-  if (env.PLAY_LISTING_STATUS === 'live' || env.PLAY_LISTING_STATUS === 'not-live') {
-    return env.PLAY_LISTING_STATUS === 'live'; // Local testing override only.
-  }
-  const key = new Request(PLAY_STATUS_KEY);
-  const cached = await caches.default.match(key);
-  if (cached) return (await cached.text()) === 'live';
-  const status = await checkPlayListing();
-  const ttl = status === 'live' ? 3600 : 300;
-  ctx.waitUntil(caches.default.put(key, new Response(status, { headers: { 'cache-control': `max-age=${ttl}` } })));
-  return status === 'live';
-}
-
-function withPlayLinks(rewriter) {
-  return rewriter
-    .on(`a[href="${APP_HANDOFF}"]`, {
-      element(el) { el.setAttribute('href', PLAY_LISTING); },
-      text(chunk) {
-        const label = chunk.text.trim();
-        const swap = PLAY_LABELS[label.replace(/\s*↗$/, '')];
-        if (swap) chunk.replace(chunk.text.replace(label.replace(/\s*↗$/, ''), swap));
-      },
-    })
-    .on('script[type="application/ld+json"]', {
-      text(chunk) {
-        if (chunk.text.includes(APP_HANDOFF)) chunk.replace(chunk.text.split(APP_HANDOFF).join(PLAY_LISTING), { html: true });
-      },
-    });
-}
-
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
@@ -176,7 +116,7 @@ function strip(content, dir) {
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.hostname === 'www.silarah.com') {
@@ -187,9 +127,8 @@ export default {
     const response = await env.ASSETS.fetch(request);
     const type = response.headers.get('content-type') || '';
     if (request.method !== 'GET' || !type.includes('text/html')) return response;
-    const playLive = await playListingIsLive(env, ctx);
     if (BOT.test(request.headers.get('user-agent') || '')) {
-      return playLive ? withPlayLinks(new HTMLRewriter()).transform(response) : response;
+      return response;
     }
 
     const cf = request.cf || {};
@@ -211,7 +150,7 @@ export default {
     const state = country === 'IN' ? STATES[(cf.regionCode || '').toUpperCase()] : null;
     const stateName = state ? state[LANGS.indexOf(lang)] : null;
 
-    let rewriter = playLive ? withPlayLinks(new HTMLRewriter()) : new HTMLRewriter();
+    let rewriter = new HTMLRewriter();
     if (notes.length) {
       const html = strip(notes.join('<i aria-hidden="true">·</i>'), lang === 'ur' ? 'rtl' : '');
       rewriter = rewriter.on('body > header', { element(el) { el.prepend(html, { html: true }); } });
