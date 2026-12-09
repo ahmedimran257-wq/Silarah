@@ -184,10 +184,6 @@ jobs:
           parked=e2693f5b31340b990aa983e03273dbb9ce9500f2
           git fetch --no-tags --depth=1 origin "$parked"
           git archive "$parked" -- 'supabase/migrations/26[7-9]_*.sql' 'supabase/migrations/27[0-2]_*.sql' | tar -xk
-          # Staging recorded these two India migrations under timestamp IDs.
-          cd supabase/migrations
-          mv 346_remove_closed_test_premium_cron.sql 20261129113339_346_remove_closed_test_premium_cron.sql
-          mv 347_call_helpers_fixed_search_path.sql 20261129114411_347_call_helpers_fixed_search_path.sql
       - name: Preview pending migrations on hosted staging
         env:
           STAGING_DB_URL: ${{ vars.STAGING_MIGRATION_DB_URL }}
