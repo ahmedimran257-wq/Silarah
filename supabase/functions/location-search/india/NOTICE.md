@@ -13,6 +13,8 @@ The compressed search index in this directory is available under the [Open Datab
 
 Source hashes and counts are in `index.json`. Counts refer to source records. They include overlaps. The index folds accents, preserves Indian scripts and includes alternate spellings supplied by the sources.
 
+The municipal matching areas in migration 356 use the Census, SBM Urban and GeoNames inputs above. Rebuild them with `python tool/build_municipal_matching_areas.py PC11_TV_DIR.xlsx SBM_ULBs.geojsonl IN.zip` and Shapely 2. A GeoNames city inside a municipal boundary can contribute its current name when its own names include an official town name. The database recognizes a municipality only when both its name and its interior boundary match. Unclassified places retain their individual city IDs for matching.
+
 To rebuild, run `python tool/build_india_places.py IN.zip`. Extract the HOT GeoPackage and the India Geodata village and urban GeoJSONL files. With Shapely 2 installed, run `python tool/extend_india_places.py populated_places.gpkg LGD_Districts.geojson SBM_ULBs.geojsonl LGD_Villages.geojsonl`. Finally run `python tool/package_india_places.py PC11_TV_DIR.xlsx SBM_ULBs.geojsonl LGD_Villages.geojsonl`. The service reads a single compressed state range when signup supplies a state.
 
 Before deploying the function to an environment, run `python tool/publish_india_places.py <project-ref>`. The uploader verifies every object against the local index. File names are content hashes so the previous function keeps working during an upload or rollback. Apply migrations 353 and 354 and deploy `location-search` to the same project. The live staging test exercises the Flutter services used by the released app.
