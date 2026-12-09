@@ -23,10 +23,10 @@ select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set local request.jwt.claim.role = 'service_role';
 
 select extensions.ok(not has_function_privilege('authenticated',
-  'public.apply_revenuecat_subscription_event(uuid,text,text,bigint,text,timestamptz,text,text,numeric,timestamptz)',
+  'public.apply_revenuecat_subscription_event'::regproc,
   'EXECUTE'), 'members cannot grant themselves a paid entitlement');
 select extensions.ok(not has_function_privilege('anon',
-  'public.apply_revenuecat_subscription_event(uuid,text,text,bigint,text,timestamptz,text,text,numeric,timestamptz)',
+  'public.apply_revenuecat_subscription_event'::regproc,
   'EXECUTE'), 'anonymous callers cannot apply billing events');
 
 select extensions.is(public.apply_revenuecat_subscription_event(
