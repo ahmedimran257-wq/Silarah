@@ -154,6 +154,7 @@ for (const scenario of ["rpc-error", "auth-error", "invalid-form", "success", "r
       return { role: scenario === "role-denied" ? "support" : "super_admin" };
     } };
     if (name === "@/lib/access") return access;
+    if (name === "@/lib/staff-access") return { adminSiteUrl: () => "https://admin.example.invalid" };
     if (name === "@/lib/supabase/admin") return {};
     if (name === "@/lib/supabase/server") return { createClient: async () => ({ rpc: async () => {
       writes++;
