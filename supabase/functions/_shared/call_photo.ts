@@ -17,12 +17,19 @@ export interface PhotoClient {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<Result<unknown>>;
   storage: {
     from(bucket: string): {
-      createSignedUrl(path: string, seconds: number): PromiseLike<Result<{ signedUrl: string }>>;
+      createSignedUrl(
+        path: string,
+        seconds: number,
+      ): PromiseLike<Result<{ signedUrl: string }>>;
     };
   };
 }
 
-async function signedPhoto(client: PhotoClient, calleeId: string, callerId: string): Promise<string | null> {
+async function signedPhoto(
+  client: PhotoClient,
+  calleeId: string,
+  callerId: string,
+): Promise<string | null> {
   const { data, error } = await client.rpc("get_authorized_photo_paths", {
     p_viewer_user_id: calleeId,
     p_owner_user_ids: [callerId],
@@ -34,7 +41,10 @@ async function signedPhoto(client: PhotoClient, calleeId: string, callerId: stri
   ) as { storage_path?: unknown } | undefined;
   const path = typeof row?.storage_path === "string" ? row.storage_path : "";
   if (!path) return null;
-  const signed = await client.storage.from(BUCKET).createSignedUrl(path, RING_PHOTO_SECONDS);
+  const signed = await client.storage.from(BUCKET).createSignedUrl(
+    path,
+    RING_PHOTO_SECONDS,
+  );
   return signed.error ? null : signed.data?.signedUrl ?? null;
 }
 
@@ -50,7 +60,10 @@ export async function ringPhotoUrl(
     timer = setTimeout(() => resolve(null), waitMs);
   });
   try {
-    return await Promise.race([signedPhoto(client, calleeId, callerId).catch(() => null), timeout]);
+    return await Promise.race([
+      signedPhoto(client, calleeId, callerId).catch(() => null),
+      timeout,
+    ]);
   } finally {
     clearTimeout(timer);
   }

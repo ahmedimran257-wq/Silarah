@@ -7,12 +7,20 @@ Deno.env.set("SUPABASE_URL", "https://calls-fixture.example.invalid");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "fixture-only-service-key");
 const { adminClient, settleCall } = await import("./call_ops.ts");
 
-const CONFIG = { apiKey: "fixture-key", apiSecret: "fixture-only-secret-0123456789abcdef" };
+const CONFIG = {
+  apiKey: "fixture-key",
+  apiSecret: "fixture-only-secret-0123456789abcdef",
+};
 const CALLER = "11111111-1111-4111-8111-111111111111";
 const CALLEE = "22222222-2222-4222-8222-222222222222";
 
 interface Fixture {
-  events?: { user_id: string; kind: "joined" | "left"; at: string; duration_seconds: number | null }[];
+  events?: {
+    user_id: string;
+    kind: "joined" | "left";
+    at: string;
+    duration_seconds: number | null;
+  }[];
   bothJoinedAt?: string | null;
   streamSessionId?: string | null;
   streamStatus?: number;
@@ -26,7 +34,10 @@ async function settle(fixture: Fixture, attempt = 1) {
     const request = new Request(input, init);
     const url = new URL(request.url);
     const json = (body: unknown, status = 200) =>
-      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
     if (url.pathname.endsWith("/rpc/call_service_session_info")) {
       return json({
         request_id: "r",
@@ -46,12 +57,20 @@ async function settle(fixture: Fixture, attempt = 1) {
     }
     if (url.hostname === "video.stream-io-api.com") {
       if (url.pathname.endsWith("/participant_sessions")) {
-        return json({ participants_sessions: fixture.participantSessions ?? [] });
+        return json({
+          participants_sessions: fixture.participantSessions ?? [],
+        });
       }
       if (fixture.streamStatus && fixture.streamStatus !== 200) {
         return json({ code: 16, message: "fixture" }, fixture.streamStatus);
       }
-      return json({ call: { session: fixture.streamSessionId ? { id: fixture.streamSessionId } : null } });
+      return json({
+        call: {
+          session: fixture.streamSessionId
+            ? { id: fixture.streamSessionId }
+            : null,
+        },
+      });
     }
     throw new Error(`unexpected ${url}`);
   };
@@ -63,8 +82,18 @@ async function settle(fixture: Fixture, attempt = 1) {
   }
 }
 
-const joined = (user: string, at: string) => ({ user_id: user, kind: "joined" as const, at, duration_seconds: null });
-const left = (user: string, at: string, seconds: number) => ({ user_id: user, kind: "left" as const, at, duration_seconds: seconds });
+const joined = (user: string, at: string) => ({
+  user_id: user,
+  kind: "joined" as const,
+  at,
+  duration_seconds: null,
+});
+const left = (user: string, at: string, seconds: number) => ({
+  user_id: user,
+  kind: "left" as const,
+  at,
+  duration_seconds: seconds,
+});
 
 Deno.test("nobody joined and Stream has no session: charged 0", async () => {
   const { outcome, settled } = await settle({});
@@ -92,7 +121,10 @@ Deno.test("someone joined but Stream shows no session: never settled as free", a
 });
 
 Deno.test("Stream call missing after joins is not free either", async () => {
-  const result = await settle({ bothJoinedAt: "2026-11-22T10:00:05Z", streamStatus: 404 }, 1);
+  const result = await settle({
+    bothJoinedAt: "2026-11-22T10:00:05Z",
+    streamStatus: 404,
+  }, 1);
   assertEquals(result.outcome.done, false);
   assertEquals(result.settled, null);
 });
@@ -101,8 +133,16 @@ Deno.test("talk time comes from Stream's participant sessions", async () => {
   const { settled } = await settle({
     streamSessionId: "s1",
     participantSessions: [
-      { user_id: CALLER, joined_at: "2026-11-22T10:00:00Z", left_at: "2026-11-22T10:02:05Z" },
-      { user_id: CALLEE, joined_at: "2026-11-22T10:00:10Z", left_at: "2026-11-22T10:02:00Z" },
+      {
+        user_id: CALLER,
+        joined_at: "2026-11-22T10:00:00Z",
+        left_at: "2026-11-22T10:02:05Z",
+      },
+      {
+        user_id: CALLEE,
+        joined_at: "2026-11-22T10:00:10Z",
+        left_at: "2026-11-22T10:02:00Z",
+      },
     ],
   });
   assertEquals(settled?.p_connected_seconds, 110);

@@ -134,7 +134,15 @@ jobs:
       - name: Apply every migration to a clean database
         run: supabase db reset --local
       - name: Run database authorization and integrity tests
-        run: supabase test db
+        run: |
+          local_db_url="$(supabase status -o json | jq -er .DB_URL)"
+          psql "$local_db_url" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          SET LOCAL request.jwt.claim.role = 'service_role';
+          SELECT public.get_or_create_city('Mumbai','Maharashtra','India','IN',19.0760,72.8777);
+          COMMIT;
+          SQL
+          supabase test db
       - name: Check Edge Function formatting
         run: deno fmt --check --config supabase/functions/deno.json supabase/functions
       - name: Typecheck Edge Functions
@@ -148,7 +156,7 @@ jobs:
         run: deno lint --config supabase/functions/deno.json supabase/functions
       - name: Test Edge Functions
         run: >-
-          deno test --allow-env --allow-net --allow-read=supabase/auth
+          deno test --allow-env --allow-net --allow-read=supabase/auth,supabase/functions/location-search/india
           --config supabase/functions/deno.json
           --lock supabase/deno.lock
           --frozen

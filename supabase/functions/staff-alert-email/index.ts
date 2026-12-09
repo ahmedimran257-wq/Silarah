@@ -19,33 +19,71 @@ const ADMIN_URL = "https://admin.silarah.com/system";
 const ADMIN_BASE = "https://admin.silarah.com";
 
 /** Subject and the admin page that resolves the alert (keys from 283 and 340). */
-export function alertTarget(key: string): { subject: string; label: string; url: string } {
+export function alertTarget(
+  key: string,
+): { subject: string; label: string; url: string } {
   if (/_(70|85)$/.test(key)) {
     const level = key.endsWith("_85") ? "85%" : "70%";
-    return { subject: `Silarah: free-plan limit at ${level}`, label: "Open System health", url: ADMIN_URL };
+    return {
+      subject: `Silarah: free-plan limit at ${level}`,
+      label: "Open System health",
+      url: ADMIN_URL,
+    };
   }
   if (key === "privacy_request_received") {
-    return { subject: "Silarah: new privacy request", label: "Open Member rights", url: `${ADMIN_BASE}/privacy` };
+    return {
+      subject: "Silarah: new privacy request",
+      label: "Open Member rights",
+      url: `${ADMIN_BASE}/privacy`,
+    };
   }
   if (key === "privacy_request_due_soon") {
-    return { subject: "Silarah: privacy request due in 2 days", label: "Open Member rights", url: `${ADMIN_BASE}/privacy` };
+    return {
+      subject: "Silarah: privacy request due in 2 days",
+      label: "Open Member rights",
+      url: `${ADMIN_BASE}/privacy`,
+    };
   }
   if (key === "privacy_request_overdue") {
-    return { subject: "Silarah: privacy request OVERDUE", label: "Open Member rights", url: `${ADMIN_BASE}/privacy` };
+    return {
+      subject: "Silarah: privacy request OVERDUE",
+      label: "Open Member rights",
+      url: `${ADMIN_BASE}/privacy`,
+    };
   }
   if (key === "photo_checks_due") {
-    return { subject: "Silarah: photo checks near their deadline", label: "Open Photo checks", url: `${ADMIN_BASE}/photo-verification` };
+    return {
+      subject: "Silarah: photo checks near their deadline",
+      label: "Open Photo checks",
+      url: `${ADMIN_BASE}/photo-verification`,
+    };
   }
   if (key === "reports_waiting_24h") {
-    return { subject: "Silarah: reports waiting over a day", label: "Open Moderation", url: `${ADMIN_BASE}/moderation?tab=reports` };
+    return {
+      subject: "Silarah: reports waiting over a day",
+      label: "Open Moderation",
+      url: `${ADMIN_BASE}/moderation?tab=reports`,
+    };
   }
   if (key.startsWith("account_purge_")) {
-    return { subject: "Silarah: account deletions not completing", label: "Open Deletions", url: `${ADMIN_BASE}/deletions` };
+    return {
+      subject: "Silarah: account deletions not completing",
+      label: "Open Deletions",
+      url: `${ADMIN_BASE}/deletions`,
+    };
   }
   if (key.startsWith("voice_call") || key.startsWith("call_")) {
-    return { subject: "Silarah: voice calling alert", label: "Open Voice calls", url: `${ADMIN_BASE}/calls` };
+    return {
+      subject: "Silarah: voice calling alert",
+      label: "Open Voice calls",
+      url: `${ADMIN_BASE}/calls`,
+    };
   }
-  return { subject: "Silarah: system alert", label: "Open System health", url: ADMIN_URL };
+  return {
+    subject: "Silarah: system alert",
+    label: "Open System health",
+    url: ADMIN_URL,
+  };
 }
 
 interface QueuedAlert {
@@ -56,55 +94,57 @@ interface QueuedAlert {
   recipients: string[];
 }
 
-if (import.meta.main) Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-  if (!(await isAuthorizedCronRequest(req))) {
-    console.warn("[staff-alert-email] Unauthorized invocation blocked.");
-    return new Response("Unauthorized", { status: 401 });
-  }
-  if (!BREVO_API_KEY) {
-    console.error("[staff-alert-email] BREVO_API_KEY is not configured.");
-    return new Response("Email provider unavailable", { status: 503 });
-  }
-
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  const { data, error } = await supabase.rpc("claim_staff_alert_emails", {
-    p_limit: 10,
-  });
-  if (error) {
-    console.error("[staff-alert-email] Claim failed:", error.message);
-    return new Response("Internal Server Error", { status: 500 });
-  }
-
-  const alerts = (data ?? []) as QueuedAlert[];
-  let sent = 0;
-  for (const alert of alerts) {
-    const recipients = (alert.recipients ?? []).filter((email) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    );
-    if (recipients.length === 0) {
-      await complete(supabase, alert.id, false, "no_active_staff_email");
-      continue;
+if (import.meta.main) {
+  Deno.serve(async (req: Request) => {
+    if (req.method === "OPTIONS") {
+      return new Response("ok", { headers: corsHeaders });
     }
-    try {
-      await sendAlert(alert, recipients);
-      await complete(supabase, alert.id, true, null);
-      sent++;
-    } catch (sendError) {
-      const message = sendError instanceof Error
-        ? sendError.message
-        : "send_failed";
-      console.error("[staff-alert-email] Send failed:", message);
-      await complete(supabase, alert.id, false, message);
+    if (!(await isAuthorizedCronRequest(req))) {
+      console.warn("[staff-alert-email] Unauthorized invocation blocked.");
+      return new Response("Unauthorized", { status: 401 });
     }
-  }
+    if (!BREVO_API_KEY) {
+      console.error("[staff-alert-email] BREVO_API_KEY is not configured.");
+      return new Response("Email provider unavailable", { status: 503 });
+    }
 
-  return Response.json({ claimed: alerts.length, sent });
-});
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data, error } = await supabase.rpc("claim_staff_alert_emails", {
+      p_limit: 10,
+    });
+    if (error) {
+      console.error("[staff-alert-email] Claim failed:", error.message);
+      return new Response("Internal Server Error", { status: 500 });
+    }
+
+    const alerts = (data ?? []) as QueuedAlert[];
+    let sent = 0;
+    for (const alert of alerts) {
+      const recipients = (alert.recipients ?? []).filter((email) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      );
+      if (recipients.length === 0) {
+        await complete(supabase, alert.id, false, "no_active_staff_email");
+        continue;
+      }
+      try {
+        await sendAlert(alert, recipients);
+        await complete(supabase, alert.id, true, null);
+        sent++;
+      } catch (sendError) {
+        const message = sendError instanceof Error
+          ? sendError.message
+          : "send_failed";
+        console.error("[staff-alert-email] Send failed:", message);
+        await complete(supabase, alert.id, false, message);
+      }
+    }
+
+    return Response.json({ claimed: alerts.length, sent });
+  });
+}
 
 async function complete(
   supabase: SupabaseClient,
@@ -144,7 +184,9 @@ async function sendAlert(alert: QueuedAlert, recipients: string[]) {
 <p style="margin:0 0 16px;font-size:13px;color:#6B6458">Raised ${
       escapeHtml(when)
     }.</p>
-<p style="margin:0"><a href="${url}" style="color:#175C45;font-weight:bold">${escapeHtml(label)}</a></p>
+<p style="margin:0"><a href="${url}" style="color:#175C45;font-weight:bold">${
+      escapeHtml(label)
+    }</a></p>
 </div>
 <p style="max-width:560px;margin:12px auto 0;font-size:12px;color:#8A8274">You receive this because you are active Silarah staff. One email is sent when an alert first fires, and for each privacy-request deadline.</p>
 </body></html>`;

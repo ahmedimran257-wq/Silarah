@@ -49,19 +49,29 @@ export async function pushToUser(
   ttlSeconds: number,
   options: PushOptions = {},
 ): Promise<number> {
-  const tokens = await rpc<{ fcm_token: string; device_id: string; can_ring: boolean }[]>(
+  const tokens = await rpc<
+    { fcm_token: string; device_id: string; can_ring: boolean }[]
+  >(
     supabase,
     "call_service_device_tokens",
     { p_user: userId },
   );
   let sent = 0;
   await Promise.all((tokens ?? []).map(async (row) => {
-    if (options.excludeDeviceId && row.device_id === options.excludeDeviceId) return;
+    if (options.excludeDeviceId && row.device_id === options.excludeDeviceId) {
+      return;
+    }
     if (options.ringOnly && row.can_ring !== true) return;
-    const result = await sendDataPush(row.fcm_token, { ...data, for_user: userId }, ttlSeconds);
+    const result = await sendDataPush(row.fcm_token, {
+      ...data,
+      for_user: userId,
+    }, ttlSeconds);
     if (result === "sent") sent++;
     if (result === "invalid_token") {
-      await supabase.from("user_fcm_tokens").delete().eq("fcm_token", row.fcm_token);
+      await supabase.from("user_fcm_tokens").delete().eq(
+        "fcm_token",
+        row.fcm_token,
+      );
     }
   }));
   return sent;
@@ -77,11 +87,16 @@ export async function endOnStream(
   try {
     await markEnded(config, streamCallId);
   } catch (error) {
-    if (!isNotFound(error) && !/already.*ended|has ended/i.test(String((error as Error).message))) {
+    if (
+      !isNotFound(error) &&
+      !/already.*ended|has ended/i.test(String((error as Error).message))
+    ) {
       throw error;
     }
   }
-  await rpc(supabase, "call_service_stream_end_confirmed", { p_request_id: requestId });
+  await rpc(supabase, "call_service_stream_end_confirmed", {
+    p_request_id: requestId,
+  });
 }
 
 interface SessionInfo {
@@ -110,11 +125,17 @@ export async function settleCall(
   requestId: string,
   attempt: number,
 ): Promise<SettleOutcome> {
-  const info = await rpc<SessionInfo | null>(supabase, "call_service_session_info", {
-    p_request_id: requestId,
-  });
+  const info = await rpc<SessionInfo | null>(
+    supabase,
+    "call_service_session_info",
+    {
+      p_request_id: requestId,
+    },
+  );
   if (!info) return { done: true };
-  if (info.status === "settled" || info.status === "failed") return { done: true };
+  if (info.status === "settled" || info.status === "failed") {
+    return { done: true };
+  }
   if (info.status !== "ended") {
     return { done: false, retrySeconds: 15, error: `not_ended:${info.status}` };
   }
@@ -125,7 +146,12 @@ export async function settleCall(
   const someoneJoined = info.events.some((event) => event.kind === "joined") ||
     info.both_joined_at != null;
   const fromWebhookLog = () =>
-    connectedSecondsFromEvents(info.events, info.caller_id, info.callee_id, info.ended_at);
+    connectedSecondsFromEvents(
+      info.events,
+      info.caller_id,
+      info.callee_id,
+      info.ended_at,
+    );
 
   let connected: number | null = null;
   let source = "stream_participant_sessions";
@@ -134,10 +160,22 @@ export async function settleCall(
     const snapshot = await getCall(config, info.stream_call_id);
     sessionId = snapshot.sessionId ?? sessionId;
     if (sessionId) {
-      const sessions = await participantSessions(config, info.stream_call_id, sessionId);
-      connected = connectedSecondsFromSessions(sessions, info.caller_id, info.callee_id);
+      const sessions = await participantSessions(
+        config,
+        info.stream_call_id,
+        sessionId,
+      );
+      connected = connectedSecondsFromSessions(
+        sessions,
+        info.caller_id,
+        info.callee_id,
+      );
       if (connected === null) {
-        return { done: false, retrySeconds: 10, error: "participant_still_connected" };
+        return {
+          done: false,
+          retrySeconds: 10,
+          error: "participant_still_connected",
+        };
       }
       // Stream's record and ours should agree; if Stream lists no shared
       // time while our log shows both joined, charge from the log.
@@ -163,10 +201,18 @@ export async function settleCall(
       connected = someoneJoined ? fromWebhookLog() : 0;
       source = "webhook_log";
       if (connected === null) {
-        return { done: false, retrySeconds: 120, error: String((error as Error).message) };
+        return {
+          done: false,
+          retrySeconds: 120,
+          error: String((error as Error).message),
+        };
       }
     } else {
-      return { done: false, retrySeconds: 15, error: String((error as Error).message) };
+      return {
+        done: false,
+        retrySeconds: 15,
+        error: String((error as Error).message),
+      };
     }
   }
 
@@ -183,7 +229,11 @@ export async function settleCall(
   if (result.outcome === "not_ended") {
     return { done: false, retrySeconds: 15, error: "not_ended" };
   }
-  return { done: true, charged: result.charged_minutes, connected: connected ?? 0 };
+  return {
+    done: true,
+    charged: result.charged_minutes,
+    connected: connected ?? 0,
+  };
 }
 
 const REJOIN_GRACE_MS = 8_000;
@@ -194,9 +244,13 @@ export async function endIfMemberGone(
   config: StreamConfig,
   requestId: string,
 ): Promise<void> {
-  const info = await rpc<SessionInfo | null>(supabase, "call_service_session_info", {
-    p_request_id: requestId,
-  });
+  const info = await rpc<SessionInfo | null>(
+    supabase,
+    "call_service_session_info",
+    {
+      p_request_id: requestId,
+    },
+  );
   if (!info || !["creating", "active"].includes(info.status)) return;
   // A phone that drops off Wi-Fi rejoins with a new Stream session within
   // seconds. Decide only after it has had the chance to come back.

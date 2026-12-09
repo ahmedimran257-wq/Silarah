@@ -30,9 +30,9 @@ import {
   getCall,
   isNotFound,
   participantSessions,
+  type StreamConfig,
   streamConfigFromEnv,
   streamRequest,
-  type StreamConfig,
   voiceCallTypeBody,
 } from "../_shared/stream_video.ts";
 
@@ -55,7 +55,9 @@ interface Job {
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+  if (req.method !== "POST") {
+    return new Response("Method Not Allowed", { status: 405 });
+  }
   if (!(await isAuthorizedCronRequest(req))) {
     return new Response("Unauthorized", { status: 401 });
   }
@@ -70,16 +72,26 @@ Deno.serve(async (req) => {
   const supabase = adminClient();
 
   if (body.action === "setup") return json(await setup(config));
-  if (body.action === "inspect") return json(await inspect(config, String(body.call_id ?? "")));
+  if (body.action === "inspect") {
+    return json(await inspect(config, String(body.call_id ?? "")));
+  }
   if (body.action === "sessions") {
-    return json(await inspectSessions(config, String(body.call_id ?? ""), String(body.session_id ?? "")));
+    return json(
+      await inspectSessions(
+        config,
+        String(body.call_id ?? ""),
+        String(body.session_id ?? ""),
+      ),
+    );
   }
 
   const started = Date.now();
   let processed = 0;
   const failures: string[] = [];
   while (Date.now() - started < 40_000) {
-    const jobs = await rpc<Job[]>(supabase, "call_service_checkout_jobs", { p_limit: 10 });
+    const jobs = await rpc<Job[]>(supabase, "call_service_checkout_jobs", {
+      p_limit: 10,
+    });
     if (!jobs || jobs.length === 0) break;
     await Promise.all(jobs.map(async (job) => {
       let success = false;
@@ -107,7 +119,9 @@ Deno.serve(async (req) => {
   await supabase.rpc("record_edge_function_result", {
     p_function_name: "call-worker",
     p_success: failures.length === 0,
-    p_error: failures.length ? failures.slice(0, 3).join("; ").slice(0, 300) : null,
+    p_error: failures.length
+      ? failures.slice(0, 3).join("; ").slice(0, 300)
+      : null,
     p_details: { processed },
   });
   return json({ processed, failed: failures.length });
@@ -122,18 +136,33 @@ async function runJob(
 ): Promise<{ success: boolean; retrySeconds?: number; error?: string }> {
   switch (job.kind) {
     case "end_stream_call": {
-      const info = await rpc<Record<string, unknown> | null>(supabase, "call_service_session_info", {
-        p_request_id: job.request_id,
-      });
+      const info = await rpc<Record<string, unknown> | null>(
+        supabase,
+        "call_service_session_info",
+        {
+          p_request_id: job.request_id,
+        },
+      );
       if (!info) return { success: true };
-      await endOnStream(supabase, config, job.request_id!, String(info.stream_call_id));
+      await endOnStream(
+        supabase,
+        config,
+        job.request_id!,
+        String(info.stream_call_id),
+      );
       return { success: true };
     }
     case "join_check": {
-      const info = await rpc<Record<string, unknown> | null>(supabase, "call_service_session_info", {
-        p_request_id: job.request_id,
-      });
-      if (!info || info.status !== "active" || info.both_joined_at) return { success: true };
+      const info = await rpc<Record<string, unknown> | null>(
+        supabase,
+        "call_service_session_info",
+        {
+          p_request_id: job.request_id,
+        },
+      );
+      if (!info || info.status !== "active" || info.both_joined_at) {
+        return { success: true };
+      }
       let both = false;
       try {
         const snapshot = await getCall(config, String(info.stream_call_id));
@@ -143,23 +172,41 @@ async function runJob(
         if (!isNotFound(error)) throw error;
       }
       if (both) {
-        await rpc(supabase, "call_service_mark_both_joined", { p_request_id: job.request_id });
+        await rpc(supabase, "call_service_mark_both_joined", {
+          p_request_id: job.request_id,
+        });
         return { success: true };
       }
-      const ended = await rpc<Record<string, unknown>>(supabase, "call_service_system_end", {
-        p_request_id: job.request_id,
-        p_reason: "join_timeout",
-      });
+      const ended = await rpc<Record<string, unknown>>(
+        supabase,
+        "call_service_system_end",
+        {
+          p_request_id: job.request_id,
+          p_reason: "join_timeout",
+        },
+      );
       if (typeof ended.stream_call_id === "string") {
-        await endOnStream(supabase, config, job.request_id!, ended.stream_call_id);
+        await endOnStream(
+          supabase,
+          config,
+          job.request_id!,
+          ended.stream_call_id,
+        );
       }
       return { success: true };
     }
     case "settle": {
-      const outcome = await settleCall(supabase, config, job.request_id!, job.attempts);
-      return outcome.done
-        ? { success: true }
-        : { success: false, retrySeconds: outcome.retrySeconds, error: outcome.error };
+      const outcome = await settleCall(
+        supabase,
+        config,
+        job.request_id!,
+        job.attempts,
+      );
+      return outcome.done ? { success: true } : {
+        success: false,
+        retrySeconds: outcome.retrySeconds,
+        error: outcome.error,
+      };
     }
     case "cancel_ring": {
       if (job.user_id) {
@@ -171,17 +218,31 @@ async function runJob(
       return { success: true };
     }
     case "missed_push": {
-      const info = await rpc<Record<string, unknown>>(supabase, "call_service_missed_push", {
-        p_request_id: job.request_id,
-      });
+      const info = await rpc<Record<string, unknown>>(
+        supabase,
+        "call_service_missed_push",
+        {
+          p_request_id: job.request_id,
+        },
+      );
       if (info.send !== true) return { success: true };
       // Kept a day: a phone that was off still learns it missed a call.
-      await pushToUser(supabase, String(info.callee_id), missedCallPush(info), MISSED_PUSH_TTL_SECONDS);
+      await pushToUser(
+        supabase,
+        String(info.callee_id),
+        missedCallPush(info),
+        MISSED_PUSH_TTL_SECONDS,
+      );
       return { success: true };
     }
     case "seen_push": {
       if (job.user_id) {
-        await pushToUser(supabase, job.user_id, { type: "call_missed_seen" }, SEEN_PUSH_TTL_SECONDS);
+        await pushToUser(
+          supabase,
+          job.user_id,
+          { type: "call_missed_seen" },
+          SEEN_PUSH_TTL_SECONDS,
+        );
       }
       return { success: true };
     }
@@ -194,7 +255,12 @@ async function runJob(
       if (info.send !== true) return { success: true };
       await Promise.all(info.to.map((row) => {
         const push = planReminderPush(row);
-        return pushToUser(supabase, String(row.user_id), push.data, push.ttlSeconds);
+        return pushToUser(
+          supabase,
+          String(row.user_id),
+          push.data,
+          push.ttlSeconds,
+        );
       }));
       return { success: true };
     }
@@ -217,10 +283,18 @@ async function setup(config: StreamConfig): Promise<Record<string, unknown>> {
   let created = false;
   try {
     await streamRequest(config, "GET", `/video/calltypes/${CALL_TYPE}`);
-    await streamRequest(config, "PUT", `/video/calltypes/${CALL_TYPE}`, typeBody);
+    await streamRequest(
+      config,
+      "PUT",
+      `/video/calltypes/${CALL_TYPE}`,
+      typeBody,
+    );
   } catch (error) {
     if (!isNotFound(error)) throw error;
-    await streamRequest(config, "POST", "/video/calltypes", { name: CALL_TYPE, ...typeBody });
+    await streamRequest(config, "POST", "/video/calltypes", {
+      name: CALL_TYPE,
+      ...typeBody,
+    });
     created = true;
   }
   const callType = await streamRequest<Record<string, unknown>>(
@@ -229,8 +303,12 @@ async function setup(config: StreamConfig): Promise<Record<string, unknown>> {
     `/video/calltypes/${CALL_TYPE}`,
   );
 
-  const webhookUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/stream-webhook`;
-  const app = await streamRequest<{ app?: { event_hooks?: Record<string, unknown>[] } }>(
+  const webhookUrl = `${
+    Deno.env.get("SUPABASE_URL")
+  }/functions/v1/stream-webhook`;
+  const app = await streamRequest<
+    { app?: { event_hooks?: Record<string, unknown>[] } }
+  >(
     config,
     "GET",
     "/app",
@@ -240,8 +318,19 @@ async function setup(config: StreamConfig): Promise<Record<string, unknown>> {
     !(hook.hook_type === "webhook" && hook.webhook_url === webhookUrl)
   ).map((hook) => {
     const copy: Record<string, unknown> = {};
-    for (const key of ["id", "enabled", "hook_type", "webhook_url", "event_types", "product",
-      "timeout_ms", "should_send_custom_events", "callback"]) {
+    for (
+      const key of [
+        "id",
+        "enabled",
+        "hook_type",
+        "webhook_url",
+        "event_types",
+        "product",
+        "timeout_ms",
+        "should_send_custom_events",
+        "callback",
+      ]
+    ) {
       if (key in hook) copy[key] = hook[key];
     }
     return copy;
@@ -261,24 +350,31 @@ async function setup(config: StreamConfig): Promise<Record<string, unknown>> {
       },
     ],
   });
-  const after = await streamRequest<{ app?: Record<string, unknown> }>(config, "GET", "/app");
-  const hooks = ((after.app?.event_hooks ?? []) as Record<string, unknown>[]).map((hook) => ({
-    hook_type: hook.hook_type,
-    enabled: hook.enabled,
-    webhook_url: hook.webhook_url,
-    event_types: hook.event_types,
-  }));
+  const after = await streamRequest<{ app?: Record<string, unknown> }>(
+    config,
+    "GET",
+    "/app",
+  );
+  const hooks = ((after.app?.event_hooks ?? []) as Record<string, unknown>[])
+    .map((hook) => ({
+      hook_type: hook.hook_type,
+      enabled: hook.enabled,
+      webhook_url: hook.webhook_url,
+      event_types: hook.event_types,
+    }));
   return {
     created,
     call_type: {
       name: (callType as Record<string, unknown>).name,
       grants: (callType as Record<string, unknown>).grants,
       settings: (callType as Record<string, unknown>).settings,
-      notification_settings: (callType as Record<string, unknown>).notification_settings,
+      notification_settings:
+        (callType as Record<string, unknown>).notification_settings,
     },
     event_hooks: hooks,
     compression: after.app?.enable_hook_payload_compression ?? null,
-    guest_user_creation_disabled: after.app?.guest_user_creation_disabled ?? null,
+    guest_user_creation_disabled: after.app?.guest_user_creation_disabled ??
+      null,
   };
 }
 
@@ -295,7 +391,10 @@ async function inspectSessions(
 }
 
 /** Read-only view of one call for the staging gates (no secrets). */
-async function inspect(config: StreamConfig, callId: string): Promise<Record<string, unknown>> {
+async function inspect(
+  config: StreamConfig,
+  callId: string,
+): Promise<Record<string, unknown>> {
   if (!/^[a-z0-9]{32}$/.test(callId)) return { error: "bad_call_id" };
   const call = await streamRequest<Record<string, unknown>>(
     config,
@@ -304,4 +403,3 @@ async function inspect(config: StreamConfig, callId: string): Promise<Record<str
   );
   return call;
 }
-

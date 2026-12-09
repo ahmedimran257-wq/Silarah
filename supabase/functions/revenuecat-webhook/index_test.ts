@@ -176,7 +176,9 @@ function event(overrides: Record<string, unknown> = {}) {
 }
 
 const applyCall = (db: Backend) =>
-  db.rpcCalls.find((call) => call.fn === "apply_revenuecat_subscription_and_minutes")
+  db.rpcCalls.find((call) =>
+    call.fn === "apply_revenuecat_subscription_and_minutes"
+  )
     ?.body;
 const notified = (db: Backend) =>
   db.rpcCalls.some((call) => call.fn === "queue_notification");
@@ -577,14 +579,21 @@ Deno.test("pack purchase credits minutes on the server, never Premium", async ()
 Deno.test("pack with a purchase-option suffix maps to the product", async () => {
   const db = backend();
   await deliver(db, packEvent({ product_id: "silarah_calls_350:buy" }));
-  assertEquals(callRpc(db, "call_service_credit_pack")?.p_product_id, "silarah_calls_350");
+  assertEquals(
+    callRpc(db, "call_service_credit_pack")?.p_product_id,
+    "silarah_calls_350",
+  );
 });
 
 Deno.test("pack refund removes minutes", async () => {
   const db = backend({ callResult: { applied: true, minutes: -20 } });
   const response = await deliver(
     db,
-    packEvent({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT", price: -0.23 }),
+    packEvent({
+      type: "CANCELLATION",
+      cancel_reason: "CUSTOMER_SUPPORT",
+      price: -0.23,
+    }),
   );
   assertEquals(response.status, 200);
   assert(callRpc(db, "call_service_refund_pack"));
@@ -606,11 +615,13 @@ Deno.test("pack database failure asks RevenueCat to retry", async () => {
 });
 
 Deno.test("pack from another app, store or sandbox stranger is rejected", async () => {
-  for (const overrides of [
-    { app_id: "someone_else" },
-    { store: "APP_STORE" },
-    { environment: "SANDBOX" },
-  ]) {
+  for (
+    const overrides of [
+      { app_id: "someone_else" },
+      { store: "APP_STORE" },
+      { environment: "SANDBOX" },
+    ]
+  ) {
     const db = backend();
     const response = await deliver(db, packEvent(overrides));
     assertEquals(response.status, 400, JSON.stringify(overrides));
@@ -620,9 +631,14 @@ Deno.test("pack from another app, store or sandbox stranger is rejected", async 
 
 Deno.test("a finance retry reuses the same atomic subscription and minute adjustment", async () => {
   const purchaseTime = Date.now() - DAY;
-  const refund = event({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT",
-    expiration_at_ms: Date.now() - 1000, price_in_purchased_currency: -299,
-    transaction_id: "fixture-payment", purchased_at_ms: purchaseTime });
+  const refund = event({
+    type: "CANCELLATION",
+    cancel_reason: "CUSTOMER_SUPPORT",
+    expiration_at_ms: Date.now() - 1000,
+    price_in_purchased_currency: -299,
+    transaction_id: "fixture-payment",
+    purchased_at_ms: purchaseTime,
+  });
   const db = backend({ financeError: true });
   assertEquals((await deliver(db, refund)).status, 500);
   const first = applyCall(db)!;
@@ -642,7 +658,11 @@ Deno.test("a wallet failure retries the entire subscription transaction", async 
   const db = backend({ applyError: true });
   const response = await deliver(
     db,
-    event({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT", expiration_at_ms: Date.now() - 1000 }),
+    event({
+      type: "CANCELLATION",
+      cancel_reason: "CUSTOMER_SUPPORT",
+      expiration_at_ms: Date.now() - 1000,
+    }),
   );
   assertEquals(response.status, 500);
   assertEquals(booked(db).length, 0);
@@ -678,48 +698,76 @@ Deno.test("a pack paid by an anonymous store account is kept for staff, never dr
 });
 
 Deno.test("a pack for an account that no longer exists is kept too", async () => {
-  const db = backend({ callResult: { applied: false, reason: "unknown_user" } });
+  const db = backend({
+    callResult: { applied: false, reason: "unknown_user" },
+  });
   const response = await deliver(db, packEvent());
   assertEquals(response.status, 200);
   assert(callRpc(db, "call_service_credit_pack"));
-  assertEquals(callRpc(db, "call_service_store_unclaimed_pack")?.p_reason, "unknown_user");
+  assertEquals(
+    callRpc(db, "call_service_store_unclaimed_pack")?.p_reason,
+    "unknown_user",
+  );
 });
 
 Deno.test("keeping an unclaimed pack that fails asks RevenueCat to retry", async () => {
   const db = backend({ callResult: { __error: true } });
   const response = await deliver(
     db,
-    packEvent({ app_user_id: "$RCAnonymousID:fixture", original_app_user_id: "$RCAnonymousID:fixture" }),
+    packEvent({
+      app_user_id: "$RCAnonymousID:fixture",
+      original_app_user_id: "$RCAnonymousID:fixture",
+    }),
   );
   assertEquals(response.status, 500);
 });
 
 Deno.test("a pack refund is matched by transaction and tells the member who had it", async () => {
   const OTHER = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
-  const db = backend({ callResult: { applied: true, minutes: -20, user_id: OTHER } });
-  await deliver(db, packEvent({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT", price: -0.23 }));
+  const db = backend({
+    callResult: { applied: true, minutes: -20, user_id: OTHER },
+  });
+  await deliver(
+    db,
+    packEvent({
+      type: "CANCELLATION",
+      cancel_reason: "CUSTOMER_SUPPORT",
+      price: -0.23,
+    }),
+  );
   const refund = callRpc(db, "call_service_refund_pack");
   assertEquals(refund?.p_app_user_id, MEMBER);
   assertEquals(refund?.p_transaction_id, "GPA.3300-0000-0000-00001");
   assertEquals(
-    db.rpcCalls.find((call) => call.fn === "queue_notification")?.body.p_user_id,
+    db.rpcCalls.find((call) => call.fn === "queue_notification")?.body
+      .p_user_id,
     OTHER,
   );
 });
 
 Deno.test("a refund waiting for its purchase sends no notice", async () => {
-  const db = backend({ callResult: { applied: false, reason: "pending_purchase" } });
-  const response = await deliver(db, packEvent({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" }));
+  const db = backend({
+    callResult: { applied: false, reason: "pending_purchase" },
+  });
+  const response = await deliver(
+    db,
+    packEvent({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" }),
+  );
   assertEquals(response.status, 200);
   assertEquals(notified(db), false);
 });
 
 Deno.test("a reversed pack refund gives the minutes back", async () => {
   for (const type of ["REFUND_REVERSED", "UNCANCELLATION"]) {
-    const db = backend({ callResult: { applied: true, minutes: 20, user_id: MEMBER } });
+    const db = backend({
+      callResult: { applied: true, minutes: 20, user_id: MEMBER },
+    });
     const response = await deliver(db, packEvent({ type }));
     assertEquals(response.status, 200, type);
-    assertEquals(callRpc(db, "call_service_reverse_pack_refund")?.p_transaction_id, "GPA.3300-0000-0000-00001");
+    assertEquals(
+      callRpc(db, "call_service_reverse_pack_refund")?.p_transaction_id,
+      "GPA.3300-0000-0000-00001",
+    );
     assertEquals(callRpc(db, "call_service_credit_pack"), undefined, type);
     assert(notified(db), type);
   }
@@ -761,7 +809,11 @@ Deno.test("a Premium purchase is booked with the price the member paid", async (
   const db = backend({ claimRows: [{ id: "outbox-1" }] });
   await deliver(
     db,
-    event({ tax_percentage: 0.1525, commission_percentage: 0.15, country_code: "IN" }),
+    event({
+      tax_percentage: 0.1525,
+      commission_percentage: 0.15,
+      country_code: "IN",
+    }),
   );
   const [row] = booked(db);
   assertEquals(row.type, "INITIAL_PURCHASE");
@@ -783,7 +835,9 @@ Deno.test("a refund is booked as a negative amount", async () => {
       price_in_purchased_currency: -299,
     }),
   );
-  assertEquals(booked(db).map((row) => row.price_in_purchased_currency), [-299]);
+  assertEquals(booked(db).map((row) => row.price_in_purchased_currency), [
+    -299,
+  ]);
 });
 
 Deno.test("events without a charge book nothing", async () => {
@@ -804,7 +858,11 @@ Deno.test("a call pack is booked before its minutes are credited", async () => {
   const db = backend();
   await deliver(
     db,
-    packEvent({ price: 1.12, price_in_purchased_currency: 99, product_id: "silarah_calls_150" }),
+    packEvent({
+      price: 1.12,
+      price_in_purchased_currency: 99,
+      product_id: "silarah_calls_150",
+    }),
   );
   const names = db.rpcCalls.map((call) => call.fn);
   const bookedAt = names.indexOf("finance_record_store_event");

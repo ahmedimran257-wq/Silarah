@@ -1,5 +1,9 @@
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { renderAccountEmail, renderPrivacyEmail, renderStaffAccessEmail } from "./index.ts";
+import {
+  renderAccountEmail,
+  renderPrivacyEmail,
+  renderStaffAccessEmail,
+} from "./index.ts";
 
 const now = new Date("2026-11-14T06:00:00Z");
 
@@ -80,7 +84,10 @@ Deno.test("privacy confirmation gives the reference, type and response date", ()
   });
   assertEquals(email.subject, "We received your privacy request");
   assertStringIncludes(email.text, "we will respond by 5 December 2026");
-  assertStringIncludes(email.text, "Reference: 6f1c2a9e-0000-4000-8000-000000000001");
+  assertStringIncludes(
+    email.text,
+    "Reference: 6f1c2a9e-0000-4000-8000-000000000001",
+  );
   assertStringIncludes(email.text, "Type: Erasure of your data");
   assertStringIncludes(email.html, "Assalamu alaikum Ayesha,");
 });
@@ -97,7 +104,10 @@ Deno.test("privacy answer email points to the app, not the response text", () =>
   });
   assertEquals(email.subject, "We have answered your privacy request");
   assertStringIncludes(email.text, "Settings > Privacy requests");
-  assertStringIncludes(email.text, "Reference: 6f1c2a9e-0000-4000-8000-000000000002");
+  assertStringIncludes(
+    email.text,
+    "Reference: 6f1c2a9e-0000-4000-8000-000000000002",
+  );
 });
 
 Deno.test("privacy email escapes the member's name", () => {
@@ -127,7 +137,10 @@ Deno.test("staff invite names the role, the steps and when the link expires", ()
   });
   assertEquals(email.subject, "You are invited to Silarah Operations");
   assertStringIncludes(email.text, "Support access to Silarah Operations");
-  assertStringIncludes(email.text, "https://admin.silarah.com/auth/accept?token=");
+  assertStringIncludes(
+    email.text,
+    "https://admin.silarah.com/auth/accept?token=",
+  );
   assertStringIncludes(email.text, "until 1 December");
   assertStringIncludes(email.html, "Set up my access");
   assert(!email.text.includes("already has a Silarah account"));

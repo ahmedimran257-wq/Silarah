@@ -4,7 +4,9 @@ import { type PurgeJob, runPurgeRounds } from "./index.ts";
 // A fake queue with the same rules as checkout_account_purge_jobs and
 // finish_account_purge_phase: an advanced job is due again at once, a failed
 // phase backs off and is not handed out again in this run.
-function fakeQueue(jobs: { user_id: string; phase: string; failAt?: string }[]) {
+function fakeQueue(
+  jobs: { user_id: string; phase: string; failAt?: string }[],
+) {
   const state = jobs.map((job) => ({ ...job, due: true, done: false }));
   const order = ["storage", "auth", "database", "completed"];
   return {
@@ -59,7 +61,9 @@ Deno.test("a failing phase stops that job but not the others", async () => {
 
 Deno.test("rounds and time are bounded", async () => {
   const queue = fakeQueue([{ user_id: "a", phase: "storage" }]);
-  const limited = await runPurgeRounds(queue.checkout, queue.process, { maxRounds: 2 });
+  const limited = await runPurgeRounds(queue.checkout, queue.process, {
+    maxRounds: 2,
+  });
   assertEquals(limited.rounds, 2);
   assertEquals(queue.state[0].phase, "database");
 
@@ -73,11 +77,19 @@ Deno.test("rounds and time are bounded", async () => {
 });
 
 Deno.test("the queue being unavailable is reported only before any work", async () => {
-  const first = await runPurgeRounds(() => Promise.resolve(null), () => Promise.resolve(true));
+  const first = await runPurgeRounds(
+    () => Promise.resolve(null),
+    () => Promise.resolve(true),
+  );
   assertEquals(first.queueUnavailable, true);
   let calls = 0;
   const later = await runPurgeRounds(
-    () => Promise.resolve(calls++ === 0 ? [{ user_id: "a", phase: "storage", lease_token: "t" }] : null),
+    () =>
+      Promise.resolve(
+        calls++ === 0
+          ? [{ user_id: "a", phase: "storage", lease_token: "t" }]
+          : null,
+      ),
     () => Promise.resolve(true),
   );
   assertEquals(later.queueUnavailable, false);

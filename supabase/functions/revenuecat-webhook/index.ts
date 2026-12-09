@@ -87,7 +87,9 @@ Deno.serve(async (req: Request) => {
   // Call-minute packs are consumables with NO entitlement (an entitlement
   // would grant Premium forever), so they never reach the subscription path
   // below. Minutes are granted only here, never from the app.
-  if (typeof event.product_id === "string" && isCallPackProduct(event.product_id)) {
+  if (
+    typeof event.product_id === "string" && isCallPackProduct(event.product_id)
+  ) {
     return await handleCallPackEvent(event);
   }
 
@@ -668,24 +670,40 @@ export function isCallPackProduct(productId: string): boolean {
 
 async function handleCallPackEvent(event: RevenueCatEvent): Promise<Response> {
   if (event.app_id !== REVENUECAT_EXPECTED_APP_ID) {
-    return new Response("Bad Request: event is outside the production app", { status: 400 });
+    return new Response("Bad Request: event is outside the production app", {
+      status: 400,
+    });
   }
   const allowedSandboxTester = event.environment === "SANDBOX" &&
     REVENUECAT_SANDBOX_TESTER_IDS.has(event.app_user_id);
-  if (event.environment !== REVENUECAT_EXPECTED_ENVIRONMENT && !allowedSandboxTester) {
-    return new Response("Bad Request: event is outside the production app", { status: 400 });
+  if (
+    event.environment !== REVENUECAT_EXPECTED_ENVIRONMENT &&
+    !allowedSandboxTester
+  ) {
+    return new Response("Bad Request: event is outside the production app", {
+      status: 400,
+    });
   }
-  if (typeof event.store !== "string" || !REVENUECAT_ALLOWED_STORES.has(event.store)) {
-    return new Response("Bad Request: event is outside the production app", { status: 400 });
+  if (
+    typeof event.store !== "string" ||
+    !REVENUECAT_ALLOWED_STORES.has(event.store)
+  ) {
+    return new Response("Bad Request: event is outside the production app", {
+      status: 400,
+    });
   }
   if (
     event.original_app_user_id != null &&
     event.original_app_user_id !== event.app_user_id &&
     !event.aliases?.includes(event.app_user_id)
   ) {
-    return new Response("Bad Request: event is outside the production app", { status: 400 });
+    return new Response("Bad Request: event is outside the production app", {
+      status: 400,
+    });
   }
-  if (Array.isArray(event.entitlement_ids) && event.entitlement_ids.length > 0) {
+  if (
+    Array.isArray(event.entitlement_ids) && event.entitlement_ids.length > 0
+  ) {
     // A pack must never carry an entitlement. Minutes are still credited
     // (the member paid), but staff must remove the attachment in RevenueCat.
     console.error(
@@ -697,7 +715,8 @@ async function handleCallPackEvent(event: RevenueCatEvent): Promise<Response> {
 
   const supabase = createAdminClient();
   const member = isUuid(event.app_user_id) ? event.app_user_id : null;
-  const transactionId = event.transaction_id ?? event.original_transaction_id ?? "";
+  const transactionId = event.transaction_id ?? event.original_transaction_id ??
+    "";
   const productId = callPackProductId(event.product_id!);
   const args = {
     p_event_id: event.id,
@@ -717,29 +736,50 @@ async function handleCallPackEvent(event: RevenueCatEvent): Promise<Response> {
       if (error) return packFailure("call_service_credit_pack", error.message);
       if (data?.reason !== "unknown_user") {
         if (data?.applied) {
-          await notifyPack(supabase, member, "added", Number(data.minutes ?? 0));
+          await notifyPack(
+            supabase,
+            member,
+            "added",
+            Number(data.minutes ?? 0),
+          );
         }
         return packDone(event, data);
       }
     }
-    const { data, error } = await supabase.rpc("call_service_store_unclaimed_pack", {
-      p_event_id: event.id,
-      p_app_user_id: event.app_user_id,
-      p_aliases: stringList(event.aliases).concat(stringList([event.original_app_user_id])),
-      p_product_id: productId,
-      p_transaction_id: transactionId,
-      p_store: event.store,
-      p_environment: event.environment ?? null,
-      p_event_at: new Date(event.event_timestamp_ms!).toISOString(),
-      p_reason: member ? "unknown_user" : "not_a_member",
-    });
-    if (error) return packFailure("call_service_store_unclaimed_pack", error.message);
+    const { data, error } = await supabase.rpc(
+      "call_service_store_unclaimed_pack",
+      {
+        p_event_id: event.id,
+        p_app_user_id: event.app_user_id,
+        p_aliases: stringList(event.aliases).concat(
+          stringList([event.original_app_user_id]),
+        ),
+        p_product_id: productId,
+        p_transaction_id: transactionId,
+        p_store: event.store,
+        p_environment: event.environment ?? null,
+        p_event_at: new Date(event.event_timestamp_ms!).toISOString(),
+        p_reason: member ? "unknown_user" : "not_a_member",
+      },
+    );
+    if (error) {
+      return packFailure("call_service_store_unclaimed_pack", error.message);
+    }
     if (data?.claimed && data?.credit?.applied) {
-      await notifyPack(supabase, String(data.user_id), "added", Number(data.credit.minutes ?? 0));
+      await notifyPack(
+        supabase,
+        String(data.user_id),
+        "added",
+        Number(data.credit.minutes ?? 0),
+      );
     }
     console.warn(
       `[revenuecat-webhook] Call pack paid by a store account that is not a member: ${
-        data?.claimed ? "credited through an alias" : data?.stored ? "kept for staff" : data?.reason
+        data?.claimed
+          ? "credited through an alias"
+          : data?.stored
+          ? "kept for staff"
+          : data?.reason
       }`,
     );
     return new Response("OK", { status: 200 });
@@ -752,7 +792,9 @@ async function handleCallPackEvent(event: RevenueCatEvent): Promise<Response> {
   if (event.type === "CANCELLATION") {
     rpcName = "call_service_refund_pack";
     kind = "removed";
-  } else if (event.type === "REFUND_REVERSED" || event.type === "UNCANCELLATION") {
+  } else if (
+    event.type === "REFUND_REVERSED" || event.type === "UNCANCELLATION"
+  ) {
     rpcName = "call_service_reverse_pack_refund";
     kind = "restored";
   } else {
@@ -765,7 +807,12 @@ async function handleCallPackEvent(event: RevenueCatEvent): Promise<Response> {
   });
   if (error) return packFailure(rpcName, error.message);
   if (data?.applied && data?.user_id) {
-    await notifyPack(supabase, String(data.user_id), kind, Number(data.minutes ?? 0));
+    await notifyPack(
+      supabase,
+      String(data.user_id),
+      kind,
+      Number(data.minutes ?? 0),
+    );
   }
   return packDone(event, data);
 }
@@ -780,34 +827,52 @@ async function handleTransfer(event: RevenueCatEvent): Promise<Response> {
     return new Response("OK", { status: 200 });
   }
   const supabase = createAdminClient();
-  const { data, error } = await supabase.rpc("call_service_claim_unclaimed_packs", {
-    p_user: to[0],
-    p_app_ids: from,
-    p_source: "transfer",
-  });
-  if (error) return packFailure("call_service_claim_unclaimed_packs", error.message);
+  const { data, error } = await supabase.rpc(
+    "call_service_claim_unclaimed_packs",
+    {
+      p_user: to[0],
+      p_app_ids: from,
+      p_source: "transfer",
+    },
+  );
+  if (error) {
+    return packFailure("call_service_claim_unclaimed_packs", error.message);
+  }
   if (Number(data?.claimed ?? 0) > 0) {
     await notifyPack(supabase, to[0], "added", null);
   }
-  console.log(`[revenuecat-webhook] TRANSFER: ${Number(data?.claimed ?? 0)} call pack(s) credited.`);
+  console.log(
+    `[revenuecat-webhook] TRANSFER: ${
+      Number(data?.claimed ?? 0)
+    } call pack(s) credited.`,
+  );
   return new Response("OK", { status: 200 });
 }
 
 // A member's event lists the anonymous IDs their store account had: packs
 // paid under those IDs are theirs. Best effort; staff can still credit.
-async function claimAliasedPacks(supabase: AdminClient, event: RevenueCatEvent) {
+async function claimAliasedPacks(
+  supabase: AdminClient,
+  event: RevenueCatEvent,
+) {
   if (!isUuid(event.app_user_id)) return;
   const ids = stringList(event.aliases)
     .concat(stringList([event.original_app_user_id]))
     .filter((id) => id !== event.app_user_id && !isUuid(id));
   if (ids.length === 0) return;
-  const { data, error } = await supabase.rpc("call_service_claim_unclaimed_packs", {
-    p_user: event.app_user_id,
-    p_app_ids: [...new Set(ids)],
-    p_source: "alias",
-  });
+  const { data, error } = await supabase.rpc(
+    "call_service_claim_unclaimed_packs",
+    {
+      p_user: event.app_user_id,
+      p_app_ids: [...new Set(ids)],
+      p_source: "alias",
+    },
+  );
   if (error) {
-    console.error("[revenuecat-webhook] Aliased call packs not claimed:", error.message);
+    console.error(
+      "[revenuecat-webhook] Aliased call packs not claimed:",
+      error.message,
+    );
   } else if (Number(data?.claimed ?? 0) > 0) {
     await notifyPack(supabase, event.app_user_id, "added", null);
   }
@@ -831,12 +896,14 @@ async function notifyPack(
     removed: {
       type: "call_minutes_refunded",
       title: "Call minutes removed",
-      body: `${count} call minutes were removed because Google Play refunded your minute pack.`,
+      body:
+        `${count} call minutes were removed because Google Play refunded your minute pack.`,
     },
     restored: {
       type: "call_minutes_added",
       title: "Call minutes restored",
-      body: `${count} call minutes were given back because Google Play reversed the refund.`,
+      body:
+        `${count} call minutes were given back because Google Play reversed the refund.`,
     },
   }[kind];
   const { error } = await supabase.rpc("queue_notification", {
@@ -847,7 +914,10 @@ async function notifyPack(
     p_deep_link: null,
   });
   if (error) {
-    console.error("[revenuecat-webhook] Pack notice not queued:", error.message);
+    console.error(
+      "[revenuecat-webhook] Pack notice not queued:",
+      error.message,
+    );
   }
 }
 
@@ -856,7 +926,10 @@ function packFailure(rpcName: string, message: string): Response {
   return new Response("Internal Server Error", { status: 500 });
 }
 
-function packDone(event: RevenueCatEvent, data: Record<string, unknown> | null): Response {
+function packDone(
+  event: RevenueCatEvent,
+  data: Record<string, unknown> | null,
+): Response {
   console.log(
     `[revenuecat-webhook] Call pack ${event.type}: ${
       data?.applied ? "applied" : data?.reason ?? "not applied"
@@ -867,7 +940,9 @@ function packDone(event: RevenueCatEvent, data: Record<string, unknown> | null):
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string" && item.length > 0 && item.length <= 200)
+    ? value.filter((item): item is string =>
+      typeof item === "string" && item.length > 0 && item.length <= 200
+    )
     : [];
 }
 

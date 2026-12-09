@@ -288,7 +288,9 @@ export function renderPrivacyEmail(
         ["Response by", escapeHtml(due)],
       ]),
       paragraph(
-        `You can follow it in ${escapeHtml(where)}. Keep the reference if you write to us at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.`,
+        `You can follow it in ${
+          escapeHtml(where)
+        }. Keep the reference if you write to us at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.`,
       ),
       signOff("The Silarah team"),
     ].join("\n");
@@ -324,9 +326,9 @@ export function renderPrivacyEmail(
   const body = [
     hello,
     paragraph(
-      `We have answered your request (${escapeHtml(kind.toLowerCase())}). Open ${
-        escapeHtml(where)
-      } to read our response.`,
+      `We have answered your request (${
+        escapeHtml(kind.toLowerCase())
+      }). Open ${escapeHtml(where)} to read our response.`,
     ),
     detailList("Your request", [["Reference", escapeHtml(row.request_id)]]),
     paragraph(
@@ -408,23 +410,36 @@ export function renderStaffAccessEmail(
     const body = [
       hello,
       paragraph(
-        `You have been given <strong>${escapeHtml(role)}</strong> access to Silarah Operations, the staff panel at admin.silarah.com.`,
+        `You have been given <strong>${
+          escapeHtml(role)
+        }</strong> access to Silarah Operations, the staff panel at admin.silarah.com.`,
       ),
       steps("How to start", [
         ["Open the link", "Press Continue on the page it opens."],
-        ["Choose a password", "At least 12 characters, with letters and a number."],
-        ["Add an authenticator", "Scan the code with Google Authenticator or a similar app. Every sign-in asks for it."],
+        [
+          "Choose a password",
+          "At least 12 characters, with letters and a number.",
+        ],
+        [
+          "Add an authenticator",
+          "Scan the code with Google Authenticator or a similar app. Every sign-in asks for it.",
+        ],
       ]),
       button("Set up my access", row.link),
       memberNote ? note(escapeHtml(memberNote)) : "",
-      paragraph(`The link works once, until ${escapeHtml(until)}. If it expires, ask a super admin to resend the invite.`),
+      paragraph(
+        `The link works once, until ${
+          escapeHtml(until)
+        }. If it expires, ask a super admin to resend the invite.`,
+      ),
       signOff("The Silarah team"),
     ].join("\n");
     return {
       subject,
       html: renderEmailLayout({
         title: subject,
-        preheader: `${role} access to the Silarah staff panel. The link works until ${until}.`,
+        preheader:
+          `${role} access to the Silarah staff panel. The link works until ${until}.`,
         eyebrow: "Staff access",
         heading: "Your staff access is ready",
         body,
@@ -447,18 +462,28 @@ export function renderStaffAccessEmail(
         "The Silarah team",
         "",
         STAFF_REASON,
-      ].filter((line, index, all) => line !== "" || all[index - 1] !== "").join("\n"),
+      ].filter((line, index, all) => line !== "" || all[index - 1] !== "").join(
+        "\n",
+      ),
     };
   }
 
   const subject = "Reset your Silarah staff password";
   const body = [
     hello,
-    paragraph("Use this link to choose a new password for the Silarah staff panel."),
+    paragraph(
+      "Use this link to choose a new password for the Silarah staff panel.",
+    ),
     button("Choose a new password", row.link),
-    paragraph(`It works once, until ${escapeHtml(until)}. You still confirm with your authenticator afterwards.`),
+    paragraph(
+      `It works once, until ${
+        escapeHtml(until)
+      }. You still confirm with your authenticator afterwards.`,
+    ),
     memberNote ? note(escapeHtml(memberNote)) : "",
-    paragraph("If you did not ask for this, ignore this email. Your password stays the same."),
+    paragraph(
+      "If you did not ask for this, ignore this email. Your password stays the same.",
+    ),
     signOff("The Silarah team"),
   ].join("\n");
   return {
@@ -485,15 +510,24 @@ export function renderStaffAccessEmail(
       "The Silarah team",
       "",
       STAFF_REASON,
-    ].filter((line, index, all) => line !== "" || all[index - 1] !== "").join("\n"),
+    ].filter((line, index, all) => line !== "" || all[index - 1] !== "").join(
+      "\n",
+    ),
   };
 }
 
-async function sendStaffAccessEmails(supabase: SupabaseClient): Promise<{ claimed: number; sent: number }> {
-  const { data, error } = await supabase.rpc("claim_staff_access_emails", { p_limit: 10 });
+async function sendStaffAccessEmails(
+  supabase: SupabaseClient,
+): Promise<{ claimed: number; sent: number }> {
+  const { data, error } = await supabase.rpc("claim_staff_access_emails", {
+    p_limit: 10,
+  });
   if (error) {
     // Before migration 342 the RPC does not exist.
-    console.error("[account-email] Could not claim staff emails:", error.message);
+    console.error(
+      "[account-email] Could not claim staff emails:",
+      error.message,
+    );
     return { claimed: 0, sent: 0 };
   }
   const rows = (data ?? []) as QueuedStaffAccessEmail[];
@@ -520,19 +554,27 @@ async function sendStaffAccessEmails(supabase: SupabaseClient): Promise<{ claime
       await done(true, null);
       sent += 1;
     } catch (sendError) {
-      await done(false, sendError instanceof Error ? sendError.message : "send_failed");
+      await done(
+        false,
+        sendError instanceof Error ? sendError.message : "send_failed",
+      );
     }
   }
   return { claimed: rows.length, sent };
 }
 
-async function sendPrivacyEmails(supabase: SupabaseClient): Promise<{ claimed: number; sent: number }> {
+async function sendPrivacyEmails(
+  supabase: SupabaseClient,
+): Promise<{ claimed: number; sent: number }> {
   const { data, error } = await supabase.rpc("claim_privacy_request_emails", {
     p_limit: 10,
   });
   if (error) {
     // Before migration 340 the RPC does not exist; account emails still go out.
-    console.error("[account-email] Could not claim privacy emails:", error.message);
+    console.error(
+      "[account-email] Could not claim privacy emails:",
+      error.message,
+    );
     return { claimed: 0, sent: 0 };
   }
   const rows = (data ?? []) as QueuedPrivacyEmail[];
@@ -559,7 +601,10 @@ async function sendPrivacyEmails(supabase: SupabaseClient): Promise<{ claimed: n
       await done(true, null);
       sent += 1;
     } catch (sendError) {
-      await done(false, sendError instanceof Error ? sendError.message : "send_failed");
+      await done(
+        false,
+        sendError instanceof Error ? sendError.message : "send_failed",
+      );
     }
   }
   return { claimed: rows.length, sent };
@@ -629,11 +674,14 @@ if (import.meta.main) {
     }
     const privacy = await sendPrivacyEmails(supabase);
     const staff = await sendStaffAccessEmails(supabase);
-    return new Response(JSON.stringify({ claimed: rows.length, sent, privacy, staff }), {
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store",
+    return new Response(
+      JSON.stringify({ claimed: rows.length, sent, privacy, staff }),
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        },
       },
-    });
+    );
   });
 }

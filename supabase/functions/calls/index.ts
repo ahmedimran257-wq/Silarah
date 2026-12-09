@@ -37,7 +37,8 @@ import {
   userToken,
 } from "../_shared/stream_video.ts";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function reply(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -63,7 +64,9 @@ async function authenticatedUserId(req: Request): Promise<string | null> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
 
   let body: Record<string, unknown>;
@@ -96,10 +99,14 @@ Deno.serve(async (req) => {
         windowSeconds: 600,
       });
       if (!limit.allowed) return reply({ outcome: "not_found" });
-      const result = await rpc<Record<string, unknown>>(supabase, "call_service_decline_with_token", {
-        p_request_id: requestId,
-        p_token: token,
-      });
+      const result = await rpc<Record<string, unknown>>(
+        supabase,
+        "call_service_decline_with_token",
+        {
+          p_request_id: requestId,
+          p_token: token,
+        },
+      );
       if (result.outcome === "declined") {
         await signalDeclined(supabase, requestId, String(result.callee_id));
       }
@@ -121,10 +128,14 @@ Deno.serve(async (req) => {
         windowSeconds: 600,
       });
       if (!limit.allowed) return reply({ outcome: "not_found" });
-      const result = await rpc<Record<string, unknown>>(supabase, "call_service_ring_delivered", {
-        p_request_id: requestId,
-        p_token: token,
-      });
+      const result = await rpc<Record<string, unknown>>(
+        supabase,
+        "call_service_ring_delivered",
+        {
+          p_request_id: requestId,
+          p_token: token,
+        },
+      );
       return reply({ outcome: result.outcome });
     }
 
@@ -137,7 +148,13 @@ Deno.serve(async (req) => {
       case "status":
       case "join":
         if (!UUID.test(requestId)) return reply({ outcome: "not_found" });
-        return await join(supabase, config, userId, requestId, action === "join");
+        return await join(
+          supabase,
+          config,
+          userId,
+          requestId,
+          action === "join",
+        );
       case "accept":
         if (!UUID.test(requestId)) return reply({ outcome: "not_found" });
         return await accept(
@@ -145,11 +162,19 @@ Deno.serve(async (req) => {
           config,
           userId,
           requestId,
-          typeof body.device_id === "string" ? body.device_id.slice(0, 200) : null,
+          typeof body.device_id === "string"
+            ? body.device_id.slice(0, 200)
+            : null,
         );
       case "end":
         if (!UUID.test(requestId)) return reply({ outcome: "not_found" });
-        return await end(supabase, config, userId, requestId, String(body.reason ?? "hangup"));
+        return await end(
+          supabase,
+          config,
+          userId,
+          requestId,
+          String(body.reason ?? "hangup"),
+        );
       case "extend":
         if (!UUID.test(requestId)) return reply({ outcome: "not_found" });
         return await extend(supabase, config, userId, requestId);
@@ -165,7 +190,11 @@ Deno.serve(async (req) => {
 type Admin = ReturnType<typeof adminClient>;
 type Config = NonNullable<ReturnType<typeof streamConfigFromEnv>>;
 
-async function start(supabase: Admin, userId: string, matchId: string): Promise<Response> {
+async function start(
+  supabase: Admin,
+  userId: string,
+  matchId: string,
+): Promise<Response> {
   if (!UUID.test(matchId)) return reply({ outcome: "not_allowed" });
   const limit = await consumeDistributedRateLimit(supabase, {
     scope: "call_start",
@@ -175,25 +204,36 @@ async function start(supabase: Admin, userId: string, matchId: string): Promise<
   });
   if (!limit.allowed) return reply({ outcome: "rate_limited" });
 
-  const result = await rpc<Record<string, unknown>>(supabase, "call_service_request", {
-    p_caller: userId,
-    p_match_id: matchId,
-  });
+  const result = await rpc<Record<string, unknown>>(
+    supabase,
+    "call_service_request",
+    {
+      p_caller: userId,
+      p_match_id: matchId,
+    },
+  );
   if (result.outcome !== "ringing") {
     // Never pass internal reasons to the caller (spec 4.1), except quiet
     // hours (333): the caller is told, with when calls ring again. What may
     // be told is decided in one place, call_service_unrung_notice.
-    const notice = result.outcome === "unavailable" && typeof result.request_id === "string"
-      ? await rpc<Record<string, unknown>>(supabase, "call_service_unrung_notice", {
-        p_caller: userId,
-        p_request_id: result.request_id,
-      })
-      : {};
+    const notice =
+      result.outcome === "unavailable" && typeof result.request_id === "string"
+        ? await rpc<Record<string, unknown>>(
+          supabase,
+          "call_service_unrung_notice",
+          {
+            p_caller: userId,
+            p_request_id: result.request_id,
+          },
+        )
+        : {};
     return reply({
       outcome: result.outcome,
       request_id: result.request_id ?? null,
       retry_after: result.retry_after ?? null,
-      ...(notice.reason === "quiet_hours" ? { reason: "quiet_hours", quiet_until: notice.quiet_until } : {}),
+      ...(notice.reason === "quiet_hours"
+        ? { reason: "quiet_hours", quiet_until: notice.quiet_until }
+        : {}),
     });
   }
 
@@ -204,20 +244,31 @@ async function start(supabase: Admin, userId: string, matchId: string): Promise<
   // clock: a phone whose clock is wrong must still ring for the full time.
   // The native ring screen shows the caller's photo, as the callee may see it.
   const callerPhoto = await ringPhotoUrl(supabase, calleeId, userId);
-  const ringSeconds = Math.max(5, Math.round((Date.parse(expiresAt) - Date.now()) / 1000));
-  const sent = await pushToUser(supabase, calleeId, {
-    type: "call_incoming",
-    request_id: requestIdValue,
-    match_id: String(result.match_id),
-    caller_id: userId,
-    caller_name: String(result.caller_name),
-    decline_token: String(result.decline_token),
-    expires_at: expiresAt,
-    ring_seconds: String(ringSeconds),
-    ...(callerPhoto ? { caller_photo: callerPhoto } : {}),
-  }, ringSeconds, { ringOnly: true });
+  const ringSeconds = Math.max(
+    5,
+    Math.round((Date.parse(expiresAt) - Date.now()) / 1000),
+  );
+  const sent = await pushToUser(
+    supabase,
+    calleeId,
+    {
+      type: "call_incoming",
+      request_id: requestIdValue,
+      match_id: String(result.match_id),
+      caller_id: userId,
+      caller_name: String(result.caller_name),
+      decline_token: String(result.decline_token),
+      expires_at: expiresAt,
+      ring_seconds: String(ringSeconds),
+      ...(callerPhoto ? { caller_photo: callerPhoto } : {}),
+    },
+    ringSeconds,
+    { ringOnly: true },
+  );
   if (sent === 0) {
-    await rpc(supabase, "call_service_mark_unreachable", { p_request_id: requestIdValue });
+    await rpc(supabase, "call_service_mark_unreachable", {
+      p_request_id: requestIdValue,
+    });
     return reply({ outcome: "unavailable", request_id: requestIdValue });
   }
   return reply({
@@ -228,7 +279,11 @@ async function start(supabase: Admin, userId: string, matchId: string): Promise<
   });
 }
 
-async function tokenPayload(config: Config, userId: string, info: Record<string, unknown>) {
+async function tokenPayload(
+  config: Config,
+  userId: string,
+  info: Record<string, unknown>,
+) {
   const { token, expiresAt } = await userToken(config, userId);
   return {
     api_key: config.apiKey,
@@ -247,10 +302,14 @@ async function join(
   requestId: string,
   withToken: boolean,
 ): Promise<Response> {
-  const info = await rpc<Record<string, unknown>>(supabase, "call_service_join", {
-    p_user: userId,
-    p_request_id: requestId,
-  });
+  const info = await rpc<Record<string, unknown>>(
+    supabase,
+    "call_service_join",
+    {
+      p_user: userId,
+      p_request_id: requestId,
+    },
+  );
   if (info.outcome !== "active" || !withToken) {
     return reply({
       outcome: info.outcome,
@@ -286,14 +345,21 @@ async function accept(
   requestId: string,
   deviceId: string | null,
 ): Promise<Response> {
-  const info = await rpc<Record<string, unknown>>(supabase, "call_service_accept", {
-    p_user: userId,
-    p_request_id: requestId,
-    p_device_id: deviceId,
-  });
+  const info = await rpc<Record<string, unknown>>(
+    supabase,
+    "call_service_accept",
+    {
+      p_user: userId,
+      p_request_id: requestId,
+      p_device_id: deviceId,
+    },
+  );
   if (info.outcome !== "accepted") {
     if (info.outcome === "failed") {
-      await pushToUser(supabase, userId, { type: "call_cancel", request_id: requestId }, 30);
+      await pushToUser(supabase, userId, {
+        type: "call_cancel",
+        request_id: requestId,
+      }, 30);
     }
     return reply({ outcome: info.outcome });
   }
@@ -306,14 +372,26 @@ async function accept(
       { id: callerId, name: String(info.caller_name) },
       { id: calleeId, name: String(info.callee_name) },
     ]);
-    await createCall(config, streamCallId, callerId, [callerId, calleeId], Number(info.max_duration_seconds));
+    await createCall(
+      config,
+      streamCallId,
+      callerId,
+      [callerId, calleeId],
+      Number(info.max_duration_seconds),
+    );
   } catch (error) {
-    console.error("[calls] Stream call creation failed:", (error as Error).message);
+    console.error(
+      "[calls] Stream call creation failed:",
+      (error as Error).message,
+    );
     await rpc(supabase, "call_service_session_failed", {
       p_request_id: requestId,
       p_error: (error as Error).message,
     });
-    await pushToUser(supabase, callerId, { type: "call_ended", request_id: requestId }, 30);
+    await pushToUser(supabase, callerId, {
+      type: "call_ended",
+      request_id: requestId,
+    }, 30);
     return reply({ outcome: "failed" });
   }
   const started = await rpc<boolean>(supabase, "call_service_session_started", {
@@ -327,10 +405,19 @@ async function accept(
 
   // Stop the ring on the callee's other phones; wake the caller's app.
   await Promise.all([
-    pushToUser(supabase, calleeId, { type: "call_cancel", request_id: requestId }, 30, {
-      excludeDeviceId: deviceId,
-    }),
-    pushToUser(supabase, callerId, { type: "call_answered", request_id: requestId }, 30),
+    pushToUser(
+      supabase,
+      calleeId,
+      { type: "call_cancel", request_id: requestId },
+      30,
+      {
+        excludeDeviceId: deviceId,
+      },
+    ),
+    pushToUser(supabase, callerId, {
+      type: "call_answered",
+      request_id: requestId,
+    }, 30),
   ]);
 
   return reply({
@@ -348,8 +435,15 @@ async function accept(
 }
 
 /** Stops the ring on every phone of the callee once they declined. */
-async function signalDeclined(supabase: Admin, requestId: string, calleeId: string): Promise<void> {
-  await pushToUser(supabase, calleeId, { type: "call_cancel", request_id: requestId }, 30);
+async function signalDeclined(
+  supabase: Admin,
+  requestId: string,
+  calleeId: string,
+): Promise<void> {
+  await pushToUser(supabase, calleeId, {
+    type: "call_cancel",
+    request_id: requestId,
+  }, 30);
 }
 
 async function end(
@@ -359,11 +453,15 @@ async function end(
   requestId: string,
   reason: string,
 ): Promise<Response> {
-  const result = await rpc<Record<string, unknown>>(supabase, "call_service_end", {
-    p_user: userId,
-    p_request_id: requestId,
-    p_reason: reason,
-  });
+  const result = await rpc<Record<string, unknown>>(
+    supabase,
+    "call_service_end",
+    {
+      p_user: userId,
+      p_request_id: requestId,
+      p_reason: reason,
+    },
+  );
   if (result.outcome === "cancelled" || result.outcome === "declined") {
     // The cancel_ring job also does this; sending now stops the ring at once.
     await pushToUser(supabase, String(result.callee_id), {
@@ -371,7 +469,9 @@ async function end(
       request_id: requestId,
     }, 30);
   }
-  if (result.outcome === "ending" && typeof result.stream_call_id === "string") {
+  if (
+    result.outcome === "ending" && typeof result.stream_call_id === "string"
+  ) {
     try {
       await endOnStream(supabase, config, requestId, result.stream_call_id);
     } catch (error) {
@@ -388,13 +488,21 @@ async function extend(
   userId: string,
   requestId: string,
 ): Promise<Response> {
-  const result = await rpc<Record<string, unknown>>(supabase, "call_service_extend", {
-    p_user: userId,
-    p_request_id: requestId,
-  });
+  const result = await rpc<Record<string, unknown>>(
+    supabase,
+    "call_service_extend",
+    {
+      p_user: userId,
+      p_request_id: requestId,
+    },
+  );
   if (result.outcome !== "extended") return reply({ outcome: result.outcome });
   try {
-    await setMaxDuration(config, String(result.stream_call_id), Number(result.max_duration_seconds));
+    await setMaxDuration(
+      config,
+      String(result.stream_call_id),
+      Number(result.max_duration_seconds),
+    );
   } catch (error) {
     // Minutes were held but Stream kept the old limit: the call simply ends
     // at the old time and settlement returns whatever was not used.
@@ -408,4 +516,3 @@ async function extend(
     max_duration_seconds: result.max_duration_seconds,
   });
 }
-

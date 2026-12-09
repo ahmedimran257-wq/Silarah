@@ -27,7 +27,10 @@ export function streamConfigFromEnv(): StreamConfig | null {
 function base64url(bytes: Uint8Array<ArrayBuffer>): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(
+    /=+$/,
+    "",
+  );
 }
 
 async function hmacKey(secret: string, usage: KeyUsage[]): Promise<CryptoKey> {
@@ -96,7 +99,14 @@ export async function streamRequest<T = Record<string, unknown>>(
   body?: unknown,
   query: Record<string, string> = {},
 ): Promise<T> {
-  return await streamRequestAs<T>(config, await serverToken(config), method, path, body, query);
+  return await streamRequestAs<T>(
+    config,
+    await serverToken(config),
+    method,
+    path,
+    body,
+    query,
+  );
 }
 
 /**
@@ -128,7 +138,10 @@ export async function streamRequestAs<T = Record<string, unknown>>(
           "stream-auth-type": "jwt",
           "Content-Type": "application/json",
         }
-        : { "stream-auth-type": "anonymous", "Content-Type": "application/json" },
+        : {
+          "stream-auth-type": "anonymous",
+          "Content-Type": "application/json",
+        },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
@@ -145,7 +158,10 @@ export async function streamRequestAs<T = Record<string, unknown>>(
       throw new StreamError(
         response.status,
         typeof parsed.code === "number" ? parsed.code : null,
-        String(parsed.message ?? `stream_http_${response.status}`).slice(0, 300),
+        String(parsed.message ?? `stream_http_${response.status}`).slice(
+          0,
+          300,
+        ),
       );
     }
     return parsed as T;
@@ -190,7 +206,10 @@ export async function createCall(
     video: false,
     data: {
       created_by_id: createdBy,
-      members: memberIds.map((userId) => ({ user_id: userId, role: "call_member" })),
+      members: memberIds.map((userId) => ({
+        user_id: userId,
+        role: "call_member",
+      })),
       settings_override: {
         limits: {
           max_duration_seconds: maxDurationSeconds,
@@ -211,8 +230,16 @@ export async function setMaxDuration(
   });
 }
 
-export async function markEnded(config: StreamConfig, callId: string): Promise<void> {
-  await streamRequest(config, "POST", `/video/call/${CALL_TYPE}/${callId}/mark_ended`, {});
+export async function markEnded(
+  config: StreamConfig,
+  callId: string,
+): Promise<void> {
+  await streamRequest(
+    config,
+    "POST",
+    `/video/call/${CALL_TYPE}/${callId}/mark_ended`,
+    {},
+  );
 }
 
 export interface StreamCallSnapshot {
@@ -305,7 +332,9 @@ export async function participantSessions(
     }>(
       config,
       "GET",
-      `/video/call/${CALL_TYPE}/${callId}/session/${encodeURIComponent(sessionId)}/participant_sessions`,
+      `/video/call/${CALL_TYPE}/${callId}/session/${
+        encodeURIComponent(sessionId)
+      }/participant_sessions`,
       undefined,
       query,
     );
@@ -316,7 +345,10 @@ export async function participantSessions(
   return result;
 }
 
-export async function deleteUser(config: StreamConfig, userId: string): Promise<void> {
+export async function deleteUser(
+  config: StreamConfig,
+  userId: string,
+): Promise<void> {
   await streamRequest(config, "POST", "/users/delete", {
     user_ids: [userId],
     user: "hard",
@@ -379,14 +411,20 @@ export const CLIENT_REQUIRED_CHOICES: Record<string, string[]> = {
 };
 
 /** Paths in [settings] that the Flutter client could not read. */
-export function unreadableClientSettings(settings: Record<string, unknown>): string[] {
+export function unreadableClientSettings(
+  settings: Record<string, unknown>,
+): string[] {
   const bad: string[] = [];
   for (const [path, allowed] of Object.entries(CLIENT_REQUIRED_CHOICES)) {
     let value: unknown = settings;
     for (const key of path.split(".")) {
-      value = value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined;
+      value = value && typeof value === "object"
+        ? (value as Record<string, unknown>)[key]
+        : undefined;
     }
-    if (typeof value !== "string" || !allowed.includes(value)) bad.push(`${path}=${JSON.stringify(value)}`);
+    if (typeof value !== "string" || !allowed.includes(value)) {
+      bad.push(`${path}=${JSON.stringify(value)}`);
+    }
   }
   return bad;
 }
@@ -463,7 +501,10 @@ export function isGzip(bytes: Uint8Array<ArrayBuffer>): boolean {
   return bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
 }
 
-export async function gunzip(bytes: Uint8Array<ArrayBuffer>, limit = MAX_WEBHOOK_BYTES): Promise<Uint8Array<ArrayBuffer>> {
+export async function gunzip(
+  bytes: Uint8Array<ArrayBuffer>,
+  limit = MAX_WEBHOOK_BYTES,
+): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new Blob([bytes]).stream().pipeThrough(
     new DecompressionStream("gzip"),
   );
@@ -505,7 +546,10 @@ export function constantTimeEqual(left: string, right: string): boolean {
 }
 
 /** HMAC-SHA256 (hex) of the UNCOMPRESSED raw body, keyed with the API secret. */
-export async function webhookSignature(body: Uint8Array<ArrayBuffer>, secret: string): Promise<string> {
+export async function webhookSignature(
+  body: Uint8Array<ArrayBuffer>,
+  secret: string,
+): Promise<string> {
   return hex(
     await crypto.subtle.sign("HMAC", await hmacKey(secret, ["sign"]), body),
   );
@@ -515,9 +559,13 @@ export async function verifyWebhook(
   rawBody: Uint8Array<ArrayBuffer>,
   signatureHeader: string | null,
   secret: string,
-): Promise<{ ok: true; body: Uint8Array<ArrayBuffer> } | { ok: false; reason: string }> {
+): Promise<
+  { ok: true; body: Uint8Array<ArrayBuffer> } | { ok: false; reason: string }
+> {
   if (!signatureHeader) return { ok: false, reason: "missing_signature" };
-  if (rawBody.byteLength > MAX_WEBHOOK_BYTES) return { ok: false, reason: "too_large" };
+  if (rawBody.byteLength > MAX_WEBHOOK_BYTES) {
+    return { ok: false, reason: "too_large" };
+  }
   let body = rawBody;
   if (isGzip(rawBody)) {
     try {
@@ -541,7 +589,9 @@ type Interval = [number, number];
 
 function union(intervals: Interval[]): Interval[] {
   const sorted = intervals
-    .filter(([start, end]) => Number.isFinite(start) && Number.isFinite(end) && end > start)
+    .filter(([start, end]) =>
+      Number.isFinite(start) && Number.isFinite(end) && end > start
+    )
     .sort((a, b) => a[0] - b[0]);
   const out: Interval[] = [];
   for (const [start, end] of sorted) {
@@ -616,7 +666,9 @@ export function connectedSecondsFromEvents(
       if (!open.has(event.user_id)) open.set(event.user_id, at);
     } else {
       const start = open.get(event.user_id) ??
-        (event.duration_seconds != null ? at - event.duration_seconds * 1000 : NaN);
+        (event.duration_seconds != null
+          ? at - event.duration_seconds * 1000
+          : NaN);
       open.delete(event.user_id);
       const list = intervals.get(event.user_id) ?? [];
       list.push([start, at]);

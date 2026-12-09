@@ -33,10 +33,10 @@ DECLARE v_city integer := public.get_or_create_city('New Delhi','Delhi','India',
 BEGIN
   INSERT INTO auth.users(id, aud, role, email, email_confirmed_at, created_at, updated_at,
     raw_app_meta_data, raw_user_meta_data)
-  VALUES (p_id, 'authenticated', 'authenticated', p_id::text || '@fixture.invalid',
+  VALUES (p_id, 'authenticated', 'authenticated', p_id::text || '@qa.silarah.com',
     now(), now(), now(), '{}', '{}');
   INSERT INTO public.users(id, email, gender, country_code, timezone, onboarding_city_id)
-  VALUES (p_id, p_id::text || '@fixture.invalid', p_gender, 'IN', 'Asia/Kolkata', v_city);
+  VALUES (p_id, p_id::text || '@qa.silarah.com', p_gender, 'IN', 'Asia/Kolkata', v_city);
   INSERT INTO public.profiles(user_id, first_name, last_name, date_of_birth, gender,
     country_code, visibility, onboarding_completed, city_id)
   VALUES (p_id, 'Zaid', 'Qatest', date '1994-01-01', p_gender, 'IN', 'visible', true, v_city);

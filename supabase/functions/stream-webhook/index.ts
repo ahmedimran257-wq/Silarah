@@ -8,7 +8,12 @@
 //  * Replies within Stream's 6-second budget; follow-up work (ending a call
 //    when a member left, settlement) runs after the reply.
 // Deployed with --no-verify-jwt: Stream signs, it does not hold a JWT.
-import { adminClient, endIfMemberGone, rpc, settleCall } from "../_shared/call_ops.ts";
+import {
+  adminClient,
+  endIfMemberGone,
+  rpc,
+  settleCall,
+} from "../_shared/call_ops.ts";
 import {
   CALL_TYPE,
   constantTimeEqual,
@@ -26,11 +31,16 @@ const HANDLED = new Set([
   "call.ended",
 ]);
 
-declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
+declare const EdgeRuntime:
+  | { waitUntil(promise: Promise<unknown>): void }
+  | undefined;
 
 function later(task: () => Promise<void>): void {
   const promise = task().catch((error) =>
-    console.error("[stream-webhook] follow-up failed:", (error as Error).message)
+    console.error(
+      "[stream-webhook] follow-up failed:",
+      (error as Error).message,
+    )
   );
   if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) {
     EdgeRuntime.waitUntil(promise);
@@ -38,7 +48,9 @@ function later(task: () => Promise<void>): void {
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+  if (req.method !== "POST") {
+    return new Response("Method Not Allowed", { status: 405 });
+  }
   const config = streamConfigFromEnv();
   if (!config) return new Response("Service Unavailable", { status: 503 });
 
@@ -50,9 +62,15 @@ Deno.serve(async (req) => {
     return new Response("Unauthorized", { status: 401 });
   }
   const length = Number(req.headers.get("Content-Length") ?? "0");
-  if (length > MAX_WEBHOOK_BYTES) return new Response("Payload Too Large", { status: 413 });
+  if (length > MAX_WEBHOOK_BYTES) {
+    return new Response("Payload Too Large", { status: 413 });
+  }
   const raw = new Uint8Array(await req.arrayBuffer());
-  const verified = await verifyWebhook(raw, req.headers.get("X-Signature"), config.apiSecret);
+  const verified = await verifyWebhook(
+    raw,
+    req.headers.get("X-Signature"),
+    config.apiSecret,
+  );
   if (!verified.ok) {
     console.warn(`[stream-webhook] rejected: ${verified.reason}`);
     return new Response("Unauthorized", { status: 401 });
@@ -69,7 +87,8 @@ Deno.serve(async (req) => {
   if (!HANDLED.has(type) || !callCid.startsWith(`${CALL_TYPE}:`)) {
     return new Response("OK", { status: 200 });
   }
-  const webhookId = req.headers.get("X-Webhook-Id") ?? req.headers.get("X-Webhook-ID") ??
+  const webhookId = req.headers.get("X-Webhook-Id") ??
+    req.headers.get("X-Webhook-ID") ??
     `${type}:${callCid}:${String(event.created_at ?? "")}`;
   const participant = (event.participant ?? {}) as Record<string, unknown>;
   const user = (participant.user ?? {}) as Record<string, unknown>;
@@ -84,12 +103,16 @@ Deno.serve(async (req) => {
       p_webhook_id: webhookId,
       p_event_type: type,
       p_stream_call_id: callCid.slice(CALL_TYPE.length + 1),
-      p_stream_session_id: typeof event.session_id === "string" ? event.session_id : null,
+      p_stream_session_id: typeof event.session_id === "string"
+        ? event.session_id
+        : null,
       p_user_id: typeof user.id === "string" ? user.id : null,
       p_user_session_id: typeof participant.user_session_id === "string"
         ? participant.user_session_id
         : null,
-      p_occurred_at: occurredAt && !Number.isNaN(Date.parse(occurredAt)) ? occurredAt : null,
+      p_occurred_at: occurredAt && !Number.isNaN(Date.parse(occurredAt))
+        ? occurredAt
+        : null,
       p_duration_seconds: Number.isFinite(Number(event.duration_seconds))
         ? Math.round(Number(event.duration_seconds))
         : null,
@@ -99,11 +122,14 @@ Deno.serve(async (req) => {
     return new Response("Retry", { status: 500 });
   }
 
-  const requestId = typeof result.request_id === "string" ? result.request_id : null;
+  const requestId = typeof result.request_id === "string"
+    ? result.request_id
+    : null;
   if (requestId && result.action === "check_left") {
     later(() => endIfMemberGone(supabase, config, requestId));
   } else if (
-    requestId && result.action === "set_limit" && typeof result.stream_call_id === "string" &&
+    requestId && result.action === "set_limit" &&
+    typeof result.stream_call_id === "string" &&
     Number.isFinite(Number(result.max_duration_seconds))
   ) {
     // Both members are in: Stream's limit becomes the hold plus the real
@@ -116,7 +142,10 @@ Deno.serve(async (req) => {
       try {
         await setMaxDuration(config, streamCallId, limit);
       } catch (error) {
-        console.warn("[stream-webhook] time limit not tightened:", (error as Error).message);
+        console.warn(
+          "[stream-webhook] time limit not tightened:",
+          (error as Error).message,
+        );
       }
     });
   } else if (requestId && result.action === "settle") {
@@ -124,7 +153,9 @@ Deno.serve(async (req) => {
       // Give Stream a moment to close the participant sessions.
       await new Promise((resolve) => setTimeout(resolve, 3000));
       const outcome = await settleCall(supabase, config, requestId, 1);
-      if (!outcome.done) console.log(`[stream-webhook] settle later: ${outcome.error}`);
+      if (!outcome.done) {
+        console.log(`[stream-webhook] settle later: ${outcome.error}`);
+      }
     });
   }
   return new Response("OK", { status: 200 });

@@ -15,7 +15,7 @@ insert into auth.users(id) select member_id from billing_fixture
 union all select other_id from billing_fixture
 union all select pair_id from billing_fixture;
 insert into public.users(id, email, country_code, gender)
-select id, id::text || '@staging.silarah.invalid', 'IN', 'male'
+select id, id::text || '@qa.silarah.com', 'IN', 'male'
 from (select member_id as id from billing_fixture
       union all select other_id from billing_fixture
       union all select pair_id from billing_fixture) members;
