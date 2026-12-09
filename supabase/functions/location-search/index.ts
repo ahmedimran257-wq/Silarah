@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { corsHeaders } from "../_shared/cors.ts";
 import { readResponseJson } from "../_shared/bounded_response.ts";
+import { searchIndianPlaces, searchIndianStates } from "./india.ts";
 import {
   consumeDistributedRateLimit,
   rateLimitHeaders,
@@ -124,27 +125,42 @@ Deno.serve(async (req) => {
       if (!claim) {
         return json(400, { error: "invalid_location_resolution" });
       }
-      const { data: cityId, error: cityError } = await admin.rpc(
-        "get_or_create_city",
-        {
-          p_city_name: catalogCityName(claim),
-          p_region_name: claim.state || claim.country,
-          p_country_name: claim.country,
-          p_country_code: claim.country_code,
-          p_latitude: claim.lat,
-          p_longitude: claim.lng,
-        },
-      );
-      if (cityError || cityId == null) {
-        console.error(
-          `[location-search] ${correlationId} city_resolution_failed`,
-        );
-        return json(503, {
-          error: "location_resolution_failed",
-          correlation_id: correlationId,
+      const cityArgs = {
+        p_region_name: claim.state || claim.country,
+        p_country_name: claim.country,
+        p_country_code: claim.country_code,
+        p_latitude: claim.lat,
+        p_longitude: claim.lng,
+      };
+      const label = catalogCityName(claim);
+      // Old rows keep their original coordinates. Only reuse one if it
+      // actually represents the selected point; never move existing members.
+      const suffix = ` (${claim.lat.toFixed(5)}, ${claim.lng.toFixed(5)})`;
+      for (
+        const name of [label, label.slice(0, 100 - suffix.length) + suffix]
+      ) {
+        const { data: id, error } = await admin.rpc("get_or_create_city", {
+          ...cityArgs,
+          p_city_name: name,
         });
+        if (error || id == null) break;
+        const { data: row, error: readError } = await admin.from("cities")
+          .select("latitude,longitude").eq("id", id).single();
+        if (readError || !row) break;
+        if (
+          Math.abs(Number(row.latitude) - claim.lat) < 0.0001 &&
+          Math.abs(Number(row.longitude) - claim.lng) < 0.0001
+        ) {
+          return json(200, { city_id: id });
+        }
       }
-      return json(200, { city_id: cityId });
+      console.error(
+        `[location-search] ${correlationId} city_resolution_failed`,
+      );
+      return json(503, {
+        error: "location_resolution_failed",
+        correlation_id: correlationId,
+      });
     }
 
     const query = String(payload.query ?? "").trim();
@@ -190,10 +206,38 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Photon searches the whole world and has no country filter. Asking for
-    // only the requested `limit` meant short prefixes ("Ban", "Kan", "Pat")
-    // returned 15 foreign places and no Indian city at all. Ask for a wider,
-    // place-only window and keep the selected country's results.
+    if (!LOCATION_RESULT_SIGNING_SECRET) {
+      return json(503, { error: "location_resolution_unavailable" });
+    }
+    if (countryCode === "IN" && mode === "region") {
+      return json(200, { features: searchIndianStates(query, limit) });
+    }
+    if (countryCode === "IN") {
+      const features = await searchIndianPlaces(
+        query,
+        limit,
+        async (digest, span) => {
+          const headers = new Headers({
+            apikey: SUPABASE_SERVICE_KEY,
+            Authorization: "Bearer " + SUPABASE_SERVICE_KEY,
+          });
+          if (span) {
+            headers.set("Range", `bytes=${span[0]}-${span[0] + span[1] - 1}`);
+          }
+          const response = await fetch(
+            `${SUPABASE_URL}/storage/v1/object/authenticated/india-place-directory/${digest}.gz`,
+            { headers, signal: AbortSignal.timeout(TIMEOUT_MS) },
+          );
+          if (response.status !== (span ? 206 : 200)) {
+            await response.body?.cancel();
+            throw new Error("india_directory_unavailable");
+          }
+          return new Uint8Array(await response.arrayBuffer());
+        },
+      );
+      return await signedResults(features, userId, true);
+    }
+    // For other geographies keep the original geocoder and signed selection.
     const url = new URL(PHOTON_URL);
     url.searchParams.set("q", query);
     url.searchParams.set("limit", String(PROVIDER_WINDOW));
@@ -227,20 +271,7 @@ Deno.serve(async (req) => {
         .filter((feature) => featureCountryCode(feature) === countryCode)
         .slice(0, limit)
       : [];
-    if (!LOCATION_RESULT_SIGNING_SECRET) {
-      return json(503, { error: "location_resolution_unavailable" });
-    }
-    const signedFeatures = await Promise.all(
-      features.map(async (feature) => {
-        const claim = locationClaim(feature, userId);
-        if (!claim) return null;
-        return {
-          ...(feature as Record<string, unknown>),
-          silarah_resolution_token: await signResolutionClaim(claim),
-        };
-      }),
-    );
-    return json(200, { features: signedFeatures.filter(Boolean) });
+    return await signedResults(features, userId);
   } catch (error) {
     const code = error instanceof DOMException && error.name === "TimeoutError"
       ? "location_provider_timeout"
@@ -249,6 +280,45 @@ Deno.serve(async (req) => {
     return json(503, { error: code, correlation_id: correlationId });
   }
 });
+
+async function signedResults(
+  features: unknown[],
+  userId: string,
+  indiaDirectory = false,
+): Promise<Response> {
+  const signed = await Promise.all(features.map(async (feature) => {
+    const claim = locationClaim(feature, userId);
+    if (!claim) return null;
+    const result = feature as Record<string, unknown>;
+    const props = result.properties as Record<string, unknown>;
+    return {
+      ...result,
+      // Build 50500 displays county as the secondary label. Add the credit
+      // after signing, so stored cities contain only geographic information.
+      ...(indiaDirectory
+        ? {
+          properties: {
+            ...props,
+            name: props.display_name ?? props.name,
+            county: [props.county, props.attribution].filter(Boolean).join(
+              " · ",
+            ),
+          },
+        }
+        : {}),
+      silarah_resolution_token: await signResolutionClaim(claim),
+    };
+  }));
+  return json(200, {
+    features: signed.filter(Boolean),
+    ...(indiaDirectory
+      ? {
+        attribution:
+          "© OpenStreetMap contributors (openstreetmap.org/copyright), GeoNames (geonames.org), LGD/NIC and SBM Urban via India Geodata. Directory under ODbL 1.0.",
+      }
+      : {}),
+  });
+}
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
