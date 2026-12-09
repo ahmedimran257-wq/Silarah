@@ -42,6 +42,10 @@ PATTERNS = {
     "revenuecat_public_key": re.compile(r"\b(?:goog|appl)_[0-9A-Za-z]{16,}\b"),
 }
 
+# npm's SHA-512 integrity field is a 64-byte digest in canonical base64.
+# Its random characters can contain the Firebase client-key prefix.
+NPM_INTEGRITY_LINE = re.compile(r'\s*"integrity":\s*"sha512-[A-Za-z0-9+/]{85}[AQgw]==",?\s*')
+
 ALLOWLIST_SUBSTRINGS = {
     "YOUR_PROJECT_REF",
     "YOUR_SUPABASE_ANON_KEY",
@@ -115,6 +119,8 @@ def main() -> int:
             continue
 
         for line_no, line in enumerate(text.splitlines(), start=1):
+            if path.name == "package-lock.json" and NPM_INTEGRITY_LINE.fullmatch(line):
+                continue
             if any(token in line for token in ALLOWLIST_SUBSTRINGS):
                 continue
             for name, pattern in PATTERNS.items():
