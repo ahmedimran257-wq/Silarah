@@ -119,9 +119,6 @@ jobs:
     name: Supabase migrations and functions
     runs-on: ubuntu-24.04
     needs: secret-scan
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -167,12 +164,35 @@ jobs:
           --lock supabase/deno.lock
           --frozen
           supabase/functions
-      - name: Validate linked Supabase migration plan
-        shell: bash
+
+  staging-migration-plan:
+    name: Hosted staging migration dry run
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: staging-migration-plan
+    runs-on: ubuntu-24.04
+    needs: secret-scan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3
+        with:
+          version: "2.110.0"
+      - name: Reconstruct the migration history recorded on staging
         run: |
-          if [[ -n "${SUPABASE_ACCESS_TOKEN}" && -n "${SUPABASE_PROJECT_REF}" ]]; then
-            supabase link --project-ref "${SUPABASE_PROJECT_REF}"
-            supabase db push --dry-run
-          else
-            echo "Skipping Supabase db push dry-run; configure SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF repository secrets to enable it."
-          fi
+          # Only staging has the six migrations from the parked expansion branch.
+          parked=e2693f5b31340b990aa983e03273dbb9ce9500f2
+          git fetch --no-tags --depth=1 origin "$parked"
+          git archive "$parked" -- 'supabase/migrations/26[7-9]_*.sql' 'supabase/migrations/27[0-2]_*.sql' | tar -xk
+          # Staging recorded these two India migrations under timestamp IDs.
+          cd supabase/migrations
+          mv 346_remove_closed_test_premium_cron.sql 20261129113339_346_remove_closed_test_premium_cron.sql
+          mv 347_call_helpers_fixed_search_path.sql 20261129114411_347_call_helpers_fixed_search_path.sql
+      - name: Preview pending migrations on hosted staging
+        env:
+          STAGING_DB_URL: ${{ vars.STAGING_MIGRATION_DB_URL }}
+          PGPASSWORD: ${{ secrets.STAGING_MIGRATION_PASSWORD }}
+          PGSSLROOTCERT: .github/supabase-root-2021.crt
+        run: |
+          : "${STAGING_DB_URL:?Missing staging database URL}" "${PGPASSWORD:?Missing staging migration reader credential}"
+          supabase db push --dry-run --db-url "$STAGING_DB_URL"
