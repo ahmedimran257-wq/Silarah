@@ -44,6 +44,12 @@ jobs:
         run: flutter analyze
       - name: Run Flutter tests
         run: flutter test --dart-define-from-file=config/dart_defines.example.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Use the same JDK for Flutter and Gradle
+        run: flutter config --jdk-dir="$JAVA_HOME"
       - name: Create CI-only Android signing identity
         shell: bash
         run: |
