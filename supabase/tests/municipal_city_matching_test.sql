@@ -91,4 +91,6 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+SELECT '1..1';
+SELECT 'ok 1 - municipal identity and both discovery filters';
 ROLLBACK;

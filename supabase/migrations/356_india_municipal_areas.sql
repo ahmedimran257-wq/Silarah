@@ -2826,6 +2826,9 @@ INSERT INTO private.india_municipal_areas (town_code, names, boundary) VALUES
 ANALYZE private.india_municipal_areas;
 -- Run the matching trigger for existing cities as well as future selections.
 -- Finish concurrent selections before taking the backfill snapshot.
-LOCK TABLE public.cities IN SHARE ROW EXCLUSIVE MODE;
-UPDATE public.cities c SET name = c.name FROM public.regions r
-WHERE r.id = c.region_id AND r.country_code = 'IN';
+DO $backfill$
+BEGIN
+  LOCK TABLE public.cities IN SHARE ROW EXCLUSIVE MODE;
+  UPDATE public.cities c SET name = c.name FROM public.regions r
+  WHERE r.id = c.region_id AND r.country_code = 'IN';
+END $backfill$;

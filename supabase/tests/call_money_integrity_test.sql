@@ -440,5 +440,7 @@ BEGIN
     AND (r->'minutes_summary'->>'pack_minutes_refunded')::int = 20, (r->'minutes_summary')::text);
 END $$;
 
+SELECT '1..' || count(*) FROM t_results;
+SELECT (CASE WHEN ok THEN 'ok ' ELSE 'not ok ' END) || n || ' - ' || name FROM t_results ORDER BY n;
 SELECT n, ok, name, detail FROM t_results ORDER BY n;
 ROLLBACK;

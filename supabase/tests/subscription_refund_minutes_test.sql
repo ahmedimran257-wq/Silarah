@@ -111,5 +111,7 @@ BEGIN
     THEN RAISE EXCEPTION 'legacy reversal did not restore the matched minutes'; END IF;
 END;
 $test$;
+SELECT '1..1';
+SELECT 'ok 1 - rollback, retry, duplicate, reversal, stale event, later renewal, revocation';
 SELECT 'passed: rollback, retry, duplicate, reversal, stale event, later renewal, revocation' AS result;
 ROLLBACK;

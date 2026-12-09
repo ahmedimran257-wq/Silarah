@@ -1,8 +1,6 @@
 -- Rollback test for migration 338: a member with pending interests can delete
 -- their account, and a deleted member still cannot make relationship moves.
--- STAGING only: "$TEMP/vc/sq.sh" <staging ref> this file. Uses two existing
--- active staging members (Aisha deletes; Imran receives her interest) and a throwaway
--- member who sends one to her. Nothing is kept.
+-- Three synthetic members and their interests are rolled back.
 BEGIN;
 
 CREATE TEMP TABLE t_results (n serial, name text, ok boolean, detail text) ON COMMIT DROP;
@@ -30,36 +28,38 @@ CREATE FUNCTION pg_temp.as_system() RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 $$;
 
--- A throwaway active male member (rolled back with everything else).
-CREATE FUNCTION pg_temp.member(p_id uuid) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE v_city integer := (SELECT city_id FROM public.profiles WHERE user_id = 'a5161695-036c-4687-8381-da1daedc70e0');
+CREATE FUNCTION pg_temp.member(p_id uuid, p_gender text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_city integer := public.get_or_create_city('New Delhi','Delhi','India','IN',28.6139,77.2090);
 BEGIN
   INSERT INTO auth.users(id, aud, role, email, email_confirmed_at, created_at, updated_at,
     raw_app_meta_data, raw_user_meta_data)
-  VALUES (p_id, 'authenticated', 'authenticated', 'delqa.' || right(p_id::text, 4) || '@gmail.com',
+  VALUES (p_id, 'authenticated', 'authenticated', p_id::text || '@fixture.invalid',
     now(), now(), now(), '{}', '{}');
   INSERT INTO public.users(id, email, gender, country_code, timezone, onboarding_city_id)
-  VALUES (p_id, 'delqa.' || right(p_id::text, 4) || '@gmail.com', 'male', 'IN', 'Asia/Kolkata', v_city);
+  VALUES (p_id, p_id::text || '@fixture.invalid', p_gender, 'IN', 'Asia/Kolkata', v_city);
   INSERT INTO public.profiles(user_id, first_name, last_name, date_of_birth, gender,
     country_code, visibility, onboarding_completed, city_id)
-  VALUES (p_id, 'Zaid', 'Qatest', date '1994-01-01', 'male', 'IN', 'visible', true, v_city);
+  VALUES (p_id, 'Zaid', 'Qatest', date '1994-01-01', p_gender, 'IN', 'visible', true, v_city);
 END $$;
 
 DO $$
 DECLARE
-  aisha uuid := '50723e93-d39c-429a-af48-d1819097881f';
-  imran uuid := 'a5161695-036c-4687-8381-da1daedc70e0';
+  aisha uuid := gen_random_uuid();
+  imran uuid := gen_random_uuid();
   zaid uuid := gen_random_uuid();
   sent uuid;
   got uuid;
   r text;
 BEGIN
+  PERFORM pg_temp.as_system();
+  PERFORM pg_temp.member(aisha, 'female');
+  PERFORM pg_temp.member(imran, 'male');
   PERFORM pg_temp.ok('fixture: both members active',
     (SELECT count(*) FROM public.users WHERE id IN (aisha, imran) AND deleted_at IS NULL) = 2);
 
   -- Pending interests in both directions, created as the system.
   PERFORM pg_temp.as_system();
-  PERFORM pg_temp.member(zaid);
+  PERFORM pg_temp.member(zaid, 'male');
   INSERT INTO public.interests (sender_id, receiver_id) VALUES (aisha, imran) RETURNING id INTO sent;
   INSERT INTO public.interests (sender_id, receiver_id) VALUES (zaid, aisha) RETURNING id INTO got;
 
@@ -90,5 +90,7 @@ BEGIN
   PERFORM pg_temp.as_system();
 END $$;
 
+SELECT '1..' || count(*) FROM t_results;
+SELECT (CASE WHEN ok THEN 'ok ' ELSE 'not ok ' END) || n || ' - ' || name FROM t_results ORDER BY n;
 SELECT n, ok, name, detail FROM t_results ORDER BY n;
 ROLLBACK;

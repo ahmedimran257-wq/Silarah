@@ -10,4 +10,6 @@ BEGIN
   ) THEN RAISE EXCEPTION 'store proceeds estimate mismatch'; END IF;
 END;
 $test$;
+SELECT '1..1';
+SELECT 'ok 1 - nine signed proceeds examples';
 SELECT 'passed: nine signed proceeds examples' AS result;

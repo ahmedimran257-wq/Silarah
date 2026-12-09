@@ -79,5 +79,7 @@ BEGIN
   PERFORM pg_temp.ok('after its members move, the city can be retired', r = 'ok', r);
 END $$;
 
+SELECT '1..' || count(*) FROM t_results;
+SELECT (CASE WHEN ok THEN 'ok ' ELSE 'not ok ' END) || n || ' - ' || name FROM t_results ORDER BY n;
 SELECT n, ok, name, detail FROM t_results ORDER BY n;
 ROLLBACK;

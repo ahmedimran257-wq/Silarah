@@ -254,5 +254,7 @@ BEGIN
     AND (r->>'dead_jobs')::int >= 1 AND r ? 'retrying_jobs' AND r ? 'ringing_now' AND r ? 'auto_cap_at', r::text);
 END $$;
 
+SELECT '1..' || count(*) FROM t_results;
+SELECT (CASE WHEN ok THEN 'ok ' ELSE 'not ok ' END) || n || ' - ' || name FROM t_results ORDER BY n;
 SELECT n, ok, name, detail FROM t_results ORDER BY n;
 ROLLBACK;

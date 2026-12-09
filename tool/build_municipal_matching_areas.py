@@ -102,9 +102,11 @@ def build(census, urban, geonames):
         output.write("ANALYZE private.india_municipal_areas;\n")
         output.write("-- Run the matching trigger for existing cities as well as future selections.\n")
         output.write("-- Finish concurrent selections before taking the backfill snapshot.\n")
-        output.write("LOCK TABLE public.cities IN SHARE ROW EXCLUSIVE MODE;\n")
-        output.write("UPDATE public.cities c SET name = c.name FROM public.regions r\n"
-                     "WHERE r.id = c.region_id AND r.country_code = 'IN';\n")
+        output.write("DO $backfill$\nBEGIN\n"
+                     "  LOCK TABLE public.cities IN SHARE ROW EXCLUSIVE MODE;\n"
+                     "  UPDATE public.cities c SET name = c.name FROM public.regions r\n"
+                     "  WHERE r.id = c.region_id AND r.country_code = 'IN';\n"
+                     "END $backfill$;\n")
     print(f"Wrote {len(records)} municipal polygons")
 
 

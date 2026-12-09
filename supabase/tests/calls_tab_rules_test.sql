@@ -640,5 +640,7 @@ BEGIN
     jsonb_array_length(r->'calls'->'planned_calls') >= 1, left((r->'calls'->'planned_calls')::text, 300));
 END $$;
 
+SELECT '1..' || count(*) FROM t_results;
+SELECT (CASE WHEN ok THEN 'ok ' ELSE 'not ok ' END) || n || ' - ' || name FROM t_results ORDER BY n;
 SELECT n, ok, name, detail FROM t_results ORDER BY n;
 ROLLBACK;
