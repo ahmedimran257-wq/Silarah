@@ -45,6 +45,16 @@ Deno.test("the packaged directory returns coordinates, homonyms, and Indian stat
     }
   }
   const repeated = await searchIndianPlaces("Anantapur Telangana", 15, read);
+  for (const spelling of ["హైదరాబాద్", "హైదరాబాదు"]) {
+    const results = await searchIndianPlaces(spelling + " Telangana", 15, read);
+    if (
+      !results.some((p) =>
+        p.properties.name === "Hyderabad" && p.properties.state === "Telangana"
+      )
+    ) {
+      throw new Error("Missing Telugu spelling " + spelling);
+    }
+  }
   const districts = new Set(
     repeated.filter((f) => f.properties.name === "Anantapur").map((f) =>
       f.properties.county

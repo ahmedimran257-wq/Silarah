@@ -135,7 +135,13 @@ export async function searchIndianPlaces(
     }
   }
   const term = suffix ? query.slice(0, -suffix.suffix.length) : query;
-  const spelling = term.replaceAll("oo", "u");
+  // Telugu loan names can be written with a final consonant or its traditional
+  // short u, e.g. హైదరాబాద్ and హైదరాబాదు. Prefer the user's exact spelling.
+  const spelling = term.endsWith("్")
+    ? term.slice(0, -1) + "ు"
+    : term.endsWith("ు")
+    ? term.slice(0, -1) + "్"
+    : term.replaceAll("oo", "u");
   if (spelling !== term) {
     for (const match of await candidates(spelling, read, suffix?.code)) {
       matches.push({ ...match, rank: match.rank + 3 });
