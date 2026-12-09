@@ -269,8 +269,8 @@ class _GuardianDashboardScreenState extends State<GuardianDashboardScreen>
         leading: memberGuardian
             ? IconButton(
                 tooltip: context.uiCopy('Back'),
-                icon: Icon(Icons.arrow_back_rounded,
-                    color: AppColors.pearlWhite),
+                icon:
+                    Icon(Icons.arrow_back_rounded, color: AppColors.pearlWhite),
                 onPressed: _backToMemberHome,
               )
             : null,

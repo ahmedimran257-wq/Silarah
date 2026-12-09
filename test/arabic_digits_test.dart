@@ -15,11 +15,14 @@ void main() {
       expect(localizeDigits('9:30', 'ar'), '٩:٣٠');
       expect(localizeDigits('12.5', 'ar'), '١٢٫٥');
       expect(localizeDigits('1,299', 'ar'), '١٬٢٩٩');
-      expect(localizeDigits('تبقّى 22 من 30 دقيقة', 'ar'), 'تبقّى ٢٢ من ٣٠ دقيقة');
-      expect(localizeDigits('24 · Hyderabad', 'ar'), '٢٤ · Hyderabad', reason: 'an age beside a Latin city');
+      expect(
+          localizeDigits('تبقّى 22 من 30 دقيقة', 'ar'), 'تبقّى ٢٢ من ٣٠ دقيقة');
+      expect(localizeDigits('24 · Hyderabad', 'ar'), '٢٤ · Hyderabad',
+          reason: 'an age beside a Latin city');
       expect(localizeDigits(' (2)', 'ar'), ' (٢)');
       expect(localizeDigits('+91 98765', 'ar'), '+٩١ ٩٨٧٦٥');
-      expect(localizeDigits('2, 3', 'ar'), '٢, ٣', reason: 'a comma before a space is punctuation');
+      expect(localizeDigits('2, 3', 'ar'), '٢, ٣',
+          reason: 'a comma before a space is punctuation');
     });
 
     test('digits inside a word, an email or a link stay as written', () {
@@ -39,8 +42,20 @@ void main() {
     });
 
     test('other languages are unchanged, Urdu included', () {
-      for (final code in ['en', 'ur', 'hi', 'bn', 'de', 'fr', 'id', 'ms', 'tr']) {
-        expect(localizeDigits('22 of 30 · 9:30 · 12.5', code), '22 of 30 · 9:30 · 12.5', reason: code);
+      for (final code in [
+        'en',
+        'ur',
+        'hi',
+        'bn',
+        'de',
+        'fr',
+        'id',
+        'ms',
+        'tr'
+      ]) {
+        expect(localizeDigits('22 of 30 · 9:30 · 12.5', code),
+            '22 of 30 · 9:30 · 12.5',
+            reason: code);
       }
     });
 
@@ -51,7 +66,8 @@ void main() {
   });
 
   group('UiText', () {
-    Future<void> pump(WidgetTester tester, String code, Widget child) => tester.pumpWidget(MaterialApp(
+    Future<void> pump(WidgetTester tester, String code, Widget child) =>
+        tester.pumpWidget(MaterialApp(
           locale: Locale(code),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
@@ -61,19 +77,26 @@ void main() {
           home: Scaffold(body: child),
         ));
 
-    testWidgets('shows Arabic digits in Arabic, and only there', (tester) async {
-      await pump(tester, 'ar', const Column(children: [UiText.verbatim('72'), UiText.verbatim('2:05 · 3')]));
+    testWidgets('shows Arabic digits in Arabic, and only there',
+        (tester) async {
+      await pump(
+          tester,
+          'ar',
+          const Column(
+              children: [UiText.verbatim('72'), UiText.verbatim('2:05 · 3')]));
       expect(find.text('٧٢'), findsOneWidget);
       expect(find.text('٢:٠٥ · ٣'), findsOneWidget);
       await pump(tester, 'en', const UiText.verbatim('72'));
       expect(find.text('72'), findsOneWidget);
     });
 
-    testWidgets('a Latin run keeps its direction after its digits change', (tester) async {
+    testWidgets('a Latin run keeps its direction after its digits change',
+        (tester) async {
       await pump(tester, 'ar', const UiText.verbatim('24 · Hyderabad'));
       final text = tester.widget<Text>(find.byType(Text));
       expect(text.data, '٢٤ · Hyderabad');
-      expect(text.textDirection, TextDirection.ltr, reason: 'decided on the text as written');
+      expect(text.textDirection, TextDirection.ltr,
+          reason: 'decided on the text as written');
     });
   });
 }

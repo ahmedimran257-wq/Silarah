@@ -71,7 +71,8 @@ void main() {
 
     test('opening a past profile uses the same daily check as Discover', () {
       final check = screen.indexOf('.recordProfileView(entry.userId)');
-      final load = screen.indexOf('AuthorizedProfileService.loadDiscoveryProfiles');
+      final load =
+          screen.indexOf('AuthorizedProfileService.loadDiscoveryProfiles');
       expect(check, greaterThan(0));
       expect(load, greaterThan(check));
       expect(

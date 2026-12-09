@@ -42,13 +42,16 @@ void main() {
         File('supabase/migrations/306_surname_initial_until_match.sql')
             .readAsStringSync();
     // Discover.
-    expect(migration,
-        contains("left(COALESCE(p.last_name, ''::text), 1) AS last_name_initial"));
+    expect(
+        migration,
+        contains(
+            "left(COALESCE(p.last_name, ''::text), 1) AS last_name_initial"));
     // Photo access requests.
     expect(migration, contains(r"left(coalesce(p.last_name, \'\'), 1)"));
     // Chat list and guardian dashboard: full surname only while active.
     expect(migration, contains(r"WHEN inbox.match_status = \'active\'"));
-    expect(migration, contains(r"WHEN m.status = \'active\' THEN other_p.last_name"));
+    expect(migration,
+        contains(r"WHEN m.status = \'active\' THEN other_p.last_name"));
     // Each edit must match exactly once or the migration stops.
     expect(RegExp('not found exactly once').allMatches(migration).length, 3);
   });

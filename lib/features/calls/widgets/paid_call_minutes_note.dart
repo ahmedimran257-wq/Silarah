@@ -28,7 +28,8 @@ class PaidCallMinutesNote extends StatefulWidget {
   static String copyFor(PaidCallMinutesContext kind) => switch (kind) {
         PaidCallMinutesContext.deletion =>
           'You have {minutes} paid call minutes. They will be lost and cannot be refunded after deletion.',
-        PaidCallMinutesContext.pause => 'Your {minutes} paid call minutes are kept while your profile is paused.',
+        PaidCallMinutesContext.pause =>
+          'Your {minutes} paid call minutes are kept while your profile is paused.',
       };
 
   @override
@@ -36,8 +37,8 @@ class PaidCallMinutesNote extends StatefulWidget {
 }
 
 class _PaidCallMinutesNoteState extends State<PaidCallMinutesNote> {
-  late final Future<int?> _minutes =
-      (widget.load ?? () async => (await CallApi.instance.wallet())?.packMinutes)();
+  late final Future<int?> _minutes = (widget.load ??
+      () async => (await CallApi.instance.wallet())?.packMinutes)();
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +49,8 @@ class _PaidCallMinutesNoteState extends State<PaidCallMinutesNote> {
         if (minutes <= 0) return const SizedBox.shrink();
         return widget.builder(
           context,
-          context.uiCopyWith(PaidCallMinutesNote.copyFor(widget.kind), {'minutes': minutes}),
+          context.uiCopyWith(
+              PaidCallMinutesNote.copyFor(widget.kind), {'minutes': minutes}),
         );
       },
     );

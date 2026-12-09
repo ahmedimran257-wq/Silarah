@@ -1146,7 +1146,8 @@ class _PlanCard extends StatelessWidget {
 
 // Included Features
 class PremiumIncludedFeatures extends StatelessWidget {
-  const PremiumIncludedFeatures({super.key, this.isFemale = false, this.isSmallScreen = false});
+  const PremiumIncludedFeatures(
+      {super.key, this.isFemale = false, this.isSmallScreen = false});
   final bool isFemale;
   final bool isSmallScreen;
 
@@ -1180,7 +1181,8 @@ class PremiumIncludedFeatures extends StatelessWidget {
   /// Voice calls are listed only while calling is switched on (spec 12.6):
   /// advertising a feature that is not live would mislead buyers. Minutes
   /// come from the server.
-  List<(IconData, String)> _features(BuildContext context, CallingRules? rules) {
+  List<(IconData, String)> _features(
+      BuildContext context, CallingRules? rules) {
     final base = isFemale ? _femaleFeatures : _maleFeatures;
     if (rules?.callsEnabled != true) return base;
     final calls = (

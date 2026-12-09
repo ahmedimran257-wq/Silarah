@@ -40,11 +40,13 @@ Future<CallDetailsResult?> showCallDetailsSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _CallDetailsSheet(row: row, photoUrl: photoUrl, api: api ?? CallApi.instance),
+      builder: (_) => _CallDetailsSheet(
+          row: row, photoUrl: photoUrl, api: api ?? CallApi.instance),
     );
 
 class _CallDetailsSheet extends StatefulWidget {
-  const _CallDetailsSheet({required this.row, required this.photoUrl, required this.api});
+  const _CallDetailsSheet(
+      {required this.row, required this.photoUrl, required this.api});
 
   final CallLogRow row;
   final String? photoUrl;
@@ -61,8 +63,11 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   bool _saving = false;
 
   CallLogEntry get _entry => widget.row.latest;
-  bool get _available => !_entry.memberUnavailable && _entry.otherUserId != null;
-  String get _name => _entry.memberUnavailable ? context.uiCopy('Member unavailable') : _entry.displayName;
+  bool get _available =>
+      !_entry.memberUnavailable && _entry.otherUserId != null;
+  String get _name => _entry.memberUnavailable
+      ? context.uiCopy('Member unavailable')
+      : _entry.displayName;
 
   @override
   void initState() {
@@ -77,14 +82,20 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
     }
     final matchId = _entry.matchId;
     final results = await Future.wait<Object?>([
-      widget.api.log(otherUserId: _entry.otherUserId, limit: 100).then<Object?>((value) => value, onError: (_) => null),
+      widget.api
+          .log(otherUserId: _entry.otherUserId, limit: 100)
+          .then<Object?>((value) => value, onError: (_) => null),
       if (matchId != null) widget.api.chatState(matchId),
     ]);
     if (!mounted) return;
     setState(() {
       final attempts = results.first;
-      if (attempts is List<CallLogEntry> && attempts.isNotEmpty) _attempts = attempts;
-      if (results.length > 1 && results[1] is ChatCallState) _prefs = results[1] as ChatCallState;
+      if (attempts is List<CallLogEntry> && attempts.isNotEmpty) {
+        _attempts = attempts;
+      }
+      if (results.length > 1 && results[1] is ChatCallState) {
+        _prefs = results[1] as ChatCallState;
+      }
       _loading = false;
     });
   }
@@ -143,22 +154,28 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
     if (!access.allowed) {
       messenger?.showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
-        content: UiText(context.uiCopy('We could not open this conversation. Please try again.')),
+        content: UiText(context
+            .uiCopy('We could not open this conversation. Please try again.')),
       ));
       return;
     }
     navigator.pop();
-    unawaited(router.push('/chat/$matchId', extra: draft == null ? null : ChatDraft(draft)));
+    unawaited(router.push('/chat/$matchId',
+        extra: draft == null ? null : ChatDraft(draft)));
   }
 
   /// A free woman who missed his call asks him to call back: a free message
   /// (spec 8 and 12.5.9), the same one as the chat's missed-call tile.
   bool get _canAskToCallBack {
     final prefs = _prefs;
-    return prefs != null && prefs.iAmFemale && !prefs.iAmPremium && _entry.missedByMe;
+    return prefs != null &&
+        prefs.iAmFemale &&
+        !prefs.iAmPremium &&
+        _entry.missedByMe;
   }
 
-  Future<void> _askToCallBack() => _message(draft: context.uiCopy(askToCallBackMessage));
+  Future<void> _askToCallBack() =>
+      _message(draft: context.uiCopy(askToCallBackMessage));
 
   void _profile() {
     final userId = _entry.otherUserId;
@@ -171,14 +188,18 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   Future<void> _plan() async {
     final matchId = _entry.matchId;
     if (matchId == null) return;
-    final planned = await showPlanCallSheet(context, matchId: matchId, name: _entry.firstName);
-    if (planned && mounted) Navigator.of(context).pop(CallDetailsResult.changed);
+    final planned = await showPlanCallSheet(context,
+        matchId: matchId, name: _entry.firstName);
+    if (planned && mounted) {
+      Navigator.of(context).pop(CallDetailsResult.changed);
+    }
   }
 
   Future<void> _report() async {
     final userId = _entry.otherUserId;
     if (userId == null) return;
-    await ReportBottomSheet.show(context, reportedUserId: userId, reportedName: _entry.firstName, fromCall: true);
+    await ReportBottomSheet.show(context,
+        reportedUserId: userId, reportedName: _entry.firstName, fromCall: true);
   }
 
   Future<void> _remove() async {
@@ -200,8 +221,11 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
     final talk = _attempts.fold<int>(0, (sum, a) => sum + (a.talkSeconds ?? 0));
     final used = _attempts.fold<int>(0, (sum, a) => sum + (a.minutesUsed ?? 0));
     final summary = [
-      context.uiCopyWith(_attempts.length == 1 ? '{count} call' : '{count} calls', {'count': _attempts.length}),
-      if (talk > 0) context.uiCopyWith('{time} talked', {'time': formatCallDuration(talk)}),
+      context.uiCopyWith(
+          _attempts.length == 1 ? '{count} call' : '{count} calls',
+          {'count': _attempts.length}),
+      if (talk > 0)
+        context.uiCopyWith('{time} talked', {'time': formatCallDuration(talk)}),
       if (used > 0) context.uiCopyWith('{minutes} min used', {'minutes': used}),
     ].join(' · ');
     final prefs = _prefs;
@@ -235,7 +259,9 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(
+                      color: AppColors.cardBorder,
+                      borderRadius: BorderRadius.circular(2)),
                 ),
               ),
               const SizedBox(height: AppDimensions.space20),
@@ -257,17 +283,31 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                 ),
               ),
               const SizedBox(height: AppDimensions.space4),
-              UiText.verbatim(summary, textAlign: TextAlign.center, style: AppTypography.caption),
+              UiText.verbatim(summary,
+                  textAlign: TextAlign.center, style: AppTypography.caption),
               if (_available) ...[
                 const SizedBox(height: AppDimensions.space20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _RoundAction(icon: Icons.call_rounded, label: 'Call back', primary: true, onTap: _callBack),
-                    _RoundAction(icon: Icons.chat_bubble_outline_rounded, label: 'Message', onTap: _message),
-                    _RoundAction(icon: Icons.event_available_outlined, label: 'Plan a call', onTap: _plan),
-                    _RoundAction(icon: Icons.person_outline_rounded, label: 'View profile', onTap: _profile),
+                    _RoundAction(
+                        icon: Icons.call_rounded,
+                        label: 'Call back',
+                        primary: true,
+                        onTap: _callBack),
+                    _RoundAction(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: 'Message',
+                        onTap: _message),
+                    _RoundAction(
+                        icon: Icons.event_available_outlined,
+                        label: 'Plan a call',
+                        onTap: _plan),
+                    _RoundAction(
+                        icon: Icons.person_outline_rounded,
+                        label: 'View profile',
+                        onTap: _profile),
                   ],
                 ),
                 if (_canAskToCallBack) ...[
@@ -280,7 +320,9 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                 ],
               ],
               const SizedBox(height: AppDimensions.space24),
-              UiText('Calls', style: AppTypography.sectionLabel.copyWith(color: AppColors.slateMist)),
+              UiText('Calls',
+                  style: AppTypography.sectionLabel
+                      .copyWith(color: AppColors.slateMist)),
               const SizedBox(height: AppDimensions.space8),
               if (_loading)
                 const CallAttemptsPlaceholder()
@@ -302,26 +344,36 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                 ),
               if (_available && prefs != null) ...[
                 const SizedBox(height: AppDimensions.space24),
-                UiText('Safety', style: AppTypography.sectionLabel.copyWith(color: AppColors.slateMist)),
+                UiText('Safety',
+                    style: AppTypography.sectionLabel
+                        .copyWith(color: AppColors.slateMist)),
                 const SizedBox(height: AppDimensions.space8),
                 _ToggleRow(
                   icon: Icons.notifications_off_outlined,
-                  label: context.uiCopyWith('Mute calls from {name}', {'name': _entry.firstName}),
-                  detail: context.uiCopy('Calls do not ring; they show as missed.'),
+                  label: context.uiCopyWith(
+                      'Mute calls from {name}', {'name': _entry.firstName}),
+                  detail:
+                      context.uiCopy('Calls do not ring; they show as missed.'),
                   value: prefs.muted,
                   enabled: !_saving,
                   onChanged: (v) => _setPrefs(muted: v),
                 ),
                 _ToggleRow(
                   icon: Icons.phone_disabled_outlined,
-                  label: context.uiCopyWith('Block calls from {name}', {'name': _entry.firstName}),
-                  detail: context.uiCopy('They are not told. Messages are not affected.'),
+                  label: context.uiCopyWith(
+                      'Block calls from {name}', {'name': _entry.firstName}),
+                  detail: context
+                      .uiCopy('They are not told. Messages are not affected.'),
                   value: prefs.callsBlocked,
                   enabled: !_saving,
                   onChanged: (v) => _setPrefs(blocked: v),
                 ),
                 const SizedBox(height: AppDimensions.space8),
-                CallOutlineButton(label: 'Report', icon: Icons.flag_outlined, danger: true, onTap: _report),
+                CallOutlineButton(
+                    label: 'Report',
+                    icon: Icons.flag_outlined,
+                    danger: true,
+                    onTap: _report),
               ],
               const SizedBox(height: AppDimensions.space16),
               CallOutlineButton(
@@ -343,7 +395,11 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
 }
 
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.label, required this.onTap, this.primary = false});
+  const _RoundAction(
+      {required this.icon,
+      required this.label,
+      required this.onTap,
+      this.primary = false});
 
   final IconData icon;
   final String label;
@@ -363,18 +419,27 @@ class _RoundAction extends StatelessWidget {
               height: 52,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: primary ? AppColors.champagneGold : AppColors.surfaceGlass,
-                border: Border.all(color: primary ? AppColors.champagneGold : AppColors.cardBorder),
+                color:
+                    primary ? AppColors.champagneGold : AppColors.surfaceGlass,
+                border: Border.all(
+                    color: primary
+                        ? AppColors.champagneGold
+                        : AppColors.cardBorder),
               ),
               child: Icon(
                 icon,
                 size: 22,
-                color: primary ? AppColors.readableOn(AppColors.champagneGold) : AppColors.pearlWhite,
+                color: primary
+                    ? AppColors.readableOn(AppColors.champagneGold)
+                    : AppColors.pearlWhite,
               ),
             ),
             const SizedBox(height: AppDimensions.space6),
             ExcludeSemantics(
-              child: UiText(label, textAlign: TextAlign.center, style: AppTypography.caption, maxLines: 2),
+              child: UiText(label,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.caption,
+                  maxLines: 2),
             ),
           ],
         ),
@@ -398,7 +463,9 @@ class _AttemptRow extends StatelessWidget {
       label: '$detail, $when',
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space14, vertical: AppDimensions.space12),
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.space14,
+              vertical: AppDimensions.space12),
           child: Row(
             children: [
               Icon(
@@ -414,7 +481,9 @@ class _AttemptRow extends StatelessWidget {
               Expanded(
                 child: UiText.verbatim(
                   detail,
-                  style: AppTypography.body.copyWith(color: missed ? AppColors.softCoral : AppColors.pearlWhite),
+                  style: AppTypography.body.copyWith(
+                      color:
+                          missed ? AppColors.softCoral : AppColors.pearlWhite),
                 ),
               ),
               const SizedBox(width: AppDimensions.space8),
@@ -422,7 +491,8 @@ class _AttemptRow extends StatelessWidget {
                 child: UiText.verbatim(
                   when,
                   textAlign: TextAlign.end,
-                  style: AppTypography.caption.copyWith(color: AppColors.slateMist),
+                  style: AppTypography.caption
+                      .copyWith(color: AppColors.slateMist),
                 ),
               ),
             ],
@@ -486,12 +556,14 @@ class _ToggleRow extends StatelessWidget {
 
 /// Times a member can pick: every 30 minutes within the server's planning
 /// window (the server checks the same window).
-List<DateTime> planSlotsFor(DateTime day, DateTime now, {required int leadMinutes, required int daysAhead}) {
+List<DateTime> planSlotsFor(DateTime day, DateTime now,
+    {required int leadMinutes, required int daysAhead}) {
   final earliest = now.add(Duration(minutes: leadMinutes));
   final latest = now.add(Duration(days: daysAhead));
   final slots = <DateTime>[];
   for (var minutes = 0; minutes < 24 * 60; minutes += 30) {
-    final slot = DateTime(day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
+    final slot =
+        DateTime(day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
     if (!slot.isBefore(earliest) && !slot.isAfter(latest)) slots.add(slot);
   }
   return slots;
@@ -507,7 +579,8 @@ Future<bool> showPlanCallSheet(
   if (CallsHub.instance.rules.value?.callsEnabled != true) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
-      content: UiText(context.uiCopy('Calling is paused right now. Please try again later.')),
+      content: UiText(context
+          .uiCopy('Calling is paused right now. Please try again later.')),
     ));
     return false;
   }
@@ -515,13 +588,15 @@ Future<bool> showPlanCallSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _PlanCallSheet(matchId: matchId, name: name, api: api ?? CallApi.instance),
+    builder: (_) => _PlanCallSheet(
+        matchId: matchId, name: name, api: api ?? CallApi.instance),
   );
   return sent ?? false;
 }
 
 class _PlanCallSheet extends StatefulWidget {
-  const _PlanCallSheet({required this.matchId, required this.name, required this.api});
+  const _PlanCallSheet(
+      {required this.matchId, required this.name, required this.api});
 
   final String matchId;
   final String name;
@@ -538,10 +613,12 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
   late final int _lead = _rules.planMinLeadMinutes;
   late final int _daysAhead = _rules.planMaxDaysAhead;
   late final List<DateTime> _days = [
-    for (var i = 0; i <= _daysAhead; i++) DateTime(_now.year, _now.month, _now.day + i),
+    for (var i = 0; i <= _daysAhead; i++)
+      DateTime(_now.year, _now.month, _now.day + i),
   ].where((d) => _slots(d).isNotEmpty).toList(growable: false);
 
-  List<DateTime> _slots(DateTime day) => planSlotsFor(day, _now, leadMinutes: _lead, daysAhead: _daysAhead);
+  List<DateTime> _slots(DateTime day) =>
+      planSlotsFor(day, _now, leadMinutes: _lead, daysAhead: _daysAhead);
   late DateTime _day = _days.first;
   DateTime? _slot;
   bool _sending = false;
@@ -557,7 +634,9 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
       Navigator.of(context).pop(true);
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
-        content: UiText(context.uiCopyWith('{name} will be asked to accept this time.', {'name': widget.name})),
+        content: UiText(context.uiCopyWith(
+            '{name} will be asked to accept this time.',
+            {'name': widget.name})),
       ));
       return;
     }
@@ -567,17 +646,20 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
       return;
     }
     final message = switch (outcome) {
-      'already_planned' => 'You already have a call time with them. Cancel it to choose another.',
+      'already_planned' =>
+        'You already have a call time with them. Cancel it to choose another.',
       'invalid_time' => 'Choose a time at least {lead} minutes from now.',
       'calls_off_self' => 'Turn calls on in Settings to plan a call.',
       'consent_required' => callingTermsCopy,
-      'limit_reached' => 'You have planned enough calls for now. Try again later.',
+      'limit_reached' =>
+        'You have planned enough calls for now. Try again later.',
       'unavailable' => neutralUnavailableCopy,
       _ => 'Could not save. Please try again.',
     };
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
-      content: UiText(context.uiCopyWith(message, {'name': widget.name, 'lead': _lead})),
+      content: UiText(
+          context.uiCopyWith(message, {'name': widget.name, 'lead': _lead})),
     ));
   }
 
@@ -586,8 +668,10 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final slots = _slots(_day);
     return SilarahBottomSheet(
-      title: context.uiCopyWith('Plan a call with {name}', {'name': widget.name}),
-      subtitle: context.uiCopyWith('They choose whether to accept. You both get a reminder {reminder} minutes before.',
+      title:
+          context.uiCopyWith('Plan a call with {name}', {'name': widget.name}),
+      subtitle: context.uiCopyWith(
+          'They choose whether to accept. You both get a reminder {reminder} minutes before.',
           {'reminder': _rules.planReminderMinutes}),
       primaryAction: BottomSheetAction(
         label: context.uiCopy(_sending ? 'Sending…' : 'Suggest this time'),
@@ -602,7 +686,8 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _days.length,
-              separatorBuilder: (_, __) => const SizedBox(width: AppDimensions.space8),
+              separatorBuilder: (_, __) =>
+                  const SizedBox(width: AppDimensions.space8),
               itemBuilder: (context, i) {
                 final day = _days[i];
                 final selected = day == _day;
@@ -615,7 +700,8 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                   selected: selected,
                   button: true,
                   child: SilarahPressable(
-                    semanticLabel: '$label ${DateFormat.MMMd(locale).format(day)}',
+                    semanticLabel:
+                        '$label ${DateFormat.MMMd(locale).format(day)}',
                     onTap: () => setState(() {
                       _day = day;
                       _slot = null;
@@ -624,9 +710,14 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                       duration: AppDimensions.durationTransition,
                       width: 72,
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.goldGlow : AppColors.surfaceGlass,
+                        color: selected
+                            ? AppColors.goldGlow
+                            : AppColors.surfaceGlass,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: selected ? AppColors.goldBorder : AppColors.cardBorder),
+                        border: Border.all(
+                            color: selected
+                                ? AppColors.goldBorder
+                                : AppColors.cardBorder),
                       ),
                       child: ExcludeSemantics(
                         child: Column(
@@ -636,7 +727,9 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                               child: UiText.verbatim(
                                 label,
                                 style: AppTypography.caption.copyWith(
-                                  color: selected ? AppColors.champagneGold : AppColors.slateMist,
+                                  color: selected
+                                      ? AppColors.champagneGold
+                                      : AppColors.slateMist,
                                 ),
                               ),
                             ),
@@ -644,7 +737,9 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                             UiText.verbatim(
                               DateFormat.d(locale).format(day),
                               style: AppTypography.bodyMedium.copyWith(
-                                color: selected ? AppColors.champagneGold : AppColors.pearlWhite,
+                                color: selected
+                                    ? AppColors.champagneGold
+                                    : AppColors.pearlWhite,
                               ),
                             ),
                           ],
@@ -658,7 +753,8 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
           ),
           const SizedBox(height: AppDimensions.space16),
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .34),
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .34),
             child: SingleChildScrollView(
               child: Wrap(
                 spacing: AppDimensions.space8,
@@ -678,9 +774,15 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                             vertical: AppDimensions.space10,
                           ),
                           decoration: BoxDecoration(
-                            color: slot == _slot ? AppColors.champagneGold : AppColors.surfaceGlass,
-                            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-                            border: Border.all(color: slot == _slot ? AppColors.champagneGold : AppColors.cardBorder),
+                            color: slot == _slot
+                                ? AppColors.champagneGold
+                                : AppColors.surfaceGlass,
+                            borderRadius: BorderRadius.circular(
+                                AppDimensions.radiusButton),
+                            border: Border.all(
+                                color: slot == _slot
+                                    ? AppColors.champagneGold
+                                    : AppColors.cardBorder),
                           ),
                           child: ExcludeSemantics(
                             child: UiText.verbatim(
@@ -688,7 +790,8 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: slot == _slot
-                                    ? AppColors.readableOn(AppColors.champagneGold)
+                                    ? AppColors.readableOn(
+                                        AppColors.champagneGold)
                                     : AppColors.pearlWhite,
                               ),
                             ),

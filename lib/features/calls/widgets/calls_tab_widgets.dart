@@ -18,14 +18,18 @@ import '../call_log.dart';
 import '../call_models.dart';
 import '../call_pack_pending.dart';
 
-String _locale(BuildContext context) => Localizations.localeOf(context).toLanguageTag();
+String _locale(BuildContext context) =>
+    Localizations.localeOf(context).toLanguageTag();
 
 /// "Today" / "Yesterday" / "Monday" / "12 Nov 2026" in the member's language.
-String callDayLabel(BuildContext context, CallLogSection section) => switch (section.kind) {
+String callDayLabel(BuildContext context, CallLogSection section) =>
+    switch (section.kind) {
       CallDayKind.today => context.uiCopy('Today'),
       CallDayKind.yesterday => context.uiCopy('Yesterday'),
-      CallDayKind.thisWeek => DateFormat.EEEE(_locale(context)).format(section.day),
-      CallDayKind.earlier => DateFormat.yMMMd(_locale(context)).format(section.day),
+      CallDayKind.thisWeek =>
+        DateFormat.EEEE(_locale(context)).format(section.day),
+      CallDayKind.earlier =>
+        DateFormat.yMMMd(_locale(context)).format(section.day),
     };
 
 /// "2 h 15 m" / "45 m" in the member's language.
@@ -34,7 +38,8 @@ String talkTimeLabel(BuildContext context, int seconds) {
   if (parts.hours == 0) {
     return context.uiCopyWith('{minutes} m', {'minutes': parts.minutes});
   }
-  return context.uiCopyWith('{hours} h {minutes} m', {'hours': parts.hours, 'minutes': parts.minutes});
+  return context.uiCopyWith('{hours} h {minutes} m',
+      {'hours': parts.hours, 'minutes': parts.minutes});
 }
 
 // ---------------------------------------------------------------------------
@@ -63,10 +68,12 @@ class CallAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.trim().isEmpty ? '' : name.trim().characters.first.toUpperCase();
+    final initial =
+        name.trim().isEmpty ? '' : name.trim().characters.first.toUpperCase();
     final Widget face;
     if (unavailable) {
-      face = Icon(Icons.person_off_outlined, color: AppColors.slateMist, size: size * .46);
+      face = Icon(Icons.person_off_outlined,
+          color: AppColors.slateMist, size: size * .46);
     } else if (photoUrl != null && photoUrl!.isNotEmpty) {
       face = SilarahBlurImage(imageUrl: photoUrl!, width: size, height: size);
     } else {
@@ -96,13 +103,16 @@ class CallAvatar extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: AppColors.surfaceGlassHover,
                 border: Border.all(
-                  color: highlight ? AppColors.champagneGold : AppColors.cardBorder,
+                  color: highlight
+                      ? AppColors.champagneGold
+                      : AppColors.cardBorder,
                   width: highlight ? 1.5 : 1,
                 ),
               ),
               child: ClipOval(child: face),
             ),
-            if (badge != null) PositionedDirectional(end: -2, bottom: -2, child: badge!),
+            if (badge != null)
+              PositionedDirectional(end: -2, bottom: -2, child: badge!),
           ],
         ),
       ),
@@ -146,11 +156,15 @@ class CallDirectionBadge extends StatelessWidget {
 /// When included minutes reset and when Premium ends, in the member's
 /// language (docs/voice_calling_spec.md 6.4). Shared by the Calls tab card
 /// and the minutes sheet.
-List<String> callMinutesTermLines(BuildContext context, CallMinutesTerms terms, DateFormat format) => [
+List<String> callMinutesTermLines(
+        BuildContext context, CallMinutesTerms terms, DateFormat format) =>
+    [
       if (terms.availableUntil != null)
-        context.uiCopyWith('Available until {date}', {'date': format.format(terms.availableUntil!.toLocal())}),
+        context.uiCopyWith('Available until {date}',
+            {'date': format.format(terms.availableUntil!.toLocal())}),
       if (terms.resetsOn != null)
-        context.uiCopyWith("Unused included minutes don't carry over; they reset on {date}.",
+        context.uiCopyWith(
+            "Unused included minutes don't carry over; they reset on {date}.",
             {'date': format.format(terms.resetsOn!.toLocal())}),
     ];
 
@@ -187,7 +201,8 @@ class CallMinutesCard extends StatelessWidget {
               AppColors.surfaceGlass,
             ],
           ),
-          border: Border.all(color: accent ? AppColors.goldBorder : AppColors.cardBorder),
+          border: Border.all(
+              color: accent ? AppColors.goldBorder : AppColors.cardBorder),
         ),
         child: child,
       );
@@ -202,7 +217,8 @@ class CallMinutesCard extends StatelessWidget {
       accent: true,
       child: Semantics(
         container: true,
-        label: context.uiCopyWith('{minutes} call minutes available', {'minutes': total}),
+        label: context
+            .uiCopyWith('{minutes} call minutes available', {'minutes': total}),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -241,7 +257,9 @@ class CallMinutesCard extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                UiText('min', style: AppTypography.caption.copyWith(fontSize: 10, height: 1)),
+                                UiText('min',
+                                    style: AppTypography.caption
+                                        .copyWith(fontSize: 10, height: 1)),
                               ],
                             ),
                           ),
@@ -258,26 +276,33 @@ class CallMinutesCard extends StatelessWidget {
                       UiText('Call minutes', style: AppTypography.bodyMedium),
                       const SizedBox(height: AppDimensions.space4),
                       UiText.verbatim(
-                        context.uiCopyWith('{left} of {granted} included minutes left', {
+                        context.uiCopyWith(
+                            '{left} of {granted} included minutes left', {
                           'left': included,
                           'granted': granted,
                         }),
                         style: AppTypography.caption,
                       ),
-                      for (final line in callMinutesTermLines(context, terms, DateFormat.MMMd(_locale(context)))) ...[
+                      for (final line in callMinutesTermLines(context, terms,
+                          DateFormat.MMMd(_locale(context)))) ...[
                         const SizedBox(height: 2),
                         UiText.verbatim(
                           line,
-                          style: AppTypography.caption.copyWith(color: AppColors.slateMist),
+                          style: AppTypography.caption
+                              .copyWith(color: AppColors.slateMist),
                         ),
                       ],
                       const SizedBox(height: 2),
                       UiText.verbatim(
                         negative
-                            ? context.uiCopy('Top up to call again: a Google Play refund removed more minutes than you had.')
-                            : context.uiCopyWith('{minutes} pack minutes', {'minutes': overview.packMinutes}),
+                            ? context.uiCopy(
+                                'Top up to call again: a Google Play refund removed more minutes than you had.')
+                            : context.uiCopyWith('{minutes} pack minutes',
+                                {'minutes': overview.packMinutes}),
                         style: AppTypography.caption.copyWith(
-                          color: negative ? AppColors.softCoral : AppColors.slateMist,
+                          color: negative
+                              ? AppColors.softCoral
+                              : AppColors.slateMist,
                         ),
                       ),
                       // A pack payment Google Play has not confirmed yet
@@ -287,8 +312,9 @@ class CallMinutesCard extends StatelessWidget {
                         builder: (context, pending, _) {
                           if (pending == null) return const SizedBox.shrink();
                           if (overview.packMinutes > pending.balanceBefore) {
-                            WidgetsBinding.instance.addPostFrameCallback(
-                                (_) => CallPackPending.instance.settleWith(overview.packMinutes));
+                            WidgetsBinding.instance.addPostFrameCallback((_) =>
+                                CallPackPending.instance
+                                    .settleWith(overview.packMinutes));
                             return const SizedBox.shrink();
                           }
                           return Padding(
@@ -296,12 +322,16 @@ class CallMinutesCard extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 4),
                             child: Row(
                               children: [
-                                Icon(Icons.hourglass_top_rounded, size: 14, color: AppColors.expiryAmber),
+                                Icon(Icons.hourglass_top_rounded,
+                                    size: 14, color: AppColors.expiryAmber),
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: UiText.verbatim(
-                                    context.uiCopyWith('Payment pending · {minutes} minutes', {'minutes': pending.minutes}),
-                                    style: AppTypography.caption.copyWith(color: AppColors.expiryAmber),
+                                    context.uiCopyWith(
+                                        'Payment pending · {minutes} minutes',
+                                        {'minutes': pending.minutes}),
+                                    style: AppTypography.caption
+                                        .copyWith(color: AppColors.expiryAmber),
                                   ),
                                 ),
                               ],
@@ -316,7 +346,8 @@ class CallMinutesCard extends StatelessWidget {
             ),
             if (overview.canBuyPacks) ...[
               const SizedBox(height: AppDimensions.space12),
-              _GoldButton(label: 'Top up', icon: Icons.add_rounded, onTap: onTopUp),
+              _GoldButton(
+                  label: 'Top up', icon: Icons.add_rounded, onTap: onTopUp),
             ],
           ],
         ),
@@ -337,7 +368,8 @@ class CallMinutesCard extends StatelessWidget {
               color: AppColors.goldGlow,
               border: Border.all(color: AppColors.goldBorder),
             ),
-            child: Icon(Icons.workspace_premium_rounded, color: AppColors.champagneGold, size: 24),
+            child: Icon(Icons.workspace_premium_rounded,
+                color: AppColors.champagneGold, size: 24),
           ),
           const SizedBox(width: AppDimensions.space14),
           Expanded(
@@ -345,7 +377,9 @@ class CallMinutesCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 UiText(
-                  female ? 'Answering is always free' : 'Talk with your matches',
+                  female
+                      ? 'Answering is always free'
+                      : 'Talk with your matches',
                   style: AppTypography.bodyMedium,
                 ),
                 const SizedBox(height: AppDimensions.space4),
@@ -354,22 +388,29 @@ class CallMinutesCard extends StatelessWidget {
                     female
                         ? 'Premium lets you call your matches too, with {included} minutes every month.'
                         : 'Calls are part of Premium. Premium includes {included} call minutes every month.',
-                    {'included': overview.includedGranted > 0 ? overview.includedGranted : includedMinutes},
+                    {
+                      'included': overview.includedGranted > 0
+                          ? overview.includedGranted
+                          : includedMinutes
+                    },
                   ),
                   style: AppTypography.caption,
                 ),
                 if (overview.terms.packsSavedWhileLapsed) ...[
                   const SizedBox(height: AppDimensions.space4),
                   UiText.verbatim(
-                    context.uiCopyWith('Your {minutes} pack minutes are saved. Renew Premium to use them.',
+                    context.uiCopyWith(
+                        'Your {minutes} pack minutes are saved. Renew Premium to use them.',
                         {'minutes': overview.packMinutes}),
-                    style: AppTypography.caption.copyWith(color: AppColors.champagneGold),
+                    style: AppTypography.caption
+                        .copyWith(color: AppColors.champagneGold),
                   ),
                 ],
                 const SizedBox(height: AppDimensions.space10),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: _GoldButton(label: 'See Premium', compact: true, onTap: onPremium),
+                  child: _GoldButton(
+                      label: 'See Premium', compact: true, onTap: onPremium),
                 ),
               ],
             ),
@@ -381,7 +422,11 @@ class CallMinutesCard extends StatelessWidget {
 }
 
 class _GoldButton extends StatelessWidget {
-  const _GoldButton({required this.label, required this.onTap, this.icon, this.compact = false});
+  const _GoldButton(
+      {required this.label,
+      required this.onTap,
+      this.icon,
+      this.compact = false});
 
   final String label;
   final IconData? icon;
@@ -394,8 +439,11 @@ class _GoldButton extends StatelessWidget {
       semanticLabel: context.uiCopy(label),
       onTap: onTap,
       child: Container(
-        constraints: BoxConstraints(minHeight: compact ? 40 : AppDimensions.buttonHeightSmall),
-        padding: EdgeInsets.symmetric(horizontal: compact ? AppDimensions.space16 : AppDimensions.space20),
+        constraints: BoxConstraints(
+            minHeight: compact ? 40 : AppDimensions.buttonHeightSmall),
+        padding: EdgeInsets.symmetric(
+            horizontal:
+                compact ? AppDimensions.space16 : AppDimensions.space20),
         decoration: BoxDecoration(
           color: AppColors.champagneGold,
           borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
@@ -405,13 +453,16 @@ class _GoldButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: AppColors.readableOn(AppColors.champagneGold)),
+              Icon(icon,
+                  size: 18,
+                  color: AppColors.readableOn(AppColors.champagneGold)),
               const SizedBox(width: AppDimensions.space6),
             ],
             Flexible(
               child: UiText(
                 label,
-                style: AppTypography.button.copyWith(color: AppColors.readableOn(AppColors.champagneGold)),
+                style: AppTypography.button.copyWith(
+                    color: AppColors.readableOn(AppColors.champagneGold)),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -424,7 +475,12 @@ class _GoldButton extends StatelessWidget {
 
 /// A quiet outlined action (Decline, Cancel, Message...).
 class CallOutlineButton extends StatelessWidget {
-  const CallOutlineButton({super.key, required this.label, required this.onTap, this.icon, this.danger = false});
+  const CallOutlineButton(
+      {super.key,
+      required this.label,
+      required this.onTap,
+      this.icon,
+      this.danger = false});
 
   final String label;
   final IconData? icon;
@@ -443,7 +499,10 @@ class CallOutlineButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceGlass,
           borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-          border: Border.all(color: danger ? AppColors.softCoral.withValues(alpha: .45) : AppColors.cardBorder),
+          border: Border.all(
+              color: danger
+                  ? AppColors.softCoral.withValues(alpha: .45)
+                  : AppColors.cardBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -453,7 +512,9 @@ class CallOutlineButton extends StatelessWidget {
               const SizedBox(width: AppDimensions.space6),
             ],
             Flexible(
-                child: UiText(label, style: AppTypography.caption.copyWith(color: color, fontWeight: FontWeight.w600))),
+                child: UiText(label,
+                    style: AppTypography.caption
+                        .copyWith(color: color, fontWeight: FontWeight.w600))),
           ],
         ),
       ),
@@ -463,14 +524,16 @@ class CallOutlineButton extends StatelessWidget {
 
 /// The primary call action (Call now, Accept).
 class CallGoldButton extends StatelessWidget {
-  const CallGoldButton({super.key, required this.label, required this.onTap, this.icon});
+  const CallGoldButton(
+      {super.key, required this.label, required this.onTap, this.icon});
 
   final String label;
   final IconData? icon;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => _GoldButton(label: label, icon: icon, onTap: onTap, compact: true);
+  Widget build(BuildContext context) =>
+      _GoldButton(label: label, icon: icon, onTap: onTap, compact: true);
 }
 
 // ---------------------------------------------------------------------------
@@ -492,25 +555,31 @@ class CallNotificationsPrompt extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.expiryAmber.withValues(alpha: .10),
           borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-          border: Border.all(color: AppColors.expiryAmber.withValues(alpha: .45)),
+          border:
+              Border.all(color: AppColors.expiryAmber.withValues(alpha: .45)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.notifications_off_outlined, color: AppColors.expiryAmber, size: 22),
+            Icon(Icons.notifications_off_outlined,
+                color: AppColors.expiryAmber, size: 22),
             const SizedBox(width: AppDimensions.space12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  UiText('Turn on call notifications', style: AppTypography.bodyMedium),
+                  UiText('Turn on call notifications',
+                      style: AppTypography.bodyMedium),
                   const SizedBox(height: AppDimensions.space4),
                   UiText(
                     'Calls cannot ring on this phone. Your matches see that you are not taking calls.',
                     style: AppTypography.caption,
                   ),
                   const SizedBox(height: AppDimensions.space10),
-                  CallOutlineButton(label: 'Open settings', icon: Icons.settings_outlined, onTap: onOpenSettings),
+                  CallOutlineButton(
+                      label: 'Open settings',
+                      icon: Icons.settings_outlined,
+                      onTap: onOpenSettings),
                 ],
               ),
             ),
@@ -532,7 +601,8 @@ class CallInsightLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = context.uiCopyWith('You talked {time} this month', {'time': talkTimeLabel(context, seconds)});
+    final text = context.uiCopyWith('You talked {time} this month',
+        {'time': talkTimeLabel(context, seconds)});
     return Semantics(
       label: text,
       child: ExcludeSemantics(
@@ -540,7 +610,10 @@ class CallInsightLine extends StatelessWidget {
           children: [
             _VoiceWave(color: AppColors.champagneGold),
             const SizedBox(width: AppDimensions.space10),
-            Expanded(child: UiText.verbatim(text, style: AppTypography.caption.copyWith(color: AppColors.pearlWhite))),
+            Expanded(
+                child: UiText.verbatim(text,
+                    style: AppTypography.caption
+                        .copyWith(color: AppColors.pearlWhite))),
           ],
         ),
       ),
@@ -565,7 +638,8 @@ class _VoiceWave extends StatelessWidget {
             width: 2.5,
             height: h,
             margin: const EdgeInsets.symmetric(horizontal: 1),
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(
+                color: color, borderRadius: BorderRadius.circular(2)),
           ),
       ],
     );
@@ -583,14 +657,20 @@ String planTimeLabel(BuildContext context, DateTime at, DateTime now) {
   final kind = callDayKind(at, now);
   final day = switch (kind) {
     CallDayKind.today => context.uiCopy('Today'),
-    _ when DateTime(at.year, at.month, at.day).difference(DateTime(now.year, now.month, now.day)).inDays == 1 =>
+    _
+        when DateTime(at.year, at.month, at.day)
+                .difference(DateTime(now.year, now.month, now.day))
+                .inDays ==
+            1 =>
       context.uiCopy('Tomorrow'),
     _ => DateFormat.MMMEd(locale).format(at),
   };
   // Right-to-left languages use their own comma, and the time keeps its
   // direction ("10:30 AM" in Urdu must not read "AM 10:30").
   final rtl = Directionality.maybeOf(context) == TextDirection.rtl;
-  return rtl ? '${context.uiIsolate(day)}، ${context.uiIsolate(time)}' : '$day, $time';
+  return rtl
+      ? '${context.uiIsolate(day)}، ${context.uiIsolate(time)}'
+      : '$day, $time';
 }
 
 /// "in 2 h 15 m" / "now".
@@ -599,9 +679,15 @@ String planCountdownLabel(BuildContext context, DateTime at, DateTime now) {
   if (diff.inMinutes <= 0) return context.uiCopy('Now');
   final hours = diff.inHours;
   final minutes = diff.inMinutes % 60;
-  if (hours >= 24) return context.uiCopyWith('in {days} d', {'days': (hours / 24).floor()});
-  if (hours == 0) return context.uiCopyWith('in {minutes} m', {'minutes': minutes == 0 ? 1 : minutes});
-  return context.uiCopyWith('in {hours} h {minutes} m', {'hours': hours, 'minutes': minutes});
+  if (hours >= 24) {
+    return context.uiCopyWith('in {days} d', {'days': (hours / 24).floor()});
+  }
+  if (hours == 0) {
+    return context
+        .uiCopyWith('in {minutes} m', {'minutes': minutes == 0 ? 1 : minutes});
+  }
+  return context.uiCopyWith(
+      'in {hours} h {minutes} m', {'hours': hours, 'minutes': minutes});
 }
 
 class CallPlanCard extends StatefulWidget {
@@ -654,7 +740,8 @@ class _CallPlanCardState extends State<CallPlanCard> {
     final now = DateTime.now();
     final when = planTimeLabel(context, plan.plannedFor, now);
     final status = switch (plan.status) {
-      'proposed' when plan.iProposed => context.uiCopy('Waiting for their answer'),
+      'proposed' when plan.iProposed =>
+        context.uiCopy('Waiting for their answer'),
       'proposed' => context.uiCopy('Suggested a time to talk'),
       'accepted' => planCountdownLabel(context, plan.plannedFor, now),
       'declined' => context.uiCopy('Not accepted'),
@@ -663,8 +750,10 @@ class _CallPlanCardState extends State<CallPlanCard> {
       _ => context.uiCopy('Missed scheduled call'),
     };
     // Five minutes before the time, the member who can call is offered it.
-    final callable = plan.accepted && plan.open && !now.isBefore(plan.callWindowOpens);
-    final action = plan.actionNow(premium: widget.premium, female: widget.female, now: now);
+    final callable =
+        plan.accepted && plan.open && !now.isBefore(plan.callWindowOpens);
+    final action = plan.actionNow(
+        premium: widget.premium, female: widget.female, now: now);
     return Semantics(
       container: true,
       label: '${plan.displayName}, $when, $status',
@@ -673,7 +762,8 @@ class _CallPlanCardState extends State<CallPlanCard> {
         decoration: BoxDecoration(
           color: AppColors.surfaceGlass,
           borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-          border: Border.all(color: callable ? AppColors.goldBorder : AppColors.cardBorder),
+          border: Border.all(
+              color: callable ? AppColors.goldBorder : AppColors.cardBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -693,25 +783,34 @@ class _CallPlanCardState extends State<CallPlanCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        UiText.verbatim(plan.displayName, style: AppTypography.bodyMedium, maxLines: 2),
+                        UiText.verbatim(plan.displayName,
+                            style: AppTypography.bodyMedium, maxLines: 2),
                         const SizedBox(height: 2),
-                        UiText.verbatim(when, style: AppTypography.caption.copyWith(color: AppColors.pearlWhite)),
+                        UiText.verbatim(when,
+                            style: AppTypography.caption
+                                .copyWith(color: AppColors.pearlWhite)),
                       ],
                     ),
                   ),
                   const SizedBox(width: AppDimensions.space8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: AppDimensions.space10, vertical: AppDimensions.space4),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.space10,
+                        vertical: AppDimensions.space4),
                     decoration: BoxDecoration(
-                      color: callable ? AppColors.goldGlow : AppColors.surfaceGlassHover,
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusChip),
+                      color: callable
+                          ? AppColors.goldGlow
+                          : AppColors.surfaceGlassHover,
+                      borderRadius:
+                          BorderRadius.circular(AppDimensions.radiusChip),
                     ),
                     child: UiText.verbatim(
                       status,
                       style: AppTypography.caption.copyWith(
                         fontSize: 11,
-                        color: callable ? AppColors.champagneGold : AppColors.slateMist,
+                        color: callable
+                            ? AppColors.champagneGold
+                            : AppColors.slateMist,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -727,18 +826,28 @@ class _CallPlanCardState extends State<CallPlanCard> {
                 alignment: WrapAlignment.end,
                 children: [
                   if (action == CallPlanAction.respond) ...[
-                    CallOutlineButton(label: 'Decline', onTap: () => widget.onRespond(false)),
-                    CallGoldButton(label: 'Accept', icon: Icons.check_rounded, onTap: () => widget.onRespond(true)),
+                    CallOutlineButton(
+                        label: 'Decline', onTap: () => widget.onRespond(false)),
+                    CallGoldButton(
+                        label: 'Accept',
+                        icon: Icons.check_rounded,
+                        onTap: () => widget.onRespond(true)),
                   ] else ...[
                     CallOutlineButton(label: 'Cancel', onTap: widget.onCancel),
                     if (action == CallPlanAction.call)
-                      CallGoldButton(label: 'Call now', icon: Icons.call_rounded, onTap: widget.onCall)
+                      CallGoldButton(
+                          label: 'Call now',
+                          icon: Icons.call_rounded,
+                          onTap: widget.onCall)
                     else if (action == CallPlanAction.paywall)
-                      CallGoldButton(label: 'Get Premium to call', onTap: widget.onPremium)
+                      CallGoldButton(
+                          label: 'Get Premium to call', onTap: widget.onPremium)
                     else if (action == CallPlanAction.waitForCall)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space10),
-                        child: UiText('They will call you', style: AppTypography.caption),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: AppDimensions.space10),
+                        child: UiText('They will call you',
+                            style: AppTypography.caption),
                       ),
                   ],
                 ],
@@ -756,7 +865,11 @@ class _CallPlanCardState extends State<CallPlanCard> {
 // ---------------------------------------------------------------------------
 
 class CallFilterBar extends StatelessWidget {
-  const CallFilterBar({super.key, required this.selected, required this.onSelected, required this.unseenMissed});
+  const CallFilterBar(
+      {super.key,
+      required this.selected,
+      required this.onSelected,
+      required this.unseenMissed});
 
   final CallLogFilter selected;
   final ValueChanged<CallLogFilter> onSelected;
@@ -776,7 +889,8 @@ class CallFilterBar extends StatelessWidget {
       height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppDimensions.horizontalMargin),
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.horizontalMargin),
         children: [
           for (final filter in CallLogFilter.values) ...[
             _FilterChip(
@@ -794,7 +908,11 @@ class CallFilterBar extends StatelessWidget {
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.selected, required this.count, required this.onTap});
+  const _FilterChip(
+      {required this.label,
+      required this.selected,
+      required this.count,
+      required this.onTap});
 
   final String label;
   final bool selected;
@@ -812,12 +930,14 @@ class _FilterChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppDimensions.durationTransition,
           curve: AppCurves.transition,
-          padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space14),
+          padding:
+              const EdgeInsets.symmetric(horizontal: AppDimensions.space14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.goldGlow : AppColors.surfaceGlass,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? AppColors.goldBorder : AppColors.cardBorder),
+            border: Border.all(
+                color: selected ? AppColors.goldBorder : AppColors.cardBorder),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -825,14 +945,16 @@ class _FilterChip extends StatelessWidget {
               UiText(
                 label,
                 style: AppTypography.caption.copyWith(
-                  color: selected ? AppColors.champagneGold : AppColors.pearlWhite,
+                  color:
+                      selected ? AppColors.champagneGold : AppColors.pearlWhite,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
               if (count > 0) ...[
                 const SizedBox(width: AppDimensions.space6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
                     color: AppColors.softCoral,
                     borderRadius: BorderRadius.circular(8),
@@ -861,7 +983,8 @@ class _FilterChip extends StatelessWidget {
 /// "Missed" / "No answer" / "12:05 · 3 min used" for a row.
 String callRowDetail(BuildContext context, CallLogEntry entry) {
   final direction = switch (entry.outcome) {
-    CallLogOutcome.answered => context.uiCopy(entry.outgoing ? 'Outgoing' : 'Incoming'),
+    CallLogOutcome.answered =>
+      context.uiCopy(entry.outgoing ? 'Outgoing' : 'Incoming'),
     CallLogOutcome.noAnswer => context.uiCopy('No answer'),
     CallLogOutcome.missed => context.uiCopy('Missed'),
     CallLogOutcome.declined => context.uiCopy('Declined'),
@@ -871,9 +994,13 @@ String callRowDetail(BuildContext context, CallLogEntry entry) {
   };
   final parts = [direction];
   final talk = entry.talkSeconds;
-  if (entry.outcome == CallLogOutcome.answered && talk != null) parts.add(formatCallDuration(talk));
+  if (entry.outcome == CallLogOutcome.answered && talk != null) {
+    parts.add(formatCallDuration(talk));
+  }
   final used = entry.minutesUsed;
-  if (used != null && used > 0) parts.add(context.uiCopyWith('{minutes} min used', {'minutes': used}));
+  if (used != null && used > 0) {
+    parts.add(context.uiCopyWith('{minutes} min used', {'minutes': used}));
+  }
   return parts.join(' · ');
 }
 
@@ -907,15 +1034,20 @@ class CallRowTile extends StatelessWidget {
     final missed = entry.missedByMe;
     final unseen = row.anyUnseen;
     final time = DateFormat.jm(_locale(context)).format(entry.createdAt);
-    final name = entry.memberUnavailable ? context.uiCopy('Member unavailable') : entry.displayName;
+    final name = entry.memberUnavailable
+        ? context.uiCopy('Member unavailable')
+        : entry.displayName;
     final detail = callRowDetail(context, entry);
     final title = row.count > 1 ? '$name (${row.count})' : name;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // With large text the time moves under the name, so the name keeps the
     // row's width instead of breaking mid-word (gate 13: largest font).
-    final largeText = MediaQuery.textScalerOf(context).scale(1) >= callRowLargeTextScale;
-    final timeText = UiText.verbatim(time, style: AppTypography.caption.copyWith(color: AppColors.slateMist));
-    final nameStyle = (unseen ? AppTypography.bodyMedium : AppTypography.body).copyWith(
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(1) >= callRowLargeTextScale;
+    final timeText = UiText.verbatim(time,
+        style: AppTypography.caption.copyWith(color: AppColors.slateMist));
+    final nameStyle =
+        (unseen ? AppTypography.bodyMedium : AppTypography.body).copyWith(
       color: missed ? AppColors.softCoral : AppColors.pearlWhite,
     );
 
@@ -927,9 +1059,13 @@ class CallRowTile extends StatelessWidget {
         onTap: onOpen,
         child: Container(
           decoration: BoxDecoration(
-            color: unseen ? AppColors.surfaceGlassHover : AppColors.surfaceGlass,
+            color:
+                unseen ? AppColors.surfaceGlassHover : AppColors.surfaceGlass,
             borderRadius: BorderRadius.circular(AppDimensions.radiusCard - 6),
-            border: Border.all(color: unseen ? AppColors.softCoral.withValues(alpha: .4) : AppColors.cardBorder),
+            border: Border.all(
+                color: unseen
+                    ? AppColors.softCoral.withValues(alpha: .4)
+                    : AppColors.cardBorder),
           ),
           padding: const EdgeInsetsDirectional.fromSTEB(
             AppDimensions.space14,
@@ -967,7 +1103,9 @@ class CallRowTile extends StatelessWidget {
                               style: nameStyle,
                             ),
                           ),
-                          if (row.count > 1) UiText.verbatim(' (${row.count})', maxLines: 1, style: nameStyle),
+                          if (row.count > 1)
+                            UiText.verbatim(' (${row.count})',
+                                maxLines: 1, style: nameStyle),
                         ],
                       ),
                       const SizedBox(height: 3),
@@ -975,7 +1113,9 @@ class CallRowTile extends StatelessWidget {
                         detail,
                         maxLines: largeText ? 3 : 2,
                         style: AppTypography.caption.copyWith(
-                          color: missed ? AppColors.softCoral.withValues(alpha: .85) : AppColors.slateMist,
+                          color: missed
+                              ? AppColors.softCoral.withValues(alpha: .85)
+                              : AppColors.slateMist,
                         ),
                       ),
                       if (largeText) ...[
@@ -996,7 +1136,8 @@ class CallRowTile extends StatelessWidget {
                     child: SizedBox(
                       width: AppDimensions.minTouchTarget,
                       height: AppDimensions.minTouchTarget,
-                      child: Icon(Icons.call_outlined, color: AppColors.champagneGold, size: 22),
+                      child: Icon(Icons.call_outlined,
+                          color: AppColors.champagneGold, size: 22),
                     ),
                   )
                 else
@@ -1011,8 +1152,13 @@ class CallRowTile extends StatelessWidget {
     // Swipe toward the end: call back. Toward the start: remove from history.
     return Dismissible(
       key: ValueKey('call-row-${entry.requestId}'),
-      direction: onCallBack == null ? DismissDirection.endToStart : DismissDirection.horizontal,
-      dismissThresholds: const {DismissDirection.startToEnd: .28, DismissDirection.endToStart: .38},
+      direction: onCallBack == null
+          ? DismissDirection.endToStart
+          : DismissDirection.horizontal,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: .28,
+        DismissDirection.endToStart: .38
+      },
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
           onCallBack?.call();
@@ -1025,13 +1171,17 @@ class CallRowTile extends StatelessWidget {
         icon: Icons.call_rounded,
         label: 'Call back',
         color: AppColors.verifiedTeal,
-        alignment: rtl ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+        alignment: rtl
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
       ),
       secondaryBackground: _SwipeBackground(
         icon: Icons.delete_sweep_outlined,
         label: 'Remove',
         color: AppColors.softCoral,
-        alignment: rtl ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+        alignment: rtl
+            ? AlignmentDirectional.centerStart
+            : AlignmentDirectional.centerEnd,
       ),
       child: tile,
     );
@@ -1039,7 +1189,11 @@ class CallRowTile extends StatelessWidget {
 }
 
 class _SwipeBackground extends StatelessWidget {
-  const _SwipeBackground({required this.icon, required this.label, required this.color, required this.alignment});
+  const _SwipeBackground(
+      {required this.icon,
+      required this.label,
+      required this.color,
+      required this.alignment});
 
   final IconData icon;
   final String label;
@@ -1061,7 +1215,9 @@ class _SwipeBackground extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 22),
           const SizedBox(height: 2),
-          UiText(label, style: AppTypography.caption.copyWith(color: color, fontWeight: FontWeight.w600)),
+          UiText(label,
+              style: AppTypography.caption
+                  .copyWith(color: color, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -1086,7 +1242,8 @@ class CallDayHeader extends StatelessWidget {
         ),
         child: UiText.verbatim(
           label.toUpperCase(),
-          style: AppTypography.sectionLabel.copyWith(color: AppColors.slateMist, letterSpacing: 1.1),
+          style: AppTypography.sectionLabel
+              .copyWith(color: AppColors.slateMist, letterSpacing: 1.1),
         ),
       ),
     );
@@ -1157,9 +1314,15 @@ class _CallRowPlaceholder extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SilarahLoaderBar(width: 96.0 + (index % 3) * 26, height: 13, opacity: .30 + pulse * .08),
+                SilarahLoaderBar(
+                    width: 96.0 + (index % 3) * 26,
+                    height: 13,
+                    opacity: .30 + pulse * .08),
                 const SizedBox(height: AppDimensions.space8),
-                SilarahLoaderBar(width: 132.0 - (index % 2) * 28, height: 10, opacity: .20 + pulse * .07),
+                SilarahLoaderBar(
+                    width: 132.0 - (index % 2) * 28,
+                    height: 10,
+                    opacity: .20 + pulse * .07),
               ],
             ),
           ),
@@ -1190,7 +1353,9 @@ class _PlaceholderAvatar extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: AppColors.slateMist.withValues(alpha: .16 + pulse * .06),
-          border: Border.all(color: AppColors.champagneGold.withValues(alpha: .12 + pulse * .10)),
+          border: Border.all(
+              color:
+                  AppColors.champagneGold.withValues(alpha: .12 + pulse * .10)),
         ),
       );
 }
@@ -1211,7 +1376,8 @@ class _GoldMark extends StatelessWidget {
           color: AppColors.champagneGold.withValues(alpha: .40 + pulse * .34),
           boxShadow: [
             BoxShadow(
-              color: AppColors.champagneGold.withValues(alpha: .06 + pulse * .08),
+              color:
+                  AppColors.champagneGold.withValues(alpha: .06 + pulse * .08),
               blurRadius: 10,
               spreadRadius: 2,
             ),
@@ -1253,7 +1419,8 @@ class CallMinutesCardPlaceholder extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(
                         width: 4,
-                        color: AppColors.champagneGold.withValues(alpha: .14 + pulse * .14),
+                        color: AppColors.champagneGold
+                            .withValues(alpha: .14 + pulse * .14),
                       ),
                     ),
                     child: _GoldMark(pulse: pulse),
@@ -1263,11 +1430,14 @@ class CallMinutesCardPlaceholder extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SilarahLoaderBar(width: 118, height: 15, opacity: .30 + pulse * .08),
+                        SilarahLoaderBar(
+                            width: 118, height: 15, opacity: .30 + pulse * .08),
                         const SizedBox(height: AppDimensions.space10),
-                        SilarahLoaderBar(width: 172, height: 10, opacity: .20 + pulse * .07),
+                        SilarahLoaderBar(
+                            width: 172, height: 10, opacity: .20 + pulse * .07),
                         const SizedBox(height: AppDimensions.space8),
-                        SilarahLoaderBar(width: 136, height: 10, opacity: .18 + pulse * .07),
+                        SilarahLoaderBar(
+                            width: 136, height: 10, opacity: .18 + pulse * .07),
                       ],
                     ),
                   ),
@@ -1277,9 +1447,13 @@ class CallMinutesCardPlaceholder extends StatelessWidget {
               Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppColors.champagneGold.withValues(alpha: .08 + pulse * .06),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-                  border: Border.all(color: AppColors.champagneGold.withValues(alpha: .12 + pulse * .08)),
+                  color: AppColors.champagneGold
+                      .withValues(alpha: .08 + pulse * .06),
+                  borderRadius:
+                      BorderRadius.circular(AppDimensions.radiusButton),
+                  border: Border.all(
+                      color: AppColors.champagneGold
+                          .withValues(alpha: .12 + pulse * .08)),
                 ),
               ),
             ],
@@ -1325,9 +1499,15 @@ class CallAttemptsPlaceholder extends StatelessWidget {
                         children: [
                           _GoldMark(pulse: pulse),
                           const SizedBox(width: AppDimensions.space16),
-                          SilarahLoaderBar(width: 92.0 + (i % 2) * 24, height: 12, opacity: .28 + pulse * .08),
+                          SilarahLoaderBar(
+                              width: 92.0 + (i % 2) * 24,
+                              height: 12,
+                              opacity: .28 + pulse * .08),
                           const Spacer(),
-                          SilarahLoaderBar(width: 104, height: 10, opacity: .18 + pulse * .07),
+                          SilarahLoaderBar(
+                              width: 104,
+                              height: 10,
+                              opacity: .18 + pulse * .07),
                         ],
                       ),
                     ),

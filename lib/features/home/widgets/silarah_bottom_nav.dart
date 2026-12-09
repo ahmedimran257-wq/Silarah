@@ -65,52 +65,52 @@ class SilarahBottomNav extends StatelessWidget {
           builder: (context, chatUnread) => ValueListenableBuilder<int>(
             valueListenable: CallsHub.instance.unseenMissed,
             builder: (context, missedCalls, _) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.noScaling,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.navBarSurface,
-                border: Border(
-                  top: BorderSide(
-                    color: AppColors.navBarBorder,
-                    width: AppDimensions.borderThin,
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.noScaling,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.navBarSurface,
+                  border: Border(
+                    top: BorderSide(
+                      color: AppColors.navBarBorder,
+                      width: AppDimensions.borderThin,
+                    ),
                   ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                minimum: const EdgeInsets.only(bottom: 4),
-                child: SizedBox(
-                  height: 68,
-                  child: Row(
-                    children: [
-                      for (final tab in tabs)
-                        Expanded(
-                          child: RepaintBoundary(
-                            child: _NavTab(
-                              item: _items[tab]!,
-                              isActive: tab == current,
-                              badgeCount: switch (tab) {
-                                HomeTab.interests => interestUnread,
-                                HomeTab.chats => chatUnread,
-                                HomeTab.calls => missedCalls,
-                                _ => 0,
-                              },
-                              onTap: () {
-                                if (tab == current) return;
-                                HapticFeedback.selectionClick();
-                                onTabSelected(tab);
-                              },
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.only(bottom: 4),
+                  child: SizedBox(
+                    height: 68,
+                    child: Row(
+                      children: [
+                        for (final tab in tabs)
+                          Expanded(
+                            child: RepaintBoundary(
+                              child: _NavTab(
+                                item: _items[tab]!,
+                                isActive: tab == current,
+                                badgeCount: switch (tab) {
+                                  HomeTab.interests => interestUnread,
+                                  HomeTab.chats => chatUnread,
+                                  HomeTab.calls => missedCalls,
+                                  _ => 0,
+                                },
+                                onTap: () {
+                                  if (tab == current) return;
+                                  HapticFeedback.selectionClick();
+                                  onTabSelected(tab);
+                                },
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           ),
         );
       },

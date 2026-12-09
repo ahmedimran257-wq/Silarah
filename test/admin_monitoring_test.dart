@@ -23,8 +23,10 @@ void main() {
   test('staff are emailed once when an alert first fires', () {
     // The inbox repeats every 6 hours while an alert stays active; email
     // must not, or a limit holding at 72 % would mail staff four times a day.
-    expect(migration,
-        contains('v_newly_active := p_active AND (NOT FOUND OR NOT v_previous.is_active);'));
+    expect(
+        migration,
+        contains(
+            'v_newly_active := p_active AND (NOT FOUND OR NOT v_previous.is_active);'));
     expect(migration, contains('IF v_newly_active AND'));
     expect(migration, contains('FROM PUBLIC, anon, authenticated;'));
     expect(worker, contains('isAuthorizedCronRequest'));
@@ -36,8 +38,8 @@ void main() {
   });
 
   test('online now is live and means the app is open', () {
-    final online =
-        File('supabase/migrations/284_live_online_count.sql').readAsStringSync();
+    final online = File('supabase/migrations/284_live_online_count.sql')
+        .readAsStringSync();
     final cockpit = File('admin/src/components/live-operations-cockpit.tsx')
         .readAsStringSync();
     expect(online, contains("AND app_state = 'foreground'"));

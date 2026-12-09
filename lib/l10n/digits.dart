@@ -30,7 +30,8 @@ String localizeDigits(String text, String languageCode) {
       if (unit >= 0x30 && unit <= 0x39) {
         out.writeCharCode(_arabicIndicZero + unit - 0x30);
       } else {
-        out.write(unit == 0x2E ? _arabicDecimalSeparator : _arabicThousandsSeparator);
+        out.write(
+            unit == 0x2E ? _arabicDecimalSeparator : _arabicThousandsSeparator);
       }
     }
     return out.toString();

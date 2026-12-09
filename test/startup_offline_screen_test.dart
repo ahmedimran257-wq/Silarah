@@ -85,8 +85,7 @@ void main() {
     });
   }
 
-  testWidgets('reduced motion settles with no looping ripple',
-      (tester) async {
+  testWidgets('reduced motion settles with no looping ripple', (tester) async {
     await tester.pumpWidget(
       _app(
         StartupOfflineScreen(onRetry: () async => false),

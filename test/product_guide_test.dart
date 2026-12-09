@@ -119,7 +119,8 @@ void main() {
       (tester) async {
     _phone(tester, const Size(320, 640));
     await tester.pumpWidget(_app(
-        home: const SplashBrandScreen(),
+        home: BlocProvider(
+            create: (_) => AuthCubit(), child: const SplashBrandScreen()),
         mode: SilarahThemeMode.ivoryEmerald,
         language: 'ar',
         scale: 2));

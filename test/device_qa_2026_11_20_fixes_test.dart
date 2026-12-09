@@ -84,16 +84,15 @@ void main() {
       reason: ReportReason.other,
       submittedAt: DateTime(2026, 11, 20),
       isMessageReport: true,
-      messageReasonLabel:
-          ReportEntry.messageReasonLabels['contact_sharing'],
+      messageReasonLabel: ReportEntry.messageReasonLabels['contact_sharing'],
     );
     expect(entry.reasonLabel, 'Phone, social, or link sharing');
     final cubit = read('lib/core/cubits/block_report/block_report_cubit.dart');
     expect(cubit, contains(".from('message_reports')"));
     // A dismissed message report reopens the chat, so it never hides the
     // member the way a profile report does.
-    final messageLoop = cubit.substring(
-        cubit.indexOf('// Message reports do not hide the member'));
+    final messageLoop = cubit
+        .substring(cubit.indexOf('// Message reports do not hide the member'));
     expect(messageLoop.substring(0, messageLoop.indexOf('reportHistory.sort')),
         isNot(contains('hiddenIds.add')));
   });
@@ -134,11 +133,14 @@ void main() {
       cubit.indexOf('Future<bool> reportMessage('),
       cubit.indexOf('Future<bool> blockUser('),
     );
-    expect(report, contains('loadConversations(showLoading: false, force: true)'));
+    expect(
+        report, contains('loadConversations(showLoading: false, force: true)'));
     final screen = read('lib/features/home/screens/chat_screen.dart');
     expect(screen, contains("reportClosure = 'message_report_submitted'"));
-    expect(screen,
-        contains('You reported a message. This chat is closed while Silarah reviews it.'));
+    expect(
+        screen,
+        contains(
+            'You reported a message. This chat is closed while Silarah reviews it.'));
     // The reported member is never told who closed the chat.
     final list = read('lib/features/home/screens/chat_list_screen.dart');
     expect(list, contains('!reportedClosure'));
@@ -161,7 +163,8 @@ void main() {
   test('profile text contact details are refused on the server too', () {
     final migration = read(
         'supabase/migrations/318_spelled_phone_numbers_and_profile_text_safety.sql');
-    expect(migration, contains('CREATE TRIGGER trg_enforce_profile_public_text'));
+    expect(
+        migration, contains('CREATE TRIGGER trg_enforce_profile_public_text'));
     expect(migration, contains('public.text_has_spelled_phone_number(v_norm)'));
     final writer = read('lib/core/services/profile_write_service.dart');
     expect(writer, contains("'profile_contact_details_blocked'"));

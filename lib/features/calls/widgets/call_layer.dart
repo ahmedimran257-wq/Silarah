@@ -53,7 +53,8 @@ class _CallLayerState extends State<CallLayer> {
   void didUpdateWidget(CallLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      (oldWidget.controller ?? CallController.instance).removeListener(_changed);
+      (oldWidget.controller ?? CallController.instance)
+          .removeListener(_changed);
       _call.addListener(_changed);
     }
     if (oldWidget.backButtonDispatcher != widget.backButtonDispatcher) {

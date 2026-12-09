@@ -163,8 +163,9 @@ class _PaywallGateContent extends StatelessWidget {
           if (forCalls) ...[
             _PremiumProofRow(
               icon: Icons.call_outlined,
-              label: context.uiCopyWith('{included} call minutes every month',
-                  {'included': CallsHub.instance.rules.value?.includedMinutes ?? 0}),
+              label: context.uiCopyWith('{included} call minutes every month', {
+                'included': CallsHub.instance.rules.value?.includedMinutes ?? 0
+              }),
             ),
             const SizedBox(height: 7),
             const _PremiumProofRow(

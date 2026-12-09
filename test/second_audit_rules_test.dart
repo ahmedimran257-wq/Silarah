@@ -33,15 +33,20 @@ void main() {
             contains('private.can_access_incognito_profile'),
             reason: fn);
       }
-      final photo = sql.substring(sql.indexOf('FUNCTION public.can_view_photo'));
+      final photo =
+          sql.substring(sql.indexOf('FUNCTION public.can_view_photo'));
       expect(photo, contains('private.can_access_incognito_profile(p_viewer'));
       expect(photo, contains('owner_account.deleted_at IS NULL'));
-      expect(sql, contains("p.proname IN ('get_guardian_dashboard', 'search_profiles_by_name_city')"));
+      expect(
+          sql,
+          contains(
+              "p.proname IN ('get_guardian_dashboard', 'search_profiles_by_name_city')"));
     });
   });
 
   group('311 interests and messaging', () {
-    final sql = read('supabase/migrations/311_interest_and_messaging_rules.sql');
+    final sql =
+        read('supabase/migrations/311_interest_and_messaging_rules.sql');
 
     test('introductions are always between a man and a woman', () {
       expect(sql, contains('FUNCTION private.is_marriage_pair'));
@@ -64,7 +69,8 @@ void main() {
     });
 
     test('referral replies never name the referrer', () {
-      final apply = sql.substring(sql.indexOf('FUNCTION public.apply_referral_code'));
+      final apply =
+          sql.substring(sql.indexOf('FUNCTION public.apply_referral_code'));
       expect(apply.substring(0, apply.indexOf(r'$function$;')),
           isNot(contains("'referrer_id'")));
       expect(sql, contains("'referral_apply', v_referred_id, 10, 3600"));

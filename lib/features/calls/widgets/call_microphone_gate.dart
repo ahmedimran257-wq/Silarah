@@ -27,7 +27,8 @@ Future<bool> ensureCallMicrophone(BuildContext context) async {
     // Bluetooth headsets need their own permission on Android 12+. Ask for
     // it once, the first time the microphone is already allowed.
     final prefs = await SharedPreferences.getInstance();
-    if (!(prefs.getBool(_bluetoothAskedKey) ?? false) && await platform.bluetoothNeeded()) {
+    if (!(prefs.getBool(_bluetoothAskedKey) ?? false) &&
+        await platform.bluetoothNeeded()) {
       await prefs.setBool(_bluetoothAskedKey, true);
       if (!context.mounted) return true;
       // Why first (spec 12.9); declining never stops the call.
@@ -81,7 +82,8 @@ Future<void> _showSettingsSheet(BuildContext context) async {
     builder: (sheetContext) => _SheetFrame(
       icon: Icons.mic_off_rounded,
       title: 'Microphone access is off',
-      body: 'Turn on the microphone for Silarah in Settings to make and answer calls.',
+      body:
+          'Turn on the microphone for Silarah in Settings to make and answer calls.',
       primary: 'Open Settings',
       onPrimary: () async {
         Navigator.of(sheetContext).pop();
@@ -137,13 +139,15 @@ class _SheetFrame extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(top: BorderSide(color: AppColors.goldBorder)),
       ),
-      padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(context).viewPadding.bottom),
+      padding: EdgeInsets.fromLTRB(
+          24, 24, 24, 24 + MediaQuery.of(context).viewPadding.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 40, color: AppColors.champagneGold),
           const SizedBox(height: AppDimensions.space16),
-          UiText(title, textAlign: TextAlign.center, style: AppTypography.screenTitle),
+          UiText(title,
+              textAlign: TextAlign.center, style: AppTypography.screenTitle),
           const SizedBox(height: AppDimensions.space8),
           UiText(body,
               textAlign: TextAlign.center,
@@ -152,15 +156,19 @@ class _SheetFrame extends StatelessWidget {
             const SizedBox(height: AppDimensions.space8),
             UiText(note!,
                 textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(color: AppColors.slateMist)),
+                style:
+                    AppTypography.caption.copyWith(color: AppColors.slateMist)),
           ],
           const SizedBox(height: AppDimensions.space24),
-          SilarahPrimaryButton(label: context.uiCopy(primary), onTap: onPrimary),
+          SilarahPrimaryButton(
+              label: context.uiCopy(primary), onTap: onPrimary),
           if (secondary != null) ...[
             const SizedBox(height: AppDimensions.space8),
             TextButton(
               onPressed: onSecondary,
-              child: UiText(secondary!, style: AppTypography.button.copyWith(color: AppColors.slateMist)),
+              child: UiText(secondary!,
+                  style: AppTypography.button
+                      .copyWith(color: AppColors.slateMist)),
             ),
           ],
         ],

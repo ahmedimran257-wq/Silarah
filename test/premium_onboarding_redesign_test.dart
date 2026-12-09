@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:silarah/core/cubits/auth/auth_cubit.dart';
 import 'package:silarah/features/onboarding/screens/splash_brand_screen.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
 
@@ -77,7 +79,8 @@ void main() {
             data: MediaQuery.of(context).copyWith(disableAnimations: true),
             child: child!,
           ),
-          home: const SplashBrandScreen(),
+          home: BlocProvider(
+              create: (_) => AuthCubit(), child: const SplashBrandScreen()),
         ),
       );
       await tester.pump();

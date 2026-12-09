@@ -11,7 +11,8 @@ void main() {
     final main = read('lib/main.dart');
     expect(main, contains('_onboardingCubit.reset();'));
     expect(main, contains("prefs.remove('user_country_code')"));
-    expect(main, contains('prefs.remove(WaliModeService.pendingInvitationKey)'));
+    expect(
+        main, contains('prefs.remove(WaliModeService.pendingInvitationKey)'));
     // Every sign-out, including remote ones, retires the push token. Since
     // voice calls (spec 9 gate 7) the account is first forgotten for ringing;
     // whenComplete retires the token whatever that step does.
@@ -21,7 +22,8 @@ void main() {
     final fcm = read('lib/core/services/fcm_service.dart');
     expect(fcm, contains('await _messaging.deleteToken();'));
     final reminder = read('lib/core/services/policy_reminder_service.dart');
-    expect(reminder, contains(r"${SupabaseService.currentUserId ?? 'signed_out'}"));
+    expect(reminder,
+        contains(r"${SupabaseService.currentUserId ?? 'signed_out'}"));
   });
 
   test('a failed profile read can never be saved over the real profile', () {
@@ -38,8 +40,10 @@ void main() {
     expect(cubit, contains('Future<bool> reportMessage('));
     expect(cubit, contains('Future<bool> blockUser('));
     final screen = read('lib/features/home/screens/chat_screen.dart');
-    expect(screen, contains("'We could not block this member. Please try again.'"));
-    expect(screen, contains("'We could not send this report. Please try again.'"));
+    expect(screen,
+        contains("'We could not block this member. Please try again.'"));
+    expect(
+        screen, contains("'We could not send this report. Please try again.'"));
     expect(screen, contains('_conversationMissing'));
     expect(screen, contains('maxLength: 2000,'));
   });
@@ -72,8 +76,8 @@ void main() {
   });
 
   test('database fixes 312 and 313 keep their key rules', () {
-    final m312 =
-        read('supabase/migrations/312_account_export_storage_payment_fixes.sql');
+    final m312 = read(
+        'supabase/migrations/312_account_export_storage_payment_fixes.sql');
     expect(m312, contains('content_withheld'));
     expect(m312, contains('date_of_birth_locked'));
     expect(m312, contains('city_country_mismatch'));
@@ -111,7 +115,8 @@ void main() {
     // The live hook: consent bound to this exact address, or a prepared one.
     expect(m317, contains('c.bound_email_hash = v_hash'));
     expect(m317, contains('AND c.consumed_at IS NULL'));
-    expect(m317, contains('NOT v_prepared AND public.is_disposable_email_domain'));
+    expect(
+        m317, contains('NOT v_prepared AND public.is_disposable_email_domain'));
     // Bans apply to every path, prepared or not.
     expect(m317, contains('private.enforcement_tombstones'));
     expect(m317, contains("'http_code', 503"));

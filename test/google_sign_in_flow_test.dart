@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -92,8 +93,7 @@ void main() {
     test('a member who closes the chooser is left exactly where they were',
         () async {
       final backend = _FakeBackend(
-        tokenError:
-            const GoogleIdTokenException(GoogleIdTokenFailure.canceled),
+        tokenError: const GoogleIdTokenException(GoogleIdTokenFailure.canceled),
       );
       final outcome = await GoogleSignInFlow(backend).run(signup: false);
 
@@ -170,7 +170,8 @@ void main() {
 
     test('a failed consent save ends the session instead of half an account',
         () async {
-      final backend = _FakeBackend(pendingConsent: true, finalizeSucceeds: false);
+      final backend =
+          _FakeBackend(pendingConsent: true, finalizeSucceeds: false);
       final outcome = await GoogleSignInFlow(backend).run(signup: true);
 
       expect(outcome.kind, GoogleSignInOutcomeKind.failed);
@@ -286,8 +287,14 @@ void main() {
       );
     });
 
-    test('the button is hidden in builds without a web client ID', () {
-      // Tests build without GOOGLE_WEB_CLIENT_ID, like any unconfigured build.
+    test('native Google sign-in requires Android and a configured client ID',
+        () {
+      final original = debugDefaultTargetPlatformOverride;
+      addTearDown(() => debugDefaultTargetPlatformOverride = original);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(GoogleIdentityService.isAvailable,
+          const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID').isNotEmpty);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       expect(GoogleIdentityService.isAvailable, isFalse);
     });
   });
@@ -320,10 +327,12 @@ void main() {
         _FakeBackend(signInError: _hookConsentRefusal),
         'signin',
       );
-      expect(states.last, const AuthError(
-        message: GoogleSignInFlow.newMemberMessage,
-        kind: AuthErrorKind.legalConsentRequired,
-      ));
+      expect(
+          states.last,
+          const AuthError(
+            message: GoogleSignInFlow.newMemberMessage,
+            kind: AuthErrorKind.legalConsentRequired,
+          ));
     });
 
     test('failures carry the Google kind so the screen shows them as-is',
@@ -335,15 +344,18 @@ void main() {
         ),
         'signup',
       );
-      expect(states.last, const AuthError(
-        message: GoogleSignInFlow.unavailableMessage,
-        kind: AuthErrorKind.googleSignIn,
-      ));
+      expect(
+          states.last,
+          const AuthError(
+            message: GoogleSignInFlow.unavailableMessage,
+            kind: AuthErrorKind.googleSignIn,
+          ));
     });
   });
 
   group('server and client contract', () {
-    test('the newest sign-up hook still needs an acceptance bound to the address',
+    test(
+        'the newest sign-up hook still needs an acceptance bound to the address',
         () {
       // signInWithIdToken creates users through the public token endpoint,
       // which runs the before-user-created hook like /otp does.

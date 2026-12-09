@@ -58,7 +58,9 @@ void main() {
   setUp(() {
     phone = _Phone();
     call = CallController(
-      api: CallApi(invoke: (_) async => {'outcome': 'ringing'}, rpc: (_, __) async => null),
+      api: CallApi(
+          invoke: (_) async => {'outcome': 'ringing'},
+          rpc: (_, __) async => null),
       platform: phone,
     );
     // Stands in for the app's router: Back that reaches it pops a page of
@@ -74,7 +76,8 @@ void main() {
     addTearDown(() => router.removeCallback(popUnderneath));
   });
 
-  Future<void> pumpApp(WidgetTester tester, {Widget? screen}) => tester.pumpWidget(MaterialApp(
+  Future<void> pumpApp(WidgetTester tester, {Widget? screen}) =>
+      tester.pumpWidget(MaterialApp(
         builder: (context, child) => CallLayer(
           controller: call,
           backButtonDispatcher: router,
@@ -89,17 +92,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a ring shows the call screen over the app at once', (tester) async {
+  testWidgets('a ring shows the call screen over the app at once',
+      (tester) async {
     await pumpApp(tester);
     expect(find.text('call screen'), findsNothing);
     call.presentIncoming(_ring('r1'));
     await tester.pump();
     expect(find.text('call screen'), findsOneWidget);
-    expect(find.text('the app'), findsOneWidget, reason: 'the app keeps its place underneath');
+    expect(find.text('the app'), findsOneWidget,
+        reason: 'the app keeps its place underneath');
     await tester.runAsync(() => call.hangUp());
   });
 
-  testWidgets('a ring after an earlier ring ran out shows again (device finding 1)', (tester) async {
+  testWidgets(
+      'a ring after an earlier ring ran out shows again (device finding 1)',
+      (tester) async {
     await pumpApp(tester);
     call.presentIncoming(_ring('r1'));
     await tester.pump();
@@ -117,7 +124,9 @@ void main() {
     await tester.runAsync(() => call.hangUp());
   });
 
-  testWidgets('Back during a ring waits for Answer or Decline, and never reaches the app', (tester) async {
+  testWidgets(
+      'Back during a ring waits for Answer or Decline, and never reaches the app',
+      (tester) async {
     await pumpApp(tester);
     call.presentIncoming(_ring('r1'));
     await tester.pump();
@@ -127,7 +136,8 @@ void main() {
     await tester.runAsync(() => call.hangUp());
   });
 
-  testWidgets('Back during a call leaves the call screen and the call goes on', (tester) async {
+  testWidgets('Back during a call leaves the call screen and the call goes on',
+      (tester) async {
     await pumpApp(tester);
     call
       ..phase = CallPhase.active
@@ -137,14 +147,17 @@ void main() {
     await back(tester);
     expect(find.text('call screen'), findsNothing);
     expect(call.phase, CallPhase.active);
-    expect(pagesPoppedUnderneath, 0, reason: 'the page under the call is not popped');
+    expect(pagesPoppedUnderneath, 0,
+        reason: 'the page under the call is not popped');
 
     // Without the call screen, Back is the app's again.
     await back(tester);
     expect(pagesPoppedUnderneath, 1);
   });
 
-  testWidgets('on a locked phone Back steps back to the lock screen; the app is never shown', (tester) async {
+  testWidgets(
+      'on a locked phone Back steps back to the lock screen; the app is never shown',
+      (tester) async {
     phone.locked = true;
     await pumpApp(tester);
     call
@@ -154,7 +167,8 @@ void main() {
     await tester.pump();
     await back(tester);
     expect(phone.movedToBack, 1);
-    expect(find.text('call screen'), findsOneWidget, reason: 'it is the call screen that shows when they come back');
+    expect(find.text('call screen'), findsOneWidget,
+        reason: 'it is the call screen that shows when they come back');
   });
 
   testWidgets('Back closes a dialog of the call screen first', (tester) async {
@@ -163,7 +177,8 @@ void main() {
       screen: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showDialog<void>(context: context, builder: (_) => const Text('dialog')),
+            onPressed: () => showDialog<void>(
+                context: context, builder: (_) => const Text('dialog')),
             child: const Text('open'),
           ),
         ),
@@ -179,26 +194,33 @@ void main() {
     expect(find.text('dialog'), findsOneWidget);
     await back(tester);
     expect(find.text('dialog'), findsNothing);
-    expect(find.text('open'), findsOneWidget, reason: 'still on the call screen');
+    expect(find.text('open'), findsOneWidget,
+        reason: 'still on the call screen');
   });
 
-  testWidgets('a ring that brought Silarah up from another app hands the phone back when it ends', (tester) async {
+  testWidgets(
+      'a ring that brought Silarah up from another app hands the phone back when it ends',
+      (tester) async {
     await pumpApp(tester);
     call.presentIncoming(_ring('r1'), fromAnotherApp: true);
     await tester.pump();
     call.onRingCancelled('r1');
     await tester.pump(const Duration(seconds: 3));
-    expect(phone.movedToBack, 1, reason: 'back to the lock screen or the app they were using');
+    expect(phone.movedToBack, 1,
+        reason: 'back to the lock screen or the app they were using');
 
     // A ring while Silarah was in front (the screen had only turned off).
     call.presentIncoming(_ring('r2'));
     await tester.pump();
     call.onRingCancelled('r2');
     await tester.pump(const Duration(seconds: 3));
-    expect(phone.movedToBack, 1, reason: 'Silarah stays where the member left it');
+    expect(phone.movedToBack, 1,
+        reason: 'Silarah stays where the member left it');
   });
 
-  testWidgets('a member who left the call screen stays in Silarah when the call ends', (tester) async {
+  testWidgets(
+      'a member who left the call screen stays in Silarah when the call ends',
+      (tester) async {
     await pumpApp(tester);
     call.presentIncoming(_ring('r1'), fromAnotherApp: true);
     await tester.pump();
@@ -211,7 +233,8 @@ void main() {
     expect(phone.movedToBack, 0);
   });
 
-  testWidgets('Decline ends the ring at once, without waiting for the server', (tester) async {
+  testWidgets('Decline ends the ring at once, without waiting for the server',
+      (tester) async {
     final serverNeverAnswers = Completer<Map<String, dynamic>>();
     final ends = <String?>[];
     final slow = CallController(
@@ -229,11 +252,13 @@ void main() {
     );
     slow.presentIncoming(_ring('r1'));
     await tester.runAsync(slow.decline);
-    expect(slow.phase, CallPhase.ended, reason: 'the ring screen shows "Declined" at once');
+    expect(slow.phase, CallPhase.ended,
+        reason: 'the ring screen shows "Declined" at once');
     expect(ends, ['declined'], reason: 'the server is still told');
   });
 
-  testWidgets("the notification's Answer is taken once, by the call screen", (tester) async {
+  testWidgets("the notification's Answer is taken once, by the call screen",
+      (tester) async {
     call.presentIncoming(_ring('r1'), answer: true);
     expect(call.takeAnswerOnShow(), 'r1');
     expect(call.takeAnswerOnShow(), isNull);

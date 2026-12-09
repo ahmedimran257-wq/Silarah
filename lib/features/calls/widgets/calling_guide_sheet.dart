@@ -20,7 +20,11 @@ const _guideSeenKey = 'silarah_calling_guide_seen_v1';
 
 /// One section of the guide: a heading and its lines, with {placeholders}
 /// filled from the server's rules.
-typedef CallingGuideSection = ({IconData icon, String title, List<String> lines});
+typedef CallingGuideSection = ({
+  IconData icon,
+  String title,
+  List<String> lines
+});
 
 const List<CallingGuideSection> callingGuideSections = [
   (
@@ -83,7 +87,8 @@ String guideLine(BuildContext context, String line, CallingRules rules) =>
     context.uiCopyWith(line, rules.copyValues);
 
 /// Shows the guide. Returns true when the member tapped Continue.
-Future<bool> showCallingGuide(BuildContext context, {String? continueLabel}) async {
+Future<bool> showCallingGuide(BuildContext context,
+    {String? continueLabel}) async {
   final shown = await showSilarahBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -126,7 +131,9 @@ class _CallingGuideSheetState extends State<_CallingGuideSheet> {
   @override
   void initState() {
     super.initState();
-    if (CallsHub.instance.rules.value == null) unawaited(CallsHub.instance.refresh());
+    if (CallsHub.instance.rules.value == null) {
+      unawaited(CallsHub.instance.refresh());
+    }
   }
 
   @override
@@ -141,7 +148,8 @@ class _CallingGuideSheetState extends State<_CallingGuideSheet> {
             onTap: () => Navigator.of(context).pop(true),
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .62),
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .62),
             child: rules == null
                 ? const _GuidePlaceholder()
                 : ListView(
@@ -177,7 +185,8 @@ class _GuidePlaceholder extends StatelessWidget {
                 Opacity(
                   opacity: 1 - i * .16,
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppDimensions.space16),
+                    padding:
+                        const EdgeInsets.only(bottom: AppDimensions.space16),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -187,7 +196,9 @@ class _GuidePlaceholder extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.goldGlow,
-                            border: Border.all(color: AppColors.champagneGold.withValues(alpha: .10 + pulse * .12)),
+                            border: Border.all(
+                                color: AppColors.champagneGold
+                                    .withValues(alpha: .10 + pulse * .12)),
                           ),
                         ),
                         const SizedBox(width: AppDimensions.space12),
@@ -195,15 +206,24 @@ class _GuidePlaceholder extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SilarahLoaderBar(width: 120.0 + (i % 2) * 30, height: 13, opacity: .30 + pulse * .08),
+                              SilarahLoaderBar(
+                                  width: 120.0 + (i % 2) * 30,
+                                  height: 13,
+                                  opacity: .30 + pulse * .08),
                               const SizedBox(height: AppDimensions.space8),
                               FractionallySizedBox(
                                 widthFactor: .92,
                                 alignment: AlignmentDirectional.centerStart,
-                                child: SilarahLoaderBar(width: double.infinity, height: 10, opacity: .20 + pulse * .07),
+                                child: SilarahLoaderBar(
+                                    width: double.infinity,
+                                    height: 10,
+                                    opacity: .20 + pulse * .07),
                               ),
                               const SizedBox(height: AppDimensions.space6),
-                              SilarahLoaderBar(width: 150.0 - (i % 3) * 24, height: 10, opacity: .18 + pulse * .07),
+                              SilarahLoaderBar(
+                                  width: 150.0 - (i % 3) * 24,
+                                  height: 10,
+                                  opacity: .18 + pulse * .07),
                             ],
                           ),
                         ),
@@ -235,7 +255,8 @@ class _GuideSection extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.goldGlow),
+            decoration: BoxDecoration(
+                shape: BoxShape.circle, color: AppColors.goldGlow),
             child: Icon(section.icon, color: AppColors.champagneGold, size: 18),
           ),
           const SizedBox(width: AppDimensions.space12),
@@ -250,10 +271,12 @@ class _GuideSection extends StatelessWidget {
                 const SizedBox(height: AppDimensions.space4),
                 for (final line in section.lines)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppDimensions.space4),
+                    padding:
+                        const EdgeInsets.only(bottom: AppDimensions.space4),
                     child: UiText.verbatim(
                       guideLine(context, line, rules),
-                      style: AppTypography.caption.copyWith(height: 1.45, color: AppColors.pearlWhite),
+                      style: AppTypography.caption
+                          .copyWith(height: 1.45, color: AppColors.pearlWhite),
                     ),
                   ),
               ],
@@ -282,7 +305,8 @@ class CallingGuideButton extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.cardBorder),
         ),
-        child: Icon(Icons.info_outline_rounded, color: AppColors.slateMist, size: AppDimensions.iconSizeLarge),
+        child: Icon(Icons.info_outline_rounded,
+            color: AppColors.slateMist, size: AppDimensions.iconSizeLarge),
       ),
     );
   }

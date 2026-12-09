@@ -373,7 +373,9 @@ class _SilarahBootstrapState extends State<_SilarahBootstrap> {
   void _onCall() {
     if (!mounted) return;
     setState(() {
-      if (CallController.instance.callScreenVisible) _brandRevealCompleted = true;
+      if (CallController.instance.callScreenVisible) {
+        _brandRevealCompleted = true;
+      }
     });
   }
 
@@ -672,7 +674,9 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
       }
       // A plan suggested / accepted / cancelled or pack minutes added are
       // ordinary notifications, and the Calls tab shows them too.
-      if (CallNotifications.concernsCalls(type)) CallController.historyChanged();
+      if (CallNotifications.concernsCalls(type)) {
+        CallController.historyChanged();
+      }
       final deepLink = message.data['deep_link']?.toString();
       // The open chat already shows the new message live; skip the banner.
       if (_chatCubit.isViewingConversationLink(deepLink)) {
@@ -763,7 +767,8 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
 
   /// The ring's call screen shows above the app at once, during start-up
   /// too (CallLayer): the app underneath starts as usual.
-  void _onRingLaunch(String? payload, {required bool answer, required bool fromAnotherApp}) {
+  void _onRingLaunch(String? payload,
+      {required bool answer, required bool fromAnotherApp}) {
     final push = IncomingCallPush.fromPayload(payload);
     if (push == null) {
       debugPrint('[calls] ring not shown: unreadable notification payload');
@@ -783,7 +788,8 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
         navigateFromPushNotification(_router, HomeTab.calls.path);
         return;
       }
-      CallController.instance.presentIncoming(push, fromAnotherApp: fromAnotherApp, answer: answer);
+      CallController.instance.presentIncoming(push,
+          fromAnotherApp: fromAnotherApp, answer: answer);
     }());
   }
 
@@ -961,7 +967,8 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
       // FCM was suspended in the background. A full interests reload still
       // happens only when the server token changed.
       unawaited(_interestsCubit.refreshIfChanged(forceCheck: true));
-      unawaited(_onboardingCubit.refreshProfileFromDb().catchError((Object error) {
+      unawaited(
+          _onboardingCubit.refreshProfileFromDb().catchError((Object error) {
         debugPrint('Resume profile refresh failed: $error');
       }));
       unawaited(_chatCubit.refreshIfChanged());
@@ -1212,9 +1219,8 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
                   // tab, its badge and this phone's ring capability.
                   // A new session may follow another account's without a
                   // sign-out in between: start over for this member.
-                  unawaited(CallsHub.instance
-                      .stop()
-                      .then((_) => CallsHub.instance.start(member: !state.isGuardianOnly)));
+                  unawaited(CallsHub.instance.stop().then((_) =>
+                      CallsHub.instance.start(member: !state.isGuardianOnly)));
                   unawaited(
                     _localeCubit.syncToServer(countryCode: state.countryCode),
                   );
@@ -1317,28 +1323,30 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
                         child: CallLayer(
                           backButtonDispatcher: _router.backButtonDispatcher,
                           child: AnimatedSwitcher(
-                        duration: AppDimensions.durationReveal,
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        child: switch (_startupNetworkState) {
-                          // The root bootstrap owns the only visible brand
-                          // sequence. Keeping this layer neutral prevents a
-                          // second animation from flashing through at handoff.
-                          _StartupNetworkState.checking => ColoredBox(
-                              key: const ValueKey('startup-brand-underlay'),
-                              color: SilarahLaunchSequence.surface,
-                            ),
-                          _StartupNetworkState.offline => StartupOfflineScreen(
-                              key: const ValueKey(
-                                  'startup-connectivity-offline'),
-                              onRetry: _retryStartupConnectivity,
-                              quality: _startupConnectionQuality,
-                            ),
-                          _StartupNetworkState.ready => KeyedSubtree(
-                              key: const ValueKey('startup-connectivity-ready'),
-                              child: routedApp,
-                            ),
-                        },
+                            duration: AppDimensions.durationReveal,
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: switch (_startupNetworkState) {
+                              // The root bootstrap owns the only visible brand
+                              // sequence. Keeping this layer neutral prevents a
+                              // second animation from flashing through at handoff.
+                              _StartupNetworkState.checking => ColoredBox(
+                                  key: const ValueKey('startup-brand-underlay'),
+                                  color: SilarahLaunchSequence.surface,
+                                ),
+                              _StartupNetworkState.offline =>
+                                StartupOfflineScreen(
+                                  key: const ValueKey(
+                                      'startup-connectivity-offline'),
+                                  onRetry: _retryStartupConnectivity,
+                                  quality: _startupConnectionQuality,
+                                ),
+                              _StartupNetworkState.ready => KeyedSubtree(
+                                  key: const ValueKey(
+                                      'startup-connectivity-ready'),
+                                  child: routedApp,
+                                ),
+                            },
                           ),
                         ),
                       ),

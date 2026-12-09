@@ -87,7 +87,9 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showPolicyReminderIfDue();
       // Opened straight on the Calls tab (a missed-call notification).
-      if (mounted && _shown(_currentTab) == HomeTab.calls) _refreshTabData(HomeTab.calls);
+      if (mounted && _shown(_currentTab) == HomeTab.calls) {
+        _refreshTabData(HomeTab.calls);
+      }
     });
   }
 
@@ -107,7 +109,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _coachCheckInFlight = true;
     final interests = context.read<InterestsCubit>().state;
     final alreadyUsed = switch (tab) {
-      HomeTab.interests => interests.sent.isNotEmpty || interests.respondedReceived.isNotEmpty,
+      HomeTab.interests =>
+        interests.sent.isNotEmpty || interests.respondedReceived.isNotEmpty,
       HomeTab.chats => context.read<ChatCubit>().state.conversations.isNotEmpty,
       _ => false,
     };
@@ -168,7 +171,9 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (widget.initialTab != null &&
         (widget.initialTab != oldWidget.initialTab ||
             widget.callsPeerId != oldWidget.callsPeerId)) {
-      if (widget.callsPeerId != oldWidget.callsPeerId) _tabCache.remove(HomeTab.calls);
+      if (widget.callsPeerId != oldWidget.callsPeerId) {
+        _tabCache.remove(HomeTab.calls);
+      }
       final tab = _shown(widget.initialTab!);
       _ensureTabBuilt(tab);
       _currentTab = tab;
@@ -212,7 +217,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       _ensureTabBuilt(tab);
       if (tab == HomeTab.profile) {
-        _tabCache[HomeTab.profile] = MyProfileScreen(refreshToken: ++_profileRefreshToken);
+        _tabCache[HomeTab.profile] =
+            MyProfileScreen(refreshToken: ++_profileRefreshToken);
       }
       _coachTab = null;
       _currentTab = tab;
@@ -344,7 +350,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       switchOutCurve: AppCurves.dismiss,
                       // The Profile tab shows the same standing in its own
                       // card with a Resume action, so the banner would repeat.
-                      child: standing.showsPersistentNotice && current != HomeTab.profile
+                      child: standing.showsPersistentNotice &&
+                              current != HomeTab.profile
                           ? _PersistentStandingBanner(
                               key: ValueKey(standing.kind),
                               standing: standing,
@@ -364,7 +371,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             child: ExcludeSemantics(
                               excluding: tab != current,
                               child: RepaintBoundary(
-                                child: _tabCache[tab] ?? const SizedBox.shrink(),
+                                child:
+                                    _tabCache[tab] ?? const SizedBox.shrink(),
                               ),
                             ),
                           ),

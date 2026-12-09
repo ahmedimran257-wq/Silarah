@@ -67,11 +67,13 @@ class IncomingCallPush {
   /// [receivedAt] is when this phone got the push. The ring lasts
   /// `ring_seconds` from then, so a phone with a wrong clock still rings for
   /// the full time; FCM drops a push that arrives after its time to live.
-  static IncomingCallPush? fromData(Map<String, dynamic> data, {DateTime? receivedAt}) {
+  static IncomingCallPush? fromData(Map<String, dynamic> data,
+      {DateTime? receivedAt}) {
     if (data['type'] != 'call_incoming') return null;
     final seconds = int.tryParse(data['ring_seconds']?.toString() ?? '');
     final expires = seconds != null && seconds > 0
-        ? (receivedAt ?? DateTime.now()).add(Duration(seconds: seconds.clamp(1, 120)))
+        ? (receivedAt ?? DateTime.now())
+            .add(Duration(seconds: seconds.clamp(1, 120)))
         : DateTime.tryParse(data['expires_at']?.toString() ?? '');
     final requestId = data['request_id']?.toString() ?? '';
     final forUser = data['for_user']?.toString() ?? '';
@@ -116,12 +118,14 @@ class IncomingCallPush {
 /// The native ring screen in the member's language and theme: the same
 /// colours as the app's call screen (call_screen.dart), so the ring looks
 /// the same whether Android or the app shows it.
-RingScreen ringScreenFor(String code, SilarahThemeMode mode, {String photoUrl = ''}) {
+RingScreen ringScreenFor(String code, SilarahThemeMode mode,
+    {String photoUrl = ''}) {
   final palette = SilarahPalette.forMode(mode);
   return RingScreen(
     statusLabel: callingCopyFor(code, 'Incoming call'),
     connectingLabel: callingCopyFor(code, 'Connecting…'),
-    privateNote: callingCopyFor(code, 'Calls are private. Silarah never records them.'),
+    privateNote:
+        callingCopyFor(code, 'Calls are private. Silarah never records them.'),
     background: palette.backgroundDeep.toARGB32(),
     text: palette.contentPrimary.toARGB32(),
     secondaryText: palette.contentSecondary.toARGB32(),
@@ -138,7 +142,8 @@ RingScreen ringScreenFor(String code, SilarahThemeMode mode, {String photoUrl = 
 }
 
 /// Should this phone ring for [push] right now?
-bool shouldRing(IncomingCallPush push, {required String? signedInUserId, required DateTime now}) =>
+bool shouldRing(IncomingCallPush push,
+        {required String? signedInUserId, required DateTime now}) =>
     signedInUserId != null &&
     signedInUserId.isNotEmpty &&
     push.forUser == signedInUserId &&
@@ -192,18 +197,23 @@ class MissedCallPush {
 
 /// Title and text of a missed-call notification in [code]'s language.
 ({String title, String body}) missedCallText(String code, MissedCallPush push) {
-  final name = push.callerName.isEmpty ? callingCopyFor(code, 'A Silarah member') : push.callerName;
+  final name = push.callerName.isEmpty
+      ? callingCopyFor(code, 'A Silarah member')
+      : push.callerName;
   if (push.premiumVariant || push.termsVariant) {
     return (
       title: callingCopyWith(code, '{name} tried to call you', {'name': name}),
-      body: callingCopyFor(code, push.termsVariant
-          ? 'Review and accept the updated terms to receive calls.'
-          : 'Get Premium to talk with your matches'),
+      body: callingCopyFor(
+          code,
+          push.termsVariant
+              ? 'Review and accept the updated terms to receive calls.'
+              : 'Get Premium to talk with your matches'),
     );
   }
   return (
     title: push.count > 1
-        ? callingCopyWith(code, '{count} missed calls from {name}', {'count': push.count, 'name': name})
+        ? callingCopyWith(code, '{count} missed calls from {name}',
+            {'count': push.count, 'name': name})
         : callingCopyWith(code, 'Missed call from {name}', {'name': name}),
     body: callingCopyFor(code, 'Tap to see your calls'),
   );
@@ -234,7 +244,8 @@ class CallNotifications {
 
   /// Any notification about calls (a call push or an ordinary `call_`
   /// notification) changes what the Calls tab shows.
-  static bool concernsCalls(String? type) => type != null && type.startsWith('call_');
+  static bool concernsCalls(String? type) =>
+      type != null && type.startsWith('call_');
 
   static SilarahCalls get _native => SilarahCalls.instance;
 
@@ -289,7 +300,8 @@ class CallNotifications {
     return handled;
   }
 
-  static Future<IncomingCallPush?> _handlePushData(Map<String, dynamic> data) async {
+  static Future<IncomingCallPush?> _handlePushData(
+      Map<String, dynamic> data) async {
     final type = data['type']?.toString();
     switch (type) {
       case 'call_cancel':
@@ -306,7 +318,9 @@ class CallNotifications {
         return null;
       case 'call_missed_seen':
         // The Calls tab was opened on another phone of this member.
-        if (data['for_user']?.toString() == await _signedInUser()) await _native.clearMissed();
+        if (data['for_user']?.toString() == await _signedInUser()) {
+          await _native.clearMissed();
+        }
         return null;
       case 'call_plan_reminder':
         await _showPlanReminder(data);
@@ -316,7 +330,8 @@ class CallNotifications {
     if (push == null) return null;
     final user = await _signedInUser();
     if (!shouldRing(push, signedInUserId: user, now: DateTime.now())) {
-      debugPrint('[CallNotifications] ring dropped (not this account or expired).');
+      debugPrint(
+          '[CallNotifications] ring dropped (not this account or expired).');
       return null;
     }
     if (await _ringEnded(push.requestId)) {
@@ -342,9 +357,11 @@ class CallNotifications {
 
   /// How a receipt reaches the server; a test replaces it.
   @visibleForTesting
-  static Future<int> Function(Uri url, Map<String, String> headers, String body) post =
-      (url, headers, body) async =>
-          (await http.post(url, headers: headers, body: body).timeout(const Duration(seconds: 8))).statusCode;
+  static Future<int> Function(Uri url, Map<String, String> headers, String body)
+      post = (url, headers, body) async => (await http
+              .post(url, headers: headers, body: body)
+              .timeout(const Duration(seconds: 8)))
+          .statusCode;
 
   static void _sendReceipt(IncomingCallPush push) {
     final receipt = _ringDelivered(push);
@@ -359,10 +376,15 @@ class CallNotifications {
   /// One retry: a phone that just got the push has a connection.
   static Future<void> _ringDelivered(IncomingCallPush push) async {
     final endpoint = receiptEndpoint ??
-        (AppConfig.supabaseUrl.isEmpty ? '' : '${AppConfig.supabaseUrl}/functions/v1/calls');
+        (AppConfig.supabaseUrl.isEmpty
+            ? ''
+            : '${AppConfig.supabaseUrl}/functions/v1/calls');
     if (endpoint.isEmpty || push.declineToken.isEmpty) return;
     final url = Uri.parse(endpoint);
-    final headers = {'Content-Type': 'application/json', 'apikey': AppConfig.supabaseAnonKey};
+    final headers = {
+      'Content-Type': 'application/json',
+      'apikey': AppConfig.supabaseAnonKey
+    };
     final body = jsonEncode({
       'action': 'ring_delivered',
       'request_id': push.requestId,
@@ -382,7 +404,8 @@ class CallNotifications {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-      return (prefs.getStringList(_endedRingsKey) ?? const []).contains(requestId);
+      return (prefs.getStringList(_endedRingsKey) ?? const [])
+          .contains(requestId);
     } catch (error) {
       debugPrint('[CallNotifications] ended rings unreadable: $error');
       return false;
@@ -394,12 +417,15 @@ class CallNotifications {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final ended = [
-        ...(prefs.getStringList(_endedRingsKey) ?? const <String>[]).where((id) => id != requestId),
+        ...(prefs.getStringList(_endedRingsKey) ?? const <String>[])
+            .where((id) => id != requestId),
         requestId,
       ];
       await prefs.setStringList(
         _endedRingsKey,
-        ended.length > _endedRingsKept ? ended.sublist(ended.length - _endedRingsKept) : ended,
+        ended.length > _endedRingsKept
+            ? ended.sublist(ended.length - _endedRingsKept)
+            : ended,
       );
     } catch (error) {
       debugPrint('[CallNotifications] remember ended ring failed: $error');
@@ -408,28 +434,35 @@ class CallNotifications {
 
   static Future<void> showIncoming(IncomingCallPush push) async {
     final code = await languageCode();
-    final name = push.callerName.isEmpty ? callingCopyFor(code, 'A Silarah member') : push.callerName;
+    final name = push.callerName.isEmpty
+        ? callingCopyFor(code, 'A Silarah member')
+        : push.callerName;
     await _native.showIncoming(
       requestId: push.requestId,
       payload: push.toPayload(),
       callerName: name,
-      title: callingCopyWith(code, '{name} · Silarah voice call', {'name': name}),
+      title:
+          callingCopyWith(code, '{name} · Silarah voice call', {'name': name}),
       body: callingCopyWith(code, '{name} is calling you', {'name': name}),
       publicTitle: callingCopyFor(code, 'Incoming Silarah call'),
       timeout: push.expiresAt.difference(DateTime.now()),
       declineToken: push.declineToken,
-      declineEndpoint: AppConfig.supabaseUrl.isEmpty ? '' : '${AppConfig.supabaseUrl}/functions/v1/calls',
+      declineEndpoint: AppConfig.supabaseUrl.isEmpty
+          ? ''
+          : '${AppConfig.supabaseUrl}/functions/v1/calls',
       apiKey: AppConfig.supabaseAnonKey,
       answerLabel: callingCopyFor(code, 'Answer'),
       declineLabel: callingCopyFor(code, 'Decline'),
-      ringScreen: ringScreenFor(code, await _themeMode(), photoUrl: push.callerPhoto),
+      ringScreen:
+          ringScreenFor(code, await _themeMode(), photoUrl: push.callerPhoto),
     );
   }
 
   /// The member's app theme (the background isolate has no widgets).
   static Future<SilarahThemeMode> _themeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return SilarahThemeMode.fromStorage(prefs.getString(ThemeCubit.preferenceKey));
+    return SilarahThemeMode.fromStorage(
+        prefs.getString(ThemeCubit.preferenceKey));
   }
 
   static Future<void> _showMissed(Map<String, dynamic> data) async {
@@ -439,7 +472,10 @@ class CallNotifications {
     final text = missedCallText(code, push);
     await _native.showMissed(
       callerId: push.callerId,
-      payload: jsonEncode({'match_id': push.matchId, 'variant': push.premiumVariant ? 'premium' : 'missed'}),
+      payload: jsonEncode({
+        'match_id': push.matchId,
+        'variant': push.premiumVariant ? 'premium' : 'missed'
+      }),
       title: text.title,
       body: text.body,
       publicTitle: callingCopyFor(code, 'Missed call'),
@@ -460,9 +496,11 @@ class CallNotifications {
     final name = (data['other_name']?.toString() ?? '').trim();
     await _native.showPlanReminder(
       planId: planId,
-      payload: jsonEncode({'plan_id': planId, 'match_id': data['match_id']?.toString() ?? ''}),
-      title: callingCopyWith(code, 'Your call with {name} is soon',
-          {'name': name.isEmpty ? callingCopyFor(code, 'A Silarah member') : name}),
+      payload: jsonEncode(
+          {'plan_id': planId, 'match_id': data['match_id']?.toString() ?? ''}),
+      title: callingCopyWith(code, 'Your call with {name} is soon', {
+        'name': name.isEmpty ? callingCopyFor(code, 'A Silarah member') : name
+      }),
       body: callingCopyFor(code, 'Tap to open your calls'),
       timeout: windowEnd.difference(DateTime.now()),
       silent: data['silent'] == '1',

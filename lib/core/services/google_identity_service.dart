@@ -110,7 +110,8 @@ class GoogleIdentityService implements GoogleIdTokenSource {
     try {
       await GoogleSignIn.instance.signOut();
     } catch (e) {
-      debugPrint('GoogleIdentityService: clearing the Google choice failed: $e');
+      debugPrint(
+          'GoogleIdentityService: clearing the Google choice failed: $e');
     }
   }
 

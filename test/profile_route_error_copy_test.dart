@@ -13,6 +13,7 @@ void main() {
   });
 
   test('a profile the member may not see is "unavailable"', () {
-    expect(ProfileRouteScreen.messageFor(ProfileRouteScreen.unavailable), 'This profile is unavailable.');
+    expect(ProfileRouteScreen.messageFor(ProfileRouteScreen.unavailable),
+        'This profile is unavailable.');
   });
 }

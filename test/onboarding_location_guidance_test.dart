@@ -40,7 +40,8 @@ void main() {
       locationSearch,
       contains('featureCountryCode(feature) === countryCode'),
     );
-    expect(locationSearch, contains('mode === "region" ? "place:state" : "place"'));
+    expect(locationSearch,
+        contains('mode === "region" ? "place:state" : "place"'));
   });
 
   test('city results show the district and keep same-name villages apart', () {

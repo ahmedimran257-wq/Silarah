@@ -680,7 +680,8 @@ class _ViewedTimeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final difference = DateTime.now().difference(viewedAt);
     final label = difference.inMinutes < 60
-        ? context.uiMinutesAgo(difference.inMinutes < 1 ? 1 : difference.inMinutes)
+        ? context
+            .uiMinutesAgo(difference.inMinutes < 1 ? 1 : difference.inMinutes)
         : difference.inHours < 24
             ? context.uiHoursAgo(difference.inHours)
             : context.uiDaysAgo(difference.inDays);

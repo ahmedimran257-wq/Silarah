@@ -5,7 +5,8 @@ import 'dart:async';
 
 import 'package:silarah_calls/silarah_calls.dart';
 
-export 'package:silarah_calls/silarah_calls.dart' show CallEvent, MicrophoneStatus, needsAutoStartTip;
+export 'package:silarah_calls/silarah_calls.dart'
+    show CallEvent, MicrophoneStatus, needsAutoStartTip;
 
 class CallPlatform {
   CallPlatform();
@@ -85,7 +86,8 @@ class CallPlatform {
 
   Future<bool> canUseFullScreenIntent() => _native.canUseFullScreenIntent();
 
-  Future<void> openFullScreenIntentSettings() => _native.openFullScreenIntentSettings();
+  Future<void> openFullScreenIntentSettings() =>
+      _native.openFullScreenIntentSettings();
 
   Future<void> openNotificationSettings() => _native.openNotificationSettings();
 

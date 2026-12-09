@@ -554,7 +554,8 @@ class QuietSignalPainter extends CustomPainter {
     canvas
       ..drawPath(
         star,
-        Paint()..color = ornament.withValues(alpha: (.18 + breathe * .1) * appear),
+        Paint()
+          ..color = ornament.withValues(alpha: (.18 + breathe * .1) * appear),
       )
       ..drawPath(
         star,
