@@ -21,7 +21,19 @@ SELECT set_config('silarah.allow_location_mutation','yes',true);
 UPDATE public.profiles SET location=public.ST_SetSRID(public.ST_MakePoint(78.123,15.456),4326)::public.geography,
   location_source='device_coarse' WHERE user_id=(SELECT uid FROM qa_accounts WHERE source='device_coarse');
 
-\ir ../migrations/358_repair_india_localities.sql
+-- The CLI test runner mounts the test directory separately. Replay the
+-- installed statements so this checks the migration actually applied.
+DO $replay$
+DECLARE
+  installed text[];
+  statement text;
+BEGIN
+  SELECT statements INTO STRICT installed FROM supabase_migrations.schema_migrations WHERE version='358';
+  IF coalesce(cardinality(installed),0) = 0 THEN RAISE EXCEPTION 'Missing migration 358 statements'; END IF;
+  FOREACH statement IN ARRAY installed LOOP
+    EXECUTE statement;
+  END LOOP;
+END $replay$;
 
 DO $$
 BEGIN
