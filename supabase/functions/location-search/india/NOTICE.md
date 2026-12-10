@@ -28,6 +28,12 @@ current name when its own names include an official town name. The database
 recognizes a municipality only when both its name and its interior boundary
 match. Unclassified places retain their individual city IDs for matching.
 
+Migration 357 adds municipal interiors from the LGD extract. To rebuild it,
+append `LGD_Villages.geojsonl` to the migration 356 command. Only boundaries
+with a matching Census town code and state are included. Migration 359 shares
+verified names across the mapped parts of each Census town. Village and ward
+names on individual parts do not become aliases for the municipality.
+
 To rebuild, run `python tool/build_india_places.py IN.zip`. Extract the HOT
 GeoPackage and the India Geodata village and urban GeoJSONL files. With Shapely
 2 installed, run
