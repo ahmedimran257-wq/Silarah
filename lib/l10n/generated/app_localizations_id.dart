@@ -349,7 +349,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'Anggota baru bergabung dengan Silarah setiap hari. Kembali lagi besok untuk profil baru, atau perluas preferensi Anda untuk bertemu lebih banyak orang sekarang.';
+      'Saat ini belum ada profil yang memenuhi syarat untuk ditampilkan di seluruh India. Periksa kembali saat anggota baru bergabung.';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'PERHALUS PENCARIAN';
@@ -360,7 +360,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'Preferensi Anda mempersempit lingkaran. Melonggarkan satu filter saja biasanya langsung memunculkan profil baru.';
+      'Saat ini tidak ada profil yang cocok dengan filter ini. Coba lokasi lain atau hapus filter.';
 
   @override
   String get discovery_empty_clear_filters => 'Hapus semua filter';

@@ -5,8 +5,7 @@
 //   • Free-tier counter
 //   • Sect / Deen / Age / Verified / FamilyType filters applied by Supabase
 //
-// Filter persistence: active filter is saved to SharedPreferences
-// so it survives app restarts.
+// The active search belongs to this session. Named presets are stored separately.
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -17,12 +16,9 @@ import '../../models/discovery_profile.dart';
 import '../../services/my_account_snapshot.dart';
 import '../../services/supabase_service.dart';
 import '../../utils/perf_log.dart';
-import '../../services/profile_write_service.dart';
 import '../../services/location_service.dart';
 import '../../services/profile_photo_service.dart';
 import '../../services/connectivity_service.dart';
-import '../../services/launch_configuration_service.dart';
-import '../../models/onboarding_data.dart';
 import '../../utils/silarah_compute.dart';
 import 'discovery_feed_state.dart';
 
@@ -73,21 +69,8 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   bool _feedPageAvailable = true;
   static const _revisionCheckFreshness = Duration(seconds: 90);
 
-  // Public API
-  Future<OnboardingData?> _getViewerProfile() async {
-    try {
-      if (SupabaseService.isInitialized) {
-        final dbData = await ProfileWriteService.loadProfile();
-        if (dbData != null) return dbData;
-      }
-    } catch (e) {
-      debugPrint('DiscoveryFeedCubit: Error loading viewer profile: $e');
-    }
-    return null;
-  }
-
-  /// Initial page load — shows skeleton loaders first.
-  /// Restores saved filters locally; browse quota always comes from Supabase.
+  /// A fresh session starts with the full launch-market pool. Refreshes reuse
+  /// the search the member explicitly selected during this session.
   Future<void> loadInitial({bool force = false}) async {
     if (!force && state.status != FeedStatus.initial) return;
     final requestVersion = _nextRequestVersion();
@@ -98,57 +81,8 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     ));
 
     perfMark('discovery: load start');
-    // The saved filter is device-local. The viewer profile is only needed to
-    // derive a first-run default, so returning members skip that network read.
-    final launchLoad = LaunchConfigurationService.load();
-    final savedFilter = await _loadFilterFromPrefs();
-    final viewerProfile =
-        savedFilter == null ? await _getViewerProfile() : null;
-    final launch = await launchLoad;
-    if (!_isCurrentRequest(requestVersion)) return;
-    perfMark('discovery: filter ready (saved=${savedFilter != null})');
-    DiscoveryFilter filter = savedFilter ?? state.activeFilter;
-
-    if (savedFilter == null && viewerProfile != null) {
-      filter = DiscoveryFilter(
-        ageMin: viewerProfile.preferredAgeMin,
-        ageMax: viewerProfile.preferredAgeMax,
-        sect: viewerProfile.preferredSect != null &&
-                viewerProfile.preferredSect != 'Any'
-            ? viewerProfile.preferredSect
-            : null,
-        deenLevel: viewerProfile.preferredDeenLevel != null &&
-                viewerProfile.preferredDeenLevel != 'Any'
-            ? viewerProfile.preferredDeenLevel
-            : null,
-        diasporaMode:
-            viewerProfile.locationPreference == LocationPreference.diaspora,
-        distanceLabel:
-            viewerProfile.locationPreference == LocationPreference.sameCity
-                ? 'Same City'
-                : (viewerProfile.locationPreference ==
-                        LocationPreference.sameCountry
-                    ? 'Same Country'
-                    : 'Anywhere'),
-      );
-    }
-
-    if (launch.isSingleCountry) {
-      final legacyGlobalLabel = filter.distanceLabel == 'Same Country' ||
-          filter.distanceLabel == 'Anywhere';
-      filter = filter.copyWith(
-        diasporaMode: false,
-        clearDiasporaCountries: true,
-        clearBrowseCountries: true,
-        clearDistanceLabel: legacyGlobalLabel,
-        clearMaxDistance: legacyGlobalLabel,
-      );
-    }
-
     try {
-      filter = await _enforceLocationFilterAccess(filter);
-      if (!_isCurrentRequest(requestVersion)) return;
-      await _saveFilterToPrefs(filter);
+      final filter = await _enforceLocationFilterAccess(state.activeFilter);
       if (!_isCurrentRequest(requestVersion)) return;
       final currentUserId = await SupabaseService.currentUserIdOrRefresh();
       if (currentUserId == null) {
@@ -340,11 +274,6 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         clearFailure: true,
       ));
 
-      // Persist only the server-authorized filter. This prevents an expired
-      // Premium scope from breaking discovery on every subsequent launch.
-      await _saveFilterToPrefs(effectiveFilter);
-      if (!_isCurrentRequest(requestVersion)) return;
-
       String? revisionAtStart;
       _lastRevisionCheckAt = DateTime.now();
       _resetCursors();
@@ -367,15 +296,20 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         ));
         unawaited(_recordDiscoveryInventory(
           effectiveFilter,
+          explicitSearch: true,
           hasProfiles: batch.isNotEmpty,
         ));
       }
     } catch (e) {
       if (_isCurrentRequest(requestVersion)) {
-        await _saveFilterToPrefs(previousFilter);
         await _emitDiscoveryError(e, fallbackFilter: previousFilter);
       }
     }
+  }
+
+  Future<void> refreshAfterLocationChange() async {
+    _discoveryLocationPrepared = false;
+    await loadInitial(force: true);
   }
 
   /// Clear all filters and reload.
@@ -524,14 +458,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   Future<DiscoveryFilter> _enforceLocationFilterAccess(
     DiscoveryFilter filter,
   ) async {
-    final hasPremiumFilter = filter.locationScope != 'global' ||
-        filter.trustFilter != null ||
-        filter.stateName != null ||
-        filter.cityId != null ||
-        filter.motherTongue != null ||
-        filter.community != null ||
-        filter.livingExpectation != null;
-    if (!hasPremiumFilter) return filter;
+    if (!filter.requiresPremium) return filter;
     if (!SupabaseService.isInitialized) {
       throw StateError('Location filters require a Supabase connection.');
     }
@@ -546,117 +473,10 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     final row = Map<String, dynamic>.from(rows.first as Map);
     if (row['allowed'] == true) return filter;
 
-    return filter.copyWith(
-      diasporaMode: false,
-      clearDiasporaCountries: true,
-      clearBrowseCountries: true,
-      clearDistanceLabel: true,
-      clearMaxDistance: true,
-      clearTrustFilter: true,
-      clearState: true,
-      clearCity: true,
-      clearMotherTongue: true,
-      clearCommunity: true,
-      clearLivingExpectation: true,
-    );
+    return filter.withoutPremiumFilters();
   }
 
-  // Filter Persistence
-  Future<DiscoveryFilter?> _loadFilterFromPrefs() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_kFilterKey);
-      final raw = prefs.getString(_filterKey);
-      if (raw == null || raw.isEmpty) return null;
-
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      return DiscoveryFilter(
-        ageMin: j['ageMin'] as int?,
-        ageMax: j['ageMax'] as int?,
-        sect: j['sect'] as String?,
-        deenLevel: j['deenLevel'] as String?,
-        trustFilter: j['trustFilter'] as String?,
-        activeRecentlyOnly: (j['activeRecentlyOnly'] as bool?) ?? false,
-        maxDistanceKm: j['maxDistanceKm'] as int?,
-        familyType: j['familyType'] as String?,
-        openToDivorced: (j['openToDivorced'] as bool?) ?? false,
-        genderPref: j['genderPref'] as String?,
-        maritalStatus: j['maritalStatus'] as String?,
-        hasChildren: j['hasChildren'] as String?,
-        educationMin: j['educationMin'] as String?,
-        distanceLabel: j['distanceLabel'] as String?,
-        stateName: j['stateName'] as String?,
-        cityId: j['cityId'] as String?,
-        cityName: j['cityName'] as String?,
-        motherTongue: j['motherTongue'] as String?,
-        community: j['community'] as String?,
-        livingExpectation: j['livingExpectation'] as String?,
-        quranMemorization: j['quranMemorization'] as String?,
-        marriageTimeline: j['marriageTimeline'] as String?,
-        willingToRelocate: j['willingToRelocate'] as String?,
-        diasporaMode: (j['diasporaMode'] as bool?) ?? false,
-        diasporaCountries: j['diasporaCountries'] != null
-            ? List<String>.from(j['diasporaCountries'] as Iterable)
-            : null,
-        browseCountries: j['browseCountries'] != null
-            ? List<String>.from(j['browseCountries'] as Iterable)
-            : null,
-      );
-    } catch (e) {
-      debugPrint('DiscoveryFeedCubit: failed to load filter: $e');
-      return null;
-    }
-  }
-
-  Future<void> _saveFilterToPrefs(DiscoveryFilter f) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!f.isActive) {
-        await prefs.remove(_filterKey);
-        return;
-      }
-      final json = jsonEncode({
-        'ageMin': f.ageMin,
-        'ageMax': f.ageMax,
-        'sect': f.sect,
-        'deenLevel': f.deenLevel,
-        'trustFilter': f.trustFilter,
-        'activeRecentlyOnly': f.activeRecentlyOnly,
-        'maxDistanceKm': f.maxDistanceKm,
-        'familyType': f.familyType,
-        'openToDivorced': f.openToDivorced,
-        'genderPref': f.genderPref,
-        'maritalStatus': f.maritalStatus,
-        'hasChildren': f.hasChildren,
-        'educationMin': f.educationMin,
-        'distanceLabel': f.distanceLabel,
-        'stateName': f.stateName,
-        'cityId': f.cityId,
-        'cityName': f.cityName,
-        'motherTongue': f.motherTongue,
-        'community': f.community,
-        'livingExpectation': f.livingExpectation,
-        'quranMemorization': f.quranMemorization,
-        'marriageTimeline': f.marriageTimeline,
-        'willingToRelocate': f.willingToRelocate,
-        'diasporaMode': f.diasporaMode,
-        'diasporaCountries': f.diasporaCountries,
-        'browseCountries': f.browseCountries,
-      });
-      await prefs.setString(_filterKey, json);
-    } catch (e) {
-      debugPrint('DiscoveryFeedCubit: failed to save filter: $e');
-    }
-  }
-
-  String get _filterKey {
-    final userId = SupabaseService.currentUserId;
-    if (userId == null || userId.isEmpty) {
-      throw StateError('Authenticated user is required for filter storage.');
-    }
-    return '${_kFilterKey}_$userId';
-  }
-
+  // Clean up active searches written by older app versions at sign-out.
   static Future<void> clearPersistedFilters({String? userId}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kFilterKey);
@@ -764,6 +584,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   Future<void> _recordDiscoveryInventory(
     DiscoveryFilter filter, {
     required bool hasProfiles,
+    bool explicitSearch = false,
   }) async {
     if (!SupabaseService.isInitialized ||
         SupabaseService.currentUserId == null) {
@@ -771,6 +592,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     }
     final fingerprint = jsonEncode({
       'user': SupabaseService.currentUserId,
+      'explicit': explicitSearch,
       'has_profiles': hasProfiles,
       'filters': _mapFilterToJson(filter),
     });
@@ -786,6 +608,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         params: {
           'p_filters': _mapFilterToJson(filter),
           'p_has_profiles': hasProfiles,
+          'p_explicit_search': explicitSearch,
         },
       );
       _lastInventoryFingerprint = fingerprint;

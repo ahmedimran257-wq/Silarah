@@ -2,6 +2,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:silarah/core/cubits/discovery/discovery_filter.dart';
 
 void main() {
+  test('nationwide starts free and a location selection survives a downgrade',
+      () {
+    expect(DiscoveryFilter.empty.isAcrossIndia, isTrue);
+    expect(DiscoveryFilter.empty.isActive, isFalse);
+    for (final label in ['Same City', 'Same State / Region', 'All India']) {
+      expect(DiscoveryFilter(distanceLabel: label).requiresPremium, isFalse);
+    }
+    const fixedCity = DiscoveryFilter(
+      stateName: 'Andhra Pradesh',
+      cityId: '323',
+      cityName: 'Kurnool',
+      ageMin: 25,
+      trustFilter: 'photo',
+    );
+    expect(fixedCity.requiresPremium, isTrue);
+    final free = fixedCity.withoutPremiumFilters();
+    expect(free.cityId, '323');
+    expect(free.stateName, 'Andhra Pradesh');
+    expect(free.isAcrossIndia, isFalse);
+    expect(free.requiresPremium, isFalse);
+    final nationwide = free.acrossIndia();
+    expect(nationwide.isAcrossIndia, isTrue);
+    expect(nationwide.ageMin, 25);
+    expect(nationwide.cityName, isNull);
+    for (final paid in [
+      const DiscoveryFilter(maxDistanceKm: 25),
+      const DiscoveryFilter(diasporaMode: true),
+      const DiscoveryFilter(browseCountries: ['IN'])
+    ]) {
+      expect(paid.requiresPremium, isTrue);
+      expect(paid.withoutPremiumFilters().isAcrossIndia, isTrue);
+    }
+  });
+
   test('explicit maxDistanceKm is the canonical radius', () {
     const filter = DiscoveryFilter(
       maxDistanceKm: 75,

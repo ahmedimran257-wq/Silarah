@@ -124,7 +124,7 @@ void main() {
     expect(filters, isNot(contains('Phone verified')));
     expect(filters, isNot(contains('Photo + phone')));
     expect(filters, contains('Guardian connected'));
-    expect(filters, contains('All India'));
+    expect(filters, contains('Across India'));
     expect(filterBar, contains("label: 'Trust checks'"));
     expect(filterBar, contains("scrollToSection: 'verified'"));
     expect(filterBar, isNot(contains('Verified Only')));

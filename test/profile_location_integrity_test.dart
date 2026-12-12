@@ -28,8 +28,8 @@ void main() {
     expect(editor, contains('RegionSearchField('));
     expect(editor, contains('CountryPickerScreen('));
     expect(editor, contains('Select a city from the verified search results.'));
-    expect(editor, contains('discovery.clear()'));
-    expect(editor, contains('discovery.loadInitial(force: true)'));
+    expect(editor, contains('discovery.refreshAfterLocationChange()'));
+    expect(editor, isNot(contains('discovery.clear()')));
     expect(editor, contains('LocationService.resolveCity(_selectedCity!)'));
     expect(editor, isNot(contains("cityId: '',")));
     expect(editor, isNot(contains('_cityCtrl')));

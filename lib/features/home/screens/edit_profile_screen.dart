@@ -64,7 +64,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   // Islamic
   Sect? _sect;
   DeenLevel? _deenLevel;
-  bool _praysFive = false;
+  bool? _praysFive;
   String? _hijabStyle;
   String? _beardStyle; // 'yes','no','prefer_not_to_say'
 
@@ -73,18 +73,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // Family
   FamilyType? _familyType;
-  int _siblingCount = 0;
+  int? _siblingCount;
   String? _parentsStatus;
   String? _marriageTimeline;
   String? _willingToRelocate;
 
   // Partner preferences
+  bool _partnerAgeEdited = false;
   double _partnerAgeMin = 22;
   double _partnerAgeMax = 35;
-  bool _openToDivorced = false;
-  bool _openToWidowed = false;
-  bool _openToHasChildren = false;
-  bool _openToDiaspora = false;
+  bool? _openToDivorced;
+  bool? _openToWidowed;
+  bool? _openToHasChildren;
+  bool? _openToDiaspora;
 
   // About
   List<String> _interests = [];
@@ -110,9 +111,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           country.iso2.toUpperCase() == d.countryCode?.trim().toUpperCase(),
     );
     _country = countryMatches.isEmpty ? deviceCountry() : countryMatches.first;
-    final savedRegion = d.stateName?.trim().isNotEmpty == true
-        ? d.stateName!.trim()
-        : _stateFromCityName(d.cityName);
+    final locality = d.savedLocality;
+    final savedRegion = locality.state;
     _initialRegion = savedRegion;
     if (savedRegion != null) {
       _region = RegionResult(
@@ -122,11 +122,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         country: _country.name,
       );
     }
-    _initialCity = d.cityName;
-    if (d.cityName?.trim().isNotEmpty == true &&
-        d.lat != null &&
-        d.lng != null) {
-      final cityName = d.cityName!.split(',').first.trim();
+    _initialCity = locality.city;
+    final cityName = locality.city;
+    if (cityName != null && d.lat != null && d.lng != null) {
       _selectedCity = CityResult(
         city: cityName,
         state: savedRegion ?? '',
@@ -146,21 +144,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     _sect = d.sect;
     _deenLevel = d.deenLevel;
-    _praysFive = d.praysFiveDaily ?? false;
+    _praysFive = d.praysFiveDaily;
     _hijabStyle = d.hijabStyle;
     _beardStyle = d.beardStyle;
     _educationLabel = d.educationLabel;
     _familyType = d.familyType;
-    _siblingCount = d.siblingCount ?? 0;
+    _siblingCount = d.siblingCount;
     _parentsStatus = d.parentsStatus;
     _marriageTimeline = d.marriageTimeline;
     _willingToRelocate = d.willingToRelocate;
     _partnerAgeMin = (d.preferredAgeMin ?? 22).toDouble();
     _partnerAgeMax = (d.preferredAgeMax ?? 35).toDouble();
-    _openToDivorced = d.openToDivorced ?? false;
-    _openToWidowed = d.openToWidowed ?? false;
-    _openToHasChildren = d.openToWithChildren ?? false;
-    _openToDiaspora = d.openToDiaspora ?? false;
+    _openToDivorced = d.openToDivorced;
+    _openToWidowed = d.openToWidowed;
+    _openToHasChildren = d.openToWithChildren;
+    _openToDiaspora = d.openToDiaspora;
     _interests = List<String>.from(d.interests ?? []);
     _gender = d.gender;
     _initialSnapshot = _editableSnapshot();
@@ -234,13 +232,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _professionCtrl.dispose();
     _bioCtrl.dispose();
     super.dispose();
-  }
-
-  String? _stateFromCityName(String? cityName) {
-    final parts = cityName?.split(',') ?? const <String>[];
-    if (parts.length < 2) return null;
-    final state = parts[1].trim();
-    return state.isEmpty ? null : state;
   }
 
   void _selectCountry(CountryInfo country) {
@@ -364,8 +355,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       parentsStatus: _parentsStatus,
       marriageTimeline: _marriageTimeline,
       willingToRelocate: _willingToRelocate,
-      preferredAgeMin: _partnerAgeMin.round(),
-      preferredAgeMax: _partnerAgeMax.round(),
+      preferredAgeMin: _partnerAgeEdited ? _partnerAgeMin.round() : null,
+      preferredAgeMax: _partnerAgeEdited ? _partnerAgeMax.round() : null,
       openToDivorced: _openToDivorced,
       openToWidowed: _openToWidowed,
       openToWithChildren: _openToHasChildren,
@@ -394,6 +385,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final saved = await cubit.updateProfile(
       updated,
       locationChanged: _locationChanged,
+      locationOnly: _locationChanged && _editableSnapshot() == _initialSnapshot,
     );
     if (!mounted) return;
     if (!saved) {
@@ -408,8 +400,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       await context.read<AuthCubit>().setCountryCode(_country.iso2);
       if (!mounted) return;
       final discovery = context.read<DiscoveryFeedCubit>();
-      discovery.clear();
-      unawaited(discovery.loadInitial(force: true));
+      unawaited(discovery.refreshAfterLocationChange());
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -488,8 +479,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   semanticLabel: context.uiCopy('Save profile changes'),
                   child: AnimatedContainer(
                     duration: AppDimensions.durationTransition,
-                    height: 54,
-                    alignment: Alignment.center,
+                    constraints: const BoxConstraints(minHeight: 54),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       gradient: _isSaving
                           ? null
@@ -502,15 +494,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           BorderRadius.circular(AppDimensions.radiusButton),
                     ),
                     child: _isSaving
-                        ? const SilarahPulseLoader(size: 26)
+                        ? const Center(
+                            heightFactor: 1,
+                            child: SilarahPulseLoader(size: 26))
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.check_rounded,
                                   color: AppColors.obsidianNight, size: 20),
                               const SizedBox(width: AppDimensions.space8),
-                              UiText(context.uiCopy('Save changes'),
-                                  style: AppTypography.button),
+                              Flexible(
+                                  child: UiText(context.uiCopy('Save changes'),
+                                      textAlign: TextAlign.center,
+                                      style: AppTypography.button)),
                             ],
                           ),
                   ),
@@ -633,7 +629,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: AppDimensions.space12),
                   _ToggleRow(
                     label: 'Prays five times daily',
-                    value: _praysFive,
+                    value: _praysFive ?? false,
                     onChanged: (v) => setState(() => _praysFive = v),
                   ),
                   // Female-only: hijab dropdown
@@ -723,7 +719,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: AppDimensions.space12),
                   _StepperRow(
                     label: 'Siblings',
-                    value: _siblingCount,
+                    value: _siblingCount ?? 0,
                     min: 0,
                     max: 15,
                     onChanged: (v) => setState(() => _siblingCount = v),
@@ -777,6 +773,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     min: _partnerAgeMin,
                     max: _partnerAgeMax,
                     onChanged: (lo, hi) => setState(() {
+                      _partnerAgeEdited = true;
                       _partnerAgeMin = lo;
                       _partnerAgeMax = hi;
                     }),
@@ -784,25 +781,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: AppDimensions.space12),
                   _ToggleRow(
                     label: 'Open to divorced',
-                    value: _openToDivorced,
+                    value: _openToDivorced ?? false,
                     onChanged: (v) => setState(() => _openToDivorced = v),
                   ),
                   const SizedBox(height: AppDimensions.space12),
                   _ToggleRow(
                     label: 'Open to widowed',
-                    value: _openToWidowed,
+                    value: _openToWidowed ?? false,
                     onChanged: (v) => setState(() => _openToWidowed = v),
                   ),
                   const SizedBox(height: AppDimensions.space12),
                   _ToggleRow(
                     label: 'Open to someone with children',
-                    value: _openToHasChildren,
+                    value: _openToHasChildren ?? false,
                     onChanged: (v) => setState(() => _openToHasChildren = v),
                   ),
                   const SizedBox(height: AppDimensions.space12),
                   _ToggleRow(
                     label: 'Open to members living abroad',
-                    value: _openToDiaspora,
+                    value: _openToDiaspora ?? false,
                     onChanged: (v) => setState(() => _openToDiaspora = v),
                   ),
 
@@ -952,8 +949,9 @@ class _PhotoGridState extends State<_PhotoGrid> {
                   const SizedBox(height: AppDimensions.space12),
                   Row(
                     children: [
-                      UiText(context.uiCopy('Open photo manager'),
-                          style: AppTypography.buttonSecondary),
+                      Flexible(
+                          child: UiText(context.uiCopy('Open photo manager'),
+                              style: AppTypography.buttonSecondary)),
                       const SizedBox(width: AppDimensions.space4),
                       Icon(Icons.arrow_forward_rounded,
                           color: AppColors.champagneGold, size: 17),
@@ -1041,12 +1039,13 @@ class _LocationEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final city = selectedCity;
+    final countryName = context.uiCopy(country.name);
     final locationLabel = city == null
         ? null
         : [
             city.city,
             if (city.state.trim().isNotEmpty) city.state.trim(),
-            country.name,
+            countryName,
           ].join(', ');
 
     return Container(
@@ -1089,7 +1088,7 @@ class _LocationEditor extends StatelessWidget {
                     const SizedBox(height: 3),
                     UiText(
                       context.uiCopy(
-                          'Used for nearby matches. Your exact address is never shown.'),
+                          'Members can find your profile by this location. Discover starts across India.'),
                       style: AppTypography.caption.copyWith(height: 1.4),
                     ),
                   ],
@@ -1102,7 +1101,7 @@ class _LocationEditor extends StatelessWidget {
           const SizedBox(height: AppDimensions.space8),
           Semantics(
             button: true,
-            label: context.uiChangeCountry(country.name),
+            label: context.uiChangeCountry(countryName),
             child: InkWell(
               onTap: onCountryTap,
               borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
@@ -1113,7 +1112,8 @@ class _LocationEditor extends StatelessWidget {
                     UiText(country.flag, style: const TextStyle(fontSize: 24)),
                     const SizedBox(width: AppDimensions.space12),
                     Expanded(
-                      child: UiText(country.name, style: AppTypography.body),
+                      child: UiText.verbatim(countryName,
+                          style: AppTypography.body),
                     ),
                     Icon(
                       Icons.chevron_right_rounded,
@@ -1221,7 +1221,8 @@ class _SectionHeader extends StatelessWidget {
           child: Icon(icon, color: AppColors.champagneGold, size: 18),
         ),
         const SizedBox(width: AppDimensions.space10),
-        UiText(label, style: AppTypography.bodyMedium),
+        Flexible(
+            flex: 4, child: UiText(label, style: AppTypography.bodyMedium)),
         const SizedBox(width: AppDimensions.space12),
         Expanded(child: Divider(color: AppColors.divider, height: 1)),
       ],
@@ -1535,15 +1536,18 @@ class _AgeRangeField extends StatelessWidget {
         children: [
           Row(
             children: [
-              UiText(context.uiCopy('Partner age range'),
-                  style: AppTypography.body),
-              const Spacer(),
-              UiText(
+              Expanded(
+                  child: UiText(context.uiCopy('Partner age range'),
+                      style: AppTypography.body)),
+              const SizedBox(width: AppDimensions.space8),
+              Flexible(
+                  child: UiText(
                 context.uiAgeRange(min.round(), max.round()),
+                textAlign: TextAlign.end,
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColors.champagneGold,
                 ),
-              ),
+              )),
             ],
           ),
           SliderTheme(

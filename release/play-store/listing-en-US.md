@@ -30,7 +30,7 @@ Muslim matrimony in India with photo privacy, wali mode and private voice calls
 
 Silarah is a Muslim matrimony app for adults in India seeking nikah. Create a profile for yourself or help a family member look for a rishta. Describe your faith, family and what matters to you in a marriage.
 
-This is our first public release. There may be few or no profiles in your area or matching your preferences. Start with the free version. If you see few profiles, please wait until more people join before buying Premium.
+Silarah has recently launched. There may be few or no profiles in your area or matching your preferences. Start with the free version. If you see few profiles, please wait until more people join before buying Premium.
 
 Getting to know someone
 • Choose who can see your photos. You can share them with everyone, after mutual interest, or only with people you approve.
@@ -42,6 +42,6 @@ Private voice calls
 Call a match inside the app without sharing your phone number. Premium is required to start a call. Women can answer for free. Only the caller uses minutes. Silarah does not record calls.
 
 Optional Premium and minute packs
-Premium adds state, city, distance and other search filters. It also includes private shortlists, compatibility insights based on your stated preferences and 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
+Browse across India or choose a state, city or village for free. Premium adds distance-radius and other advanced filters. It also includes private shortlists, compatibility insights based on your stated preferences and 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
 
 For adults aged 18 and over in India. Support: support@silarah.com

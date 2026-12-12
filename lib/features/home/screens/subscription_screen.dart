@@ -1156,7 +1156,7 @@ class PremiumIncludedFeatures extends StatelessWidget {
     (Icons.favorite_rounded, '25 interests per day'),
     (Icons.chat_bubble_outline_rounded, 'Full messaging access'),
     (Icons.visibility_rounded, 'See everyone who viewed your profile'),
-    (Icons.travel_explore_rounded, 'All India, state, city & trust filters'),
+    (Icons.travel_explore_rounded, 'Distance radius and trust filters'),
     (Icons.hub_outlined, 'Mutual compatibility insights'),
     (Icons.bookmarks_outlined, 'Private shortlists, notes & reminders'),
     (Icons.visibility_off_outlined, 'Incognito discovery'),
@@ -1169,7 +1169,7 @@ class PremiumIncludedFeatures extends StatelessWidget {
   static const _femaleFeatures = [
     (Icons.all_inclusive_rounded, 'Unlimited profile browsing'),
     (Icons.favorite_rounded, '25 interests per day'),
-    (Icons.travel_explore_rounded, 'All India, state, city & trust filters'),
+    (Icons.travel_explore_rounded, 'Distance radius and trust filters'),
     (Icons.hub_outlined, 'Mutual compatibility insights'),
     (Icons.bookmarks_outlined, 'Private shortlists, notes & reminders'),
     (Icons.visibility_off_outlined, 'Incognito discovery'),

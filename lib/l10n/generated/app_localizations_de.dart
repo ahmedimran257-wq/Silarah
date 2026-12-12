@@ -348,7 +348,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'Jeden Tag kommen neue Mitglieder zu Silarah. Schauen Sie morgen wieder vorbei oder erweitern Sie Ihre Präferenzen, um jetzt mehr Menschen kennenzulernen.';
+      'Derzeit sind in Indien keine passenden Profile verfügbar. Schau später wieder vorbei.';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'SUCHE VERFEINERN';
@@ -359,7 +359,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'Ihre Präferenzen grenzen den Kreis ein. Schon ein gelockerter Filter bringt meist sofort neue Profile.';
+      'Derzeit entsprechen keine Profile diesen Filtern. Wähle einen anderen Ort oder setze die Filter zurück.';
 
   @override
   String get discovery_empty_clear_filters => 'Alle Filter löschen';

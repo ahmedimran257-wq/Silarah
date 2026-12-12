@@ -50,32 +50,20 @@ import '../../onboarding/screens/photo_upload_screen.dart';
 import '../widgets/profile_header_action_rail.dart';
 import '../widgets/profile_quality_card.dart';
 
-// Completeness score
-({int score, ProfileQualityStep? next}) _calcCompleteness(
+// The score is the same server value used by the admin panel and ranking.
+ProfileQualityStep? _nextQualityStep(
   OnboardingData d, {
+  required bool hasPrimaryPhoto,
   required int approvedPhotoCount,
 }) {
-  int score = 0;
-  final hasPrimaryPhoto = approvedPhotoCount > 0;
-  if (hasPrimaryPhoto) score += 25;
-  final hasBio = (d.bio?.length ?? 0) >= 50;
-  if (hasBio) score += 15;
-  final hasIslamic = d.sect != null && d.deenLevel != null;
-  if (hasIslamic) score += 15;
-  final hasEduPro = (d.educationLabel != null || d.educationRank != null) &&
-      (d.profession?.isNotEmpty ?? false);
-  if (hasEduPro) score += 10;
-  final hasFamily = d.familyType != null;
-  if (hasFamily) score += 10;
-  final hasPartnerPrefs =
-      d.preferredAgeMin != null && d.preferredAgeMax != null;
-  if (hasPartnerPrefs) score += 10;
+  final hasBio = (d.bio?.runes.length ?? 0) >= 50;
+  final hasIslamic = d.deenLevel != null && d.praysFiveDaily != null;
+  final hasEduPro = d.educationLabel != null && d.profession != null;
+  final hasFamily = d.familyType != null && d.parentsStatus != null;
+  final hasPartnerPrefs = d.preferredAgeMin != null;
   final hasSecondPhoto = approvedPhotoCount >= 2;
-  if (hasSecondPhoto) score += 8;
   final hasIncome = d.incomeBracketId != null;
-  if (hasIncome) score += 4;
-  final hasLangs = d.languages != null && d.languages!.isNotEmpty;
-  if (hasLangs) score += 3;
+  final hasLangs = d.languages?.isNotEmpty ?? false;
 
   // The first missing item, in the order the card suggests them.
   final missing = [
@@ -89,9 +77,7 @@ import '../widgets/profile_quality_card.dart';
     (hasIncome, ProfileQualityStep.income),
     (hasLangs, ProfileQualityStep.languages),
   ].where((item) => !item.$1);
-  final next = missing.isEmpty ? null : missing.first.$2;
-
-  return (score: score.clamp(0, 100), next: next);
+  return missing.isEmpty ? null : missing.first.$2;
 }
 
 // Screen
@@ -121,6 +107,8 @@ class _MyProfileScreenState extends State<MyProfileScreen>
       : null;
   String? _primaryPhotoUrl;
   int _approvedPhotoCount = 0;
+  int _completenessScore = 0;
+  bool _hasApprovedPrimary = false;
   // False until the server has answered once, so a failed read is never
   // shown as "you have no photos".
   bool _photoCountKnown = false;
@@ -525,7 +513,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
       if (profileId == null || profileId.isEmpty) return;
       final rows = await SupabaseService.client
           .from('photos')
-          .select('id')
+          .select('order_index')
           .eq('profile_id', profileId)
           .eq('status', 'active')
           .eq('admin_approved', true)
@@ -533,6 +521,9 @@ class _MyProfileScreenState extends State<MyProfileScreen>
       if (mounted) {
         setState(() {
           _approvedPhotoCount = rows.length;
+          _hasApprovedPrimary = rows.any((row) => row['order_index'] == 0);
+          _completenessScore =
+              (profile?['completeness_score'] as num?)?.toInt() ?? 0;
           _photoCountKnown = true;
         });
       }
@@ -647,13 +638,14 @@ class _MyProfileScreenState extends State<MyProfileScreen>
               child: BlocBuilder<OnboardingCubit, OnboardingState>(
                 builder: (context, _) {
                   final data = context.read<OnboardingCubit>().currentData;
-                  final result = _calcCompleteness(
+                  final next = _nextQualityStep(
                     data,
+                    hasPrimaryPhoto: _hasApprovedPrimary,
                     approvedPhotoCount: _approvedPhotoCount,
                   );
                   return _ProfilePreviewCard(
-                    score: result.score,
-                    nextStep: _photoCountKnown ? result.next : null,
+                    score: _completenessScore,
+                    nextStep: _photoCountKnown ? next : null,
                     stepsKnown: _photoCountKnown,
                     data: data,
                     guardianManaged: guardianManaged,

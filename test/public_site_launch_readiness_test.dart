@@ -40,6 +40,41 @@ void main() {
     }
   });
 
+  test('the existing pricing cards distinguish free places from Premium radius',
+      () {
+    for (final (file, free, paid) in [
+      (
+        'site/index.html',
+        'state, city or village for free',
+        'Distance radius and trust filters'
+      ),
+      (
+        'site/pricing/index.html',
+        'state, city or village for free',
+        'Distance radius and trust filters'
+      ),
+      (
+        'site/hi/index.html',
+        'पूरे भारत में मुफ़्त',
+        'दूरी का दायरा और भरोसे से जुड़े फ़िल्टर'
+      ),
+      (
+        'site/ur/index.html',
+        'پورے بھارت میں مفت',
+        'فاصلے کی حد اور اعتماد کے فلٹر'
+      ),
+    ]) {
+      final html = File(file).readAsStringSync();
+      final card = html
+          .split('<article class="premium-card">')
+          .last
+          .split('</article>')
+          .first;
+      expect(html, contains(free), reason: file);
+      expect(card, contains(paid), reason: file);
+    }
+  });
+
   test('safety guides explain the app verifies email only', () {
     for (final entry in {
       'site': 'Silarah does not verify phone numbers.',

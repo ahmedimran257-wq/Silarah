@@ -215,7 +215,7 @@ class _PaywallGateContent extends StatelessWidget {
             const SizedBox(height: 7),
             const _PremiumProofRow(
               icon: Icons.travel_explore_rounded,
-              label: 'All India discovery and advanced filters',
+              label: 'Distance radius and trust filters',
             ),
           ],
           const SizedBox(height: 7),

@@ -40,6 +40,7 @@ class _CountryPickerScreenState extends State<CountryPickerScreen> {
       if (!enabled.contains(country.iso2)) return false;
       return query.isEmpty ||
           country.name.toLowerCase().contains(query) ||
+          context.uiCopy(country.name).toLowerCase().contains(query) ||
           country.iso2.toLowerCase().contains(query);
     }).toList();
 

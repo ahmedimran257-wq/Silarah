@@ -347,7 +347,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'سلارہ پر ہر روز نئے ممبر شامل ہوتے ہیں۔ نئی پروفائلز کے لیے کل دوبارہ دیکھیں، یا ابھی مزید لوگوں سے ملنے کے لیے اپنی ترجیحات کا دائرہ بڑھائیں۔';
+      'فی الحال پورے بھارت میں دکھانے کے لیے کوئی اہل پروفائل دستیاب نہیں۔ مزید ارکان شامل ہونے پر دوبارہ دیکھیں۔';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'اپنی تلاش کو بہتر بنائیں';
@@ -358,7 +358,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'آپ کی ترجیحات دائرہ تنگ کر رہی ہیں۔ صرف ایک فلٹر میں نرمی سے عموماً فوراً نئی پروفائلز نظر آنے لگتی ہیں۔';
+      'فی الحال ان فلٹرز کے مطابق کوئی اہل پروفائل نہیں ملا۔ کوئی اور جگہ منتخب کریں یا فلٹرز ہٹائیں۔';
 
   @override
   String get discovery_empty_clear_filters => 'تمام فلٹرز ہٹائیں';

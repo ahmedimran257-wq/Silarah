@@ -37,7 +37,7 @@ class MyAccountSnapshot {
   /// Union of the `my_profile_private` columns the app reads for the
   /// signed-in member, including everything onboarding restores.
   static const profileColumns = '''
-    id, visibility, onboarding_completed, onboarding_step, approved_at,
+    id, visibility, onboarding_completed, onboarding_step, approved_at, completeness_score,
     is_boosted, boost_expires_at, boost_last_activated_at,
     profile_owner_type, profile_creator_relation, guardian_mode,
     guardian_user_id, ward_relationship, relationship_to_ward, date_of_birth, gender,

@@ -350,7 +350,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'De nouveaux membres rejoignent Silarah chaque jour. Revenez demain pour découvrir de nouveaux profils, ou élargissez vos préférences pour rencontrer plus de personnes dès maintenant.';
+      'Aucun profil admissible à afficher en Inde pour le moment. Revenez lorsque de nouveaux membres auront rejoint Silarah.';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'AFFINEZ VOTRE RECHERCHE';
@@ -361,7 +361,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'Vos préférences resserrent le cercle. Assouplir un seul filtre fait généralement apparaître de nouveaux profils tout de suite.';
+      'Aucun profil ne correspond à ces filtres pour le moment. Essayez un autre lieu ou effacez vos filtres.';
 
   @override
   String get discovery_empty_clear_filters => 'Effacer tous les filtres';

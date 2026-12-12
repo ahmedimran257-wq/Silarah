@@ -346,7 +346,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'সিলারাহতে প্রতিদিন নতুন সদস্য যোগ দেন। নতুন প্রোফাইলের জন্য আগামীকাল আবার দেখুন, অথবা এখনই আরও মানুষের সঙ্গে পরিচিত হতে আপনার পছন্দের পরিসর বাড়ান।';
+      'এই মুহূর্তে সারা ভারতে দেখানোর মতো কোনো যোগ্য প্রোফাইল নেই। নতুন সদস্য যোগ দিলে আবার দেখুন।';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'আপনার খোঁজ আরও নিখুঁত করুন';
@@ -357,7 +357,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'আপনার পছন্দগুলো পরিসর সংকুচিত করছে। মাত্র একটি ফিল্টার শিথিল করলেই সাধারণত সঙ্গে সঙ্গে নতুন প্রোফাইল দেখা যায়।';
+      'এই ফিল্টারে এখন কোনো যোগ্য প্রোফাইল পাওয়া যায়নি। অন্য জায়গা বেছে নিন বা ফিল্টার সরান।';
 
   @override
   String get discovery_empty_clear_filters => 'সব ফিল্টার মুছুন';

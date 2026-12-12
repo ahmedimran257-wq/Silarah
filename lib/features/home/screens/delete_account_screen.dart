@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/cubits/auth/auth_cubit.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/services/fcm_service.dart';
+import '../../../core/services/filter_preset_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
@@ -70,6 +71,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             params: {'p_reason': _reason},
           ).timeout(const Duration(seconds: 20));
 
+          // Named searches are scoped to an account and survive normal sign-out.
+          try {
+            await FilterPresetService.clearForUser(userId);
+          } catch (_) {
+            debugPrint('Could not clear local filter presets after deletion.');
+          }
           // Store identity is cleared by the shared auth sign-out listener.
           // FCM onUserLogout deletes the device token before sign-out.
           try {

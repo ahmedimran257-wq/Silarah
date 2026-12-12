@@ -861,12 +861,20 @@ try {
     return { filtersVerified: cases.length };
   });
 
-  await test("free location filters are rejected and India Premium scopes work", async () => {
+  await test("free India filters and Premium radius respect their geographic boundaries", async () => {
     await expectRejected(
-      () => feed(freeMale, { location_scope: "same_country" }),
+      () => feed(freeMale, { location_scope: "radius", max_distance_km: 25 }),
       "premium_filter_required",
       "Free member bypassed the Premium location gate",
     );
+    for (const filters of [
+      { location_scope: "same_country" }, { location_scope: "same_region" },
+      { location_scope: "same_city" }, { state_name: freeMale.region.name },
+      { state_name: freeMale.region.name, city_id: String(freeMale.city.id) },
+    ]) {
+      const freeRows = await feed(freeMale, filters);
+      assert(freeRows.length > 0, "Free Indian locality returned no fixture");
+    }
     const sameCountry = await feed(premiumMale, {
       location_scope: "same_country",
     });

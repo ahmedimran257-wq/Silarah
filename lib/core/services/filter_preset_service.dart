@@ -86,9 +86,11 @@ class FilterPresetService {
   static const maxPresets = 3;
 
   static Future<List<FilterPreset>> load() async {
+    if (SupabaseService.currentUserId == null) return [];
+    final key = _userKey;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kKey);
-    final raw = prefs.getStringList(_userKey) ?? [];
+    final raw = prefs.getStringList(key) ?? [];
     return raw
         .map((s) {
           try {
@@ -102,10 +104,11 @@ class FilterPresetService {
   }
 
   static Future<void> save(List<FilterPreset> presets) async {
+    final key = _userKey;
     final prefs = await SharedPreferences.getInstance();
     final capped = presets.take(maxPresets).toList();
     await prefs.setStringList(
-      _userKey,
+      key,
       capped.map((p) => jsonEncode(p.toJson())).toList(),
     );
   }

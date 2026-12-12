@@ -22,8 +22,7 @@ void main() {
       '"add a photo"', () {
     final profile = _read('lib/features/home/screens/my_profile_screen.dart');
     expect(profile, contains('_ProfileRefreshNotice('));
-    expect(
-        profile, contains('nextStep: _photoCountKnown ? result.next : null'));
+    expect(profile, contains('nextStep: _photoCountKnown ? next : null'));
     expect(profile, isNot(contains('setState(() => _approvedPhotoCount = 0)')));
     expect(profile, contains('_profileRetryTimer = Timer('));
     // One quiet retry per failure streak, never a loop while offline.

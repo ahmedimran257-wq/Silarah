@@ -33,7 +33,12 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (8 December 2026)
+## 2. Status (11 December 2026)
+
+Across India discovery and free state, city and village filters passed staging
+on the OnePlus with male and female accounts. The public India build is
+`1.1.3+50500`. On 12 December the owner approved production. Migrations 360 and 361 are live. Follow the [India discovery release handoff](../release/india-discovery-2026-12-11.md)
+for the Android release, phone verification and website timing.
 
 - The Android app is publicly available on Google Play in India. The website
   links directly to the listing using official English, Hindi and Urdu badges.
@@ -171,7 +176,7 @@ the PC).
 | Need | Look in |
 |---|---|
 | App code | `lib/` (features under `lib/features/`, shared under `lib/core/`) |
-| Tests | `test/` (run `flutter test`; ~1,340 tests) |
+| Tests | `test/` (Flutter suite), `test/live_staging/` (authenticated staging checks) |
 | Database | `supabase/migrations/`, `supabase/functions/`, `supabase/tests/` |
 | Admin panel | `admin/` |
 | Release material | `release/` (listing, data safety, reviewer notes, checklists) |

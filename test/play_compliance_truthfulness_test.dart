@@ -53,7 +53,9 @@ void main() {
     final english = _read('release/play-store/listing-en-US.md');
     expect(english, isNot(contains('education and marriage intentions')));
     expect(english, isNot(contains('with distance search')));
-    expect(english, contains('Premium adds state, city, distance'));
+    expect(english, contains('choose a state, city or village for free'));
+    expect(english, contains('Premium adds distance-radius'));
+    expect(_read('site/index.html'), contains('free searches across India'));
 
     expect(_read('site/index.html'), isNot(contains('education, profession')));
     expect(

@@ -23,7 +23,8 @@ void main() {
     expect(quickLocation, contains('_singleCountry = launch.isSingleCountry'));
     expect(
       quickLocation,
-      contains('Silarah is open in {country} first.'),
+      contains(
+          'Choose the city or village where you live. Discover starts across {country}.'),
     );
     expect(quickLocation, contains('noResultsMessage: _singleCountry'));
     expect(citySearchField, contains('widget.noResultsMessage ??'));

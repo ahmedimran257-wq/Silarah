@@ -705,7 +705,7 @@ abstract class AppLocalizations {
   /// No description provided for @discovery_empty_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'New members join Silarah every day. Check back tomorrow for fresh profiles, or widen your preferences to meet more people now.'**
+  /// **'There are no eligible profiles to show across India right now. Check back as more members join.'**
   String get discovery_empty_subtitle;
 
   /// No description provided for @discovery_empty_filtered_eyebrow.
@@ -723,7 +723,7 @@ abstract class AppLocalizations {
   /// No description provided for @discovery_empty_filtered_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your preferences are narrowing the circle. Relaxing just one filter usually brings new profiles right away.'**
+  /// **'No eligible profiles match these filters right now. Try another location or clear your filters.'**
   String get discovery_empty_filtered_subtitle;
 
   /// No description provided for @discovery_empty_clear_filters.

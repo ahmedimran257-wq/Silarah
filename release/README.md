@@ -1,5 +1,8 @@
 # Silarah Android release package
 
+The [India discovery handoff for 11 December 2026](india-discovery-2026-12-11.md)
+records the staging results and remaining work for the next Android update.
+
 This directory contains the reproducible, non-secret material needed for the
 first Google Play submission. It deliberately does not contain the upload
 keystore, passwords, production API keys, tester credentials, or identity

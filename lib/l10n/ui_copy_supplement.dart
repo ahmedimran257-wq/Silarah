@@ -237,8 +237,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'جديد على Silarah؟ أنشئوا ملفًا شخصيًا',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'تعذّر إرسال رمز تسجيل الدخول. تحقّقوا من العنوان أو حاولوا مرة أخرى بعد قليل. جديد على Silarah؟ اضغطوا «أنشئوا ملفًا شخصيًا» أدناه.',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah متاح أولًا في {country}. اختاروا مدينة في {country} لرؤية التطابقات القريبة.',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'اختر المدينة أو القرية التي تعيش فيها. يبدأ الاستكشاف في جميع أنحاء {country}.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'لا توجد نتيجة في {country}. Silarah متاح حاليًا في {country} فقط، لذا ابحثوا عن مدينة هناك.',
     'Discard changes?': 'تجاهل التغييرات؟',
@@ -870,8 +870,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'غير قادر على تحميل الملفات الشخصية. يرجى المحاولة مرة أخرى.',
     'Unlock Chat': 'فتح الدردشة',
     'Upgrade to Silarah Premium': 'الترقية إلى Silarah بريميوم',
-    'Used for nearby matches. Your exact address is never shown.':
-        'يُستخدم لإظهار التوافقات القريبة. لن يتم عرض عنوانك الدقيق أبدًا.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'يمكن للأعضاء العثور على ملفك باستخدام هذا الموقع. يبدأ الاستكشاف في جميع أنحاء الهند.',
     'Verification is unavailable until you are signed in.':
         'التحقق غير متاح حتى تقوم بتسجيل الدخول.',
     'Verified': 'تم التحقق منه',
@@ -1208,8 +1208,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Silarah-এ নতুন? প্রোফাইল তৈরি করুন',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'সাইন-ইন কোড পাঠানো যায়নি। ঠিকানাটি যাচাই করুন বা একটু পরে আবার চেষ্টা করুন। Silarah-এ নতুন? নিচে "প্রোফাইল তৈরি করুন" ট্যাপ করুন।',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah প্রথমে {country}-এ চালু হয়েছে। কাছাকাছি ম্যাচ দেখতে {country}-এর একটি শহর বেছে নিন।',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'আপনি যে শহর বা গ্রামে থাকেন সেটি বেছে নিন। শুরুতে ডিসকভারে {country} জুড়ে প্রোফাইল দেখা যায়।',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country}-এ কোনো মিল পাওয়া যায়নি। Silarah এখন শুধু {country}-এ চালু, তাই সেখানকার একটি শহর খুঁজুন।',
     'Discard changes?': 'পরিবর্তন বাতিল করবেন?',
@@ -1853,8 +1853,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'প্রোফাইল লোড করতে অক্ষম. আবার চেষ্টা করুন.',
     'Unlock Chat': 'চ্যাট আনলক করুন',
     'Upgrade to Silarah Premium': 'Silarah প্রিমিয়ামে আপগ্রেড করুন',
-    'Used for nearby matches. Your exact address is never shown.':
-        'কাছাকাছি ম্যাচের জন্য ব্যবহার করা হয়। আপনার সঠিক ঠিকানা কখনই দেখানো হয় না।',
+    'Members can find your profile by this location. Discover starts across India.':
+        'সদস্যরা এই অবস্থান দিয়ে আপনার প্রোফাইল খুঁজে পেতে পারেন। শুরুতে ডিসকভার সারা ভারত জুড়ে দেখায়।',
     'Verification is unavailable until you are signed in.':
         'আপনি সাইন ইন না হওয়া পর্যন্ত যাচাইকরণ অনুপলব্ধ৷',
     'Verified': 'যাচাই করা হয়েছে',
@@ -2197,8 +2197,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Neu bei Silarah? Profil erstellen',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'Wir konnten keinen Anmeldecode senden. Prüfen Sie die Adresse oder versuchen Sie es gleich noch einmal. Neu bei Silarah? Tippen Sie unten auf „Profil erstellen“.',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah startet zuerst in {country}. Wählen Sie eine Stadt in {country}, um Matches in Ihrer Nähe zu sehen.',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'Wähle die Stadt oder das Dorf, in dem du lebst. Entdecken startet landesweit ({country}).',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Kein Treffer in {country}. Silarah ist vorerst nur in {country} verfügbar. Suchen Sie bitte nach einer Stadt dort.',
     'Discard changes?': 'Änderungen verwerfen?',
@@ -2868,8 +2868,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Profile können nicht geladen werden. Bitte versuchen Sie es erneut.',
     'Unlock Chat': 'Chat entsperren',
     'Upgrade to Silarah Premium': 'Upgrade auf Silarah Premium',
-    'Used for nearby matches. Your exact address is never shown.':
-        'Wird für Spiele in der Nähe verwendet. Ihre genaue Adresse wird nie angezeigt.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'Mit diesem Ort können Mitglieder dein Profil finden. Entdecken startet in ganz Indien.',
     'Verification is unavailable until you are signed in.':
         'Die Verifizierung ist erst möglich, wenn Sie angemeldet sind.',
     'Verified': 'Verifiziert',
@@ -3211,8 +3211,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Nouveau sur Silarah ? Créer un profil',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'Nous n’avons pas pu envoyer de code de connexion. Vérifiez l’adresse ou réessayez dans un instant. Nouveau sur Silarah ? Touchez « Créer un profil » ci-dessous.',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah est d’abord disponible en {country}. Choisissez une ville en {country} pour voir des profils près de chez vous.',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'Choisissez la ville ou le village où vous habitez. La découverte commence dans tout le pays ({country}).',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Aucun résultat en {country}. Silarah n’est disponible qu’en {country} pour le moment : recherchez une ville là-bas.',
     'Discard changes?': 'Abandonner les modifications ?',
@@ -3879,8 +3879,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Impossible de charger les profils. Veuillez réessayer.',
     'Unlock Chat': 'Déverrouiller le chat',
     'Upgrade to Silarah Premium': 'Mise à niveau vers Silarah Premium',
-    'Used for nearby matches. Your exact address is never shown.':
-        'Utilisé pour les matchs à proximité. Votre adresse exacte n\'est jamais affichée.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'Les membres peuvent trouver votre profil grâce à ce lieu. La découverte commence dans toute l’Inde.',
     'Verification is unavailable until you are signed in.':
         'La vérification n\'est pas disponible tant que vous n\'êtes pas connecté.',
     'Verified': 'Vérifié',
@@ -4218,8 +4218,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Silarah पर नए हैं? प्रोफ़ाइल बनाएँ',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'साइन-इन कोड नहीं भेजा जा सका। पता जाँचें या थोड़ी देर बाद फिर कोशिश करें। Silarah पर नए हैं? नीचे "प्रोफ़ाइल बनाएँ" पर टैप करें।',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah पहले {country} में शुरू हुआ है। आस-पास के मैच देखने के लिए {country} का कोई शहर चुनें।',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'वह शहर या गाँव चुनें जहाँ आप रहते हैं। शुरुआत में डिस्कवर में पूरे देश ({country}) की प्रोफ़ाइल दिखती हैं।',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country} में कोई मिलान नहीं मिला। Silarah अभी केवल {country} में उपलब्ध है, इसलिए वहाँ का कोई शहर खोजें।',
     'Discard changes?': 'बदलाव छोड़ दें?',
@@ -4871,8 +4871,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'प्रोफ़ाइल लोड करने में असमर्थ. कृपया पुन: प्रयास करें।',
     'Unlock Chat': 'चैट अनलॉक करें',
     'Upgrade to Silarah Premium': 'सिलाराह प्रीमियम में अपग्रेड करें',
-    'Used for nearby matches. Your exact address is never shown.':
-        'आस-पास के मैचों के लिए उपयोग किया जाता है. आपका सटीक पता कभी नहीं दिखाया जाता.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'सदस्य इस जगह के आधार पर आपकी प्रोफ़ाइल खोज सकते हैं। डिस्कवर की शुरुआत पूरे भारत से होती है।',
     'Verification is unavailable until you are signed in.':
         'जब तक आप साइन इन नहीं होते तब तक सत्यापन उपलब्ध नहीं है।',
     'Verified': 'सत्यापित',
@@ -5208,8 +5208,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Baru di Silarah? Buat profil',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'Kami tidak dapat mengirim kode masuk. Periksa alamatnya atau coba lagi sebentar lagi. Baru di Silarah? Ketuk "Buat profil" di bawah.',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah dibuka lebih dulu di {country}. Pilih kota di {country} untuk melihat kecocokan di dekat Anda.',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'Pilih kota atau desa tempat Anda tinggal. Penelusuran dimulai di seluruh {country}.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Tidak ada hasil di {country}. Saat ini Silarah hanya tersedia di {country}, jadi cari kota di sana.',
     'Discard changes?': 'Buang perubahan?',
@@ -5863,8 +5863,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Tidak dapat memuat profil. Silakan coba lagi.',
     'Unlock Chat': 'Buka kunci Obrolan',
     'Upgrade to Silarah Premium': 'Tingkatkan ke Silarah Premium',
-    'Used for nearby matches. Your exact address is never shown.':
-        'Digunakan untuk pertandingan terdekat. Alamat persis Anda tidak pernah ditampilkan.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'Anggota dapat menemukan profil Anda melalui lokasi ini. Penelusuran dimulai di seluruh India.',
     'Verification is unavailable until you are signed in.':
         'Verifikasi tidak tersedia sampai Anda masuk.',
     'Verified': 'Terverifikasi',
@@ -6202,8 +6202,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Baharu di Silarah? Buat profil',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'Kami tidak dapat menghantar kod log masuk. Semak alamat atau cuba lagi sebentar lagi. Baharu di Silarah? Ketik "Buat profil" di bawah.',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah dibuka di {country} dahulu. Pilih bandar di {country} untuk melihat padanan berdekatan.',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'Pilih bandar atau kampung tempat anda tinggal. Carian bermula di seluruh {country}.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         'Tiada padanan di {country}. Silarah hanya dibuka di {country} buat masa ini, jadi cari bandar di sana.',
     'Discard changes?': 'Buang perubahan?',
@@ -6859,8 +6859,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Tidak dapat memuatkan profil. Sila cuba lagi.',
     'Unlock Chat': 'Buka kunci Sembang',
     'Upgrade to Silarah Premium': 'Naik taraf kepada Silarah Premium',
-    'Used for nearby matches. Your exact address is never shown.':
-        'Digunakan untuk perlawanan berhampiran. Alamat tepat anda tidak pernah ditunjukkan.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'Ahli boleh mencari profil anda melalui lokasi ini. Carian bermula di seluruh India.',
     'Verification is unavailable until you are signed in.':
         'Pengesahan tidak tersedia sehingga anda log masuk.',
     'Verified': 'Disahkan',
@@ -7196,8 +7196,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Silarah’ta yeni misiniz? Profil oluşturun',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'Giriş kodu gönderilemedi. Adresi kontrol edin veya birazdan tekrar deneyin. Silarah’ta yeni misiniz? Aşağıdaki "Profil oluşturun" seçeneğine dokunun.',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah önce {country} ülkesinde açıldı. Yakınınızdaki eşleşmeleri görmek için {country} içinde bir şehir seçin.',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'Yaşadığınız şehri veya köyü seçin. Keşfet başlangıçta ülke genelini ({country}) kapsar.',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country} içinde eşleşme yok. Silarah şimdilik yalnızca {country} ülkesinde açık, bu yüzden oradan bir şehir arayın.',
     'Discard changes?': 'Değişiklikler silinsin mi?',
@@ -7849,8 +7849,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Profiller yüklenemiyor. Lütfen tekrar deneyin.',
     'Unlock Chat': 'Sohbetin Kilidini Aç',
     'Upgrade to Silarah Premium': 'Silarah Premium\'a yükseltme',
-    'Used for nearby matches. Your exact address is never shown.':
-        'Yakındaki maçlar için kullanılır. Tam adresiniz asla gösterilmez.',
+    'Members can find your profile by this location. Discover starts across India.':
+        'Üyeler profilinizi bu konuma göre bulabilir. Keşfet başlangıçta Hindistan genelini kapsar.',
     'Verification is unavailable until you are signed in.':
         'Oturum açana kadar doğrulama yapılamaz.',
     'Verified': 'Doğrulandı',
@@ -8185,8 +8185,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'New to Silarah? Create profile': 'Silarah پر نئے ہیں؟ پروفائل بنائیں',
     'We could not send a sign-in code. Check the address or try again shortly. New to Silarah? Tap Create profile below.':
         'سائن اِن کوڈ نہیں بھیجا جا سکا۔ پتہ چیک کریں یا تھوڑی دیر بعد دوبارہ کوشش کریں۔ Silarah پر نئے ہیں؟ نیچے "پروفائل بنائیں" پر ٹیپ کریں۔',
-    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.':
-        'Silarah پہلے {country} میں شروع ہوا ہے۔ قریبی میچز دیکھنے کے لیے {country} کا کوئی شہر منتخب کریں۔',
+    'Choose the city or village where you live. Discover starts across {country}.':
+        'وہ شہر یا گاؤں منتخب کریں جہاں آپ رہتے ہیں۔ ابتدا میں ڈسکور میں پورے ملک ({country}) کے پروفائل دکھائے جاتے ہیں۔',
     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.':
         '{country} میں کوئی نتیجہ نہیں ملا۔ Silarah فی الحال صرف {country} میں دستیاب ہے، اس لیے وہاں کا کوئی شہر تلاش کریں۔',
     'Discard changes?': 'تبدیلیاں ختم کریں؟',
@@ -8836,8 +8836,8 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'پروفائلز لوڈ کرنے سے قاصر۔ براہ کرم دوبارہ کوشش کریں۔',
     'Unlock Chat': 'چیٹ کو غیر مقفل کریں۔',
     'Upgrade to Silarah Premium': 'Silarah پریمیم میں اپ گریڈ کریں۔',
-    'Used for nearby matches. Your exact address is never shown.':
-        'قریبی میچوں کے لیے استعمال کیا جاتا ہے۔ آپ کا صحیح پتہ کبھی نہیں دکھایا گیا ہے۔',
+    'Members can find your profile by this location. Discover starts across India.':
+        'ارکان اس جگہ کی بنیاد پر آپ کا پروفائل تلاش کر سکتے ہیں۔ ڈسکور کی ابتدا پورے بھارت سے ہوتی ہے۔',
     'Verification is unavailable until you are signed in.':
         'آپ کے سائن ان ہونے تک توثیق دستیاب نہیں ہے۔',
     'Verified': 'تصدیق شدہ',

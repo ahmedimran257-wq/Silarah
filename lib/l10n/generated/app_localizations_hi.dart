@@ -345,7 +345,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'सिलाराह पर हर दिन नए सदस्य जुड़ते हैं। नई प्रोफ़ाइल के लिए कल फिर देखें, या अभी और लोगों से मिलने के लिए अपनी पसंद का दायरा बढ़ाएँ।';
+      'अभी पूरे भारत में दिखाने के लिए कोई योग्य प्रोफ़ाइल उपलब्ध नहीं है। नए सदस्यों के जुड़ने पर फिर देखें।';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'अपनी खोज निखारें';
@@ -356,7 +356,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'आपकी पसंद दायरे को छोटा कर रही है। सिर्फ़ एक फ़िल्टर में ढील देने से अक्सर तुरंत नई प्रोफ़ाइल दिखने लगती हैं।';
+      'अभी इन फ़िल्टर से कोई योग्य प्रोफ़ाइल नहीं मिली। दूसरी जगह चुनें या फ़िल्टर हटाएँ।';
 
   @override
   String get discovery_empty_clear_filters => 'सभी फ़िल्टर हटाएँ';

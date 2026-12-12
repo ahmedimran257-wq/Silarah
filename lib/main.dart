@@ -42,7 +42,6 @@ import 'core/services/bookmark_service.dart';
 import 'core/services/compatibility_service.dart';
 import 'core/services/incognito_service.dart';
 import 'core/services/shortlist_service.dart';
-import 'core/services/filter_preset_service.dart';
 import 'core/services/legal_consent_service.dart';
 import 'core/services/auth_callback_service.dart';
 import 'core/services/referral_service.dart';
@@ -1054,7 +1053,6 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
     unawaited(DiscoveryFeedCubit.clearPersistedFilters(
       userId: departingUserId,
     ));
-    unawaited(FilterPresetService.clearForUser(departingUserId));
     unawaited(LegalConsentService.instance.clearPendingTransaction());
   }
 

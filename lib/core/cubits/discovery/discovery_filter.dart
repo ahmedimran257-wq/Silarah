@@ -94,6 +94,43 @@ class DiscoveryFilter {
     }
   }
 
+  bool get isAcrossIndia =>
+      stateName == null &&
+      cityId == null &&
+      (locationScope == 'global' || locationScope == 'same_country');
+
+  bool get _paidGeography =>
+      const {'radius', 'countries', 'diaspora'}.contains(locationScope);
+
+  bool get requiresPremium =>
+      _paidGeography ||
+      trustFilter != null ||
+      motherTongue != null ||
+      community != null ||
+      livingExpectation != null;
+
+  DiscoveryFilter withoutPremiumFilters() => copyWith(
+        diasporaMode: false,
+        clearDiasporaCountries: true,
+        clearBrowseCountries: true,
+        clearDistanceLabel: _paidGeography,
+        clearMaxDistance: true,
+        clearTrustFilter: true,
+        clearMotherTongue: true,
+        clearCommunity: true,
+        clearLivingExpectation: true,
+      );
+
+  DiscoveryFilter acrossIndia() => copyWith(
+        clearState: true,
+        clearCity: true,
+        clearDistanceLabel: true,
+        clearMaxDistance: true,
+        diasporaMode: false,
+        clearDiasporaCountries: true,
+        clearBrowseCountries: true,
+      );
+
   /// Canonical radius used by PostGIS. Legacy label-only filters are retained
   /// so existing saved presets continue to work after the numeric migration.
   int? get effectiveMaxDistanceKm {

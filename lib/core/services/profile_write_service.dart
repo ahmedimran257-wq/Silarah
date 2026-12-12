@@ -141,7 +141,8 @@ class ProfileWriteService {
 
   static Future<bool> _writeOnboardingLocation(OnboardingData data) async {
     final countryCode = _normalCountryCode(data.countryCode);
-    final cityName = _cityNameForWrite(data);
+    final locality = data.savedLocality;
+    final cityName = locality.city;
     final cityId = int.tryParse(data.cityId ?? '');
     if (countryCode == null ||
         cityName == null ||
@@ -158,7 +159,7 @@ class ProfileWriteService {
           'p_country_code': countryCode,
           'p_city_id': cityId,
           'p_city_name': cityName,
-          'p_state_name': data.stateName,
+          'p_state_name': locality.state,
           'p_postal_code': data.postalCode,
           'p_lat': data.lat,
           'p_lng': data.lng,
@@ -179,7 +180,7 @@ class ProfileWriteService {
     OnboardingData data,
   ) async {
     final countryCode = _normalCountryCode(data.countryCode);
-    final cityName = _cityNameForWrite(data);
+    final cityName = data.savedLocality.city;
     if (countryCode == null ||
         cityName == null ||
         data.lat == null ||
@@ -219,7 +220,8 @@ class ProfileWriteService {
     required bool isGuardianPath,
   }) async {
     final countryCode = _normalCountryCode(data.countryCode);
-    final cityName = _cityNameForWrite(data);
+    final locality = data.savedLocality;
+    final cityName = locality.city;
     final gender = _genderToString(data.gender);
     final dateOfBirth = data.dateOfBirth?.toIso8601String().split('T').first;
     if (countryCode == null ||
@@ -261,7 +263,7 @@ class ProfileWriteService {
         'p_special_needs': _specialNeedsToDb(data.specialNeeds),
         'p_country_code': countryCode,
         'p_city_name': cityName,
-        'p_state_name': _cleanText(data.stateName),
+        'p_state_name': locality.state,
         'p_postal_code': _cleanText(data.postalCode),
         'p_lat': data.lat,
         'p_lng': data.lng,
@@ -281,7 +283,7 @@ class ProfileWriteService {
     OnboardingData data,
   ) async {
     final countryCode = _normalCountryCode(data.countryCode);
-    final cityName = _cityNameForWrite(data);
+    final cityName = data.savedLocality.city;
     if (countryCode == null ||
         cityName == null ||
         data.lat == null ||
@@ -385,6 +387,7 @@ class ProfileWriteService {
   static Future<OnboardingData?> saveFullProfile(
     OnboardingData data, {
     bool locationChanged = false,
+    bool locationOnly = false,
   }) async {
     if (!_canWrite || _userId == null) {
       return null;
@@ -398,14 +401,17 @@ class ProfileWriteService {
         effectiveData = resolvedLocation;
       }
 
-      final fields = _fullProfileFields(effectiveData);
+      final fields = locationOnly
+          ? <String, dynamic>{}
+          : _fullProfileFields(effectiveData);
       if (locationChanged) {
         // The dedicated bundle RPC commits profile fields, preferences, user
         // resume location and the discovery point in one transaction.
         fields.remove('city_id');
         fields.remove('country_code');
       }
-      final prefFields = _preferenceFields(effectiveData);
+      final prefFields =
+          locationOnly ? <String, dynamic>{} : _preferenceFields(effectiveData);
       if (locationChanged) {
         final committedLocation = await _saveProfileBundleWithLocation(
           effectiveData,
@@ -427,7 +433,8 @@ class ProfileWriteService {
       // when the profile screen refreshes immediately after navigation pops.
       final committedData = await loadProfile();
       if (committedData == null ||
-          !_preferenceFieldsMatch(effectiveData, committedData)) {
+          (!locationOnly &&
+              !_preferenceFieldsMatch(effectiveData, committedData))) {
         OperationalTelemetryService.record(
           'profile_write',
           'preference_readback_mismatch',
@@ -781,12 +788,6 @@ class ProfileWriteService {
     final cleaned = value?.trim();
     if (cleaned == null || cleaned.isEmpty) return null;
     return cleaned;
-  }
-
-  static String? _cityNameForWrite(OnboardingData data) {
-    final raw = _cleanText(data.cityName);
-    if (raw == null) return null;
-    return raw.split(',').first.trim();
   }
 
   static int? _intFromRpc(dynamic response) {

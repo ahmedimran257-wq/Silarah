@@ -295,6 +295,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
   Future<bool> updateProfile(
     OnboardingData data, {
     bool locationChanged = false,
+    bool locationOnly = false,
   }) async {
     final previousData = currentData;
     if (!_profileLoaded) {
@@ -312,6 +313,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     final savedData = await ProfileWriteService.saveFullProfile(
       data,
       locationChanged: locationChanged,
+      locationOnly: locationOnly,
     );
     if (savedData == null) {
       emit(OnboardingError(

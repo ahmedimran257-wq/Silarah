@@ -85,6 +85,9 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   bool _optionsLoadFailed = false;
   bool _singleCountryLaunch = true;
   bool _cityResolving = false;
+  bool _choosingPlace = false;
+  bool get _hasPlace => _draft.cityId != null || _draft.stateName != null;
+  bool get _canApply => !_cityResolving && !(_choosingPlace && !_hasPlace);
   int _locationInputRevision = 0;
 
   // Section GlobalKeys for scroll-to
@@ -97,7 +100,6 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   final _maritalKey = GlobalKey();
   final _childrenKey = GlobalKey();
   final _verifiedKey = GlobalKey();
-  final _allIndiaKey = GlobalKey();
   final _distanceKey = GlobalKey();
   final _locationKey = GlobalKey();
   final _tongueKey = GlobalKey();
@@ -180,9 +182,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
       'marital' => _maritalKey,
       'children' => _childrenKey,
       'verified' => _verifiedKey,
-      'all_india' => _allIndiaKey,
-      'distance' => _distanceKey,
-      'location' => _locationKey,
+      'all_india' ||
+      'distance' ||
+      'location' =>
+        _singleCountryLaunch ? _locationKey : _distanceKey,
       'diaspora' => _diasporaKey,
       'tongue' => _tongueKey,
       'community' => _communityKey,
@@ -269,9 +272,23 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
   void _applyPreset(FilterPreset preset) {
     setState(() {
-      _draft = preset.filter;
+      _choosingPlace = false;
+      _draft = preset.filter.isAcrossIndia
+          ? preset.filter.acrossIndia()
+          : preset.filter;
       _locationInputRevision++;
     });
+  }
+
+  String _applyLabel(BuildContext context) {
+    if (_cityResolving) return context.uiCopy('Verifying city…');
+    if (!_canApply) return context.uiCopy('Choose a place');
+    return switch (_draft.activeCount) {
+      0 => context.uiCopy('Show all profiles'),
+      1 => context.uiCopy('Apply 1 filter'),
+      final count =>
+        context.uiCopyWith('Apply {count} filters', {'count': count}),
+    };
   }
 
   void _apply() {
@@ -281,9 +298,54 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
   void _clearAll() {
     setState(() {
+      _choosingPlace = false;
       _draft = DiscoveryFilter.empty;
       _locationInputRevision++;
     });
+  }
+
+  void _selectDistance(String? v) {
+    final radius = RegExp(r'^(\d+)km$').firstMatch(v ?? '')?.group(1);
+    setState(() {
+      _choosingPlace = false;
+      _locationInputRevision++;
+      _draft = _draft.copyWith(
+        distanceLabel: v,
+        maxDistanceKm: int.tryParse(radius ?? ''),
+        clearDistanceLabel: v == null,
+        clearMaxDistance: radius == null,
+        clearState: v != null,
+        clearCity: v != null,
+        diasporaMode: false,
+        clearDiasporaCountries: true,
+        clearBrowseCountries: true,
+      );
+    });
+  }
+
+  void _selectIndiaScope(IndiaSearchArea area) {
+    if (area == IndiaSearchArea.radius &&
+        !context.read<SubscriptionCubit>().state.isActive) {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()),
+      );
+      return;
+    }
+    switch (area) {
+      case IndiaSearchArea.acrossIndia:
+      case IndiaSearchArea.place:
+        setState(() {
+          _choosingPlace = area == IndiaSearchArea.place;
+          if (!_choosingPlace || !_hasPlace) _draft = _draft.acrossIndia();
+          _locationInputRevision++;
+        });
+      case IndiaSearchArea.sameCity:
+        _selectDistance('Same City');
+      case IndiaSearchArea.sameState:
+        _selectDistance('Same State / Region');
+      case IndiaSearchArea.radius:
+        _selectDistance('${_draft.effectiveMaxDistanceKm ?? 50}km');
+    }
   }
 
   void _selectState(RegionResult region) {
@@ -303,9 +365,14 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
   Future<void> _selectCity(CityResult city) async {
     if (_cityResolving) return;
+    final selectionRevision = _locationInputRevision;
     setState(() => _cityResolving = true);
     final resolution = await LocationService.resolveCity(city);
     if (!mounted) return;
+    if (selectionRevision != _locationInputRevision) {
+      setState(() => _cityResolving = false);
+      return;
+    }
     if (!resolution.isSuccess) {
       setState(() {
         _cityResolving = false;
@@ -431,36 +498,38 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                 padding: const EdgeInsets.fromLTRB(24, 10, 16, 12),
                 child: Row(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        UiText(context.uiCopy('Refine discovery'),
-                            style: AppTypography.screenTitle
-                                .copyWith(fontSize: 20)),
-                        const SizedBox(height: 2),
-                        AnimatedSwitcher(
-                          duration: AppDimensions.durationTransition,
-                          child: UiText(
-                            _draft.activeCount == 0
-                                ? 'Showing the broadest pool'
-                                : _draft.activeCount == 1
-                                    ? context.uiCopy('1 preference selected')
-                                    : context.uiCopyWith(
-                                        '{count} preferences selected',
-                                        {'count': _draft.activeCount}),
-                            key: ValueKey(_draft.activeCount),
-                            style: AppTypography.caption,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          UiText(context.uiCopy('Refine discovery'),
+                              style: AppTypography.screenTitle
+                                  .copyWith(fontSize: 20)),
+                          const SizedBox(height: 2),
+                          AnimatedSwitcher(
+                            duration: AppDimensions.durationTransition,
+                            child: UiText(
+                              _draft.activeCount == 0
+                                  ? 'Showing the broadest pool'
+                                  : _draft.activeCount == 1
+                                      ? context.uiCopy('1 preference selected')
+                                      : context.uiCopyWith(
+                                          '{count} preferences selected',
+                                          {'count': _draft.activeCount}),
+                              key: ValueKey(_draft.activeCount),
+                              style: AppTypography.caption,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const Spacer(),
-                    TextButton(
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: context.uiCopy('Save preset'),
                       onPressed: () =>
                           setState(() => _showSaveField = !_showSaveField),
-                      child: UiText(context.uiCopy('Save preset'),
-                          style: AppTypography.caption
-                              .copyWith(color: AppColors.champagneGold)),
+                      icon: Icon(Icons.bookmark_add_outlined,
+                          color: AppColors.champagneGold),
                     ),
                   ],
                 ),
@@ -480,7 +549,7 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                     const SizedBox(width: 8),
                     SilarahPressable(
                       semanticLabel: context.uiCopy('Save preset'),
-                      onTap: _savePreset,
+                      onTap: _canApply ? _savePreset : null,
                       child: Container(
                         width: 44,
                         height: 44,
@@ -563,6 +632,97 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                 child: Builder(
                   builder: (context) {
                     final sections = <Widget>[
+                      if (_singleCountryLaunch) ...[
+                        _SectionLabel(
+                            key: _locationKey, label: 'LOCATION IN INDIA'),
+                        const SizedBox(height: 8),
+                        IndiaLocationSelector(
+                          filter: _draft,
+                          choosingPlace: _choosingPlace,
+                          premium:
+                              context.watch<SubscriptionCubit>().state.isActive,
+                          onSelected: _selectIndiaScope,
+                          onRadiusChanged: (km) => _selectDistance('${km}km'),
+                        ),
+                      ] else ...[
+                        _SectionLabel(key: _distanceKey, label: 'DISTANCE'),
+                        const SizedBox(height: 8),
+                        _SubscriberGate(
+                          child: _MultiChipGroup(
+                            options: const [
+                              'Anywhere',
+                              'Same City',
+                              'Same State / Region',
+                              '25km',
+                              '50km',
+                              '100km',
+                              '250km',
+                              'Same Country',
+                            ],
+                            selected: _draft.distanceLabel,
+                            onChanged: _selectDistance,
+                          ),
+                        ),
+                        if (_draft.effectiveMaxDistanceKm case final km?)
+                          _RadiusControl(
+                              km: km,
+                              onChanged: (value) =>
+                                  _selectDistance('${value}km')),
+                      ],
+                      if (_singleCountryLaunch &&
+                          (_choosingPlace || _hasPlace)) ...[
+                        const SizedBox(height: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            RegionSearchField(
+                              key: ValueKey(
+                                'filter-state-${_draft.stateName}-$_locationInputRevision',
+                              ),
+                              countryCode: 'IN',
+                              initialValue: _draft.stateName,
+                              hint: 'Search any Indian state or UT',
+                              onSelected: _selectState,
+                              onCleared: () => setState(() {
+                                _choosingPlace = true;
+                                _draft = _draft.copyWith(
+                                  clearState: true,
+                                  clearCity: true,
+                                );
+                                _locationInputRevision++;
+                              }),
+                            ),
+                            const SizedBox(height: 10),
+                            CitySearchField(
+                              key: ValueKey(
+                                'filter-city-${_draft.cityId}-${_draft.stateName}-$_locationInputRevision',
+                              ),
+                              countryCode: 'IN',
+                              regionName: _draft.stateName,
+                              initialValue: _draft.cityName,
+                              hint: 'Search for a city or village',
+                              enabled: !_cityResolving,
+                              onSelected: _selectCity,
+                              onCleared: () => setState(() {
+                                _choosingPlace = true;
+                                _draft = _draft.copyWith(clearCity: true);
+                                _locationInputRevision++;
+                              }),
+                            ),
+                            if (_cityResolving) ...[
+                              const SizedBox(height: 8),
+                              UiText(
+                                'Verifying city…',
+                                style: AppTypography.caption.copyWith(
+                                  color: AppColors.champagneGold,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+
                       // GENDER PREFERENCE
                       _SectionLabel(
                           key: _genderKey, label: 'GENDER PREFERENCE'),
@@ -699,176 +859,6 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                         ),
                       ),
                       const SizedBox(height: 20),
-
-                      if (_singleCountryLaunch) ...[
-                        _SectionLabel(
-                          key: _allIndiaKey,
-                          label: context.uiCopy('DISCOVERY SCOPE'),
-                        ),
-                        const SizedBox(height: 8),
-                        _SubscriberGate(
-                          child: _AllIndiaScopeTile(
-                            selected: _draft.distanceLabel == 'All India' ||
-                                _draft.distanceLabel == 'Anywhere in India',
-                            onTap: () => setState(() {
-                              final alreadySelected = _draft.distanceLabel ==
-                                      'All India' ||
-                                  _draft.distanceLabel == 'Anywhere in India';
-                              _draft = _draft.copyWith(
-                                distanceLabel:
-                                    alreadySelected ? null : 'All India',
-                                clearDistanceLabel: alreadySelected,
-                                clearMaxDistance: true,
-                                clearState: true,
-                                clearCity: true,
-                                diasporaMode: false,
-                                clearDiasporaCountries: true,
-                                clearBrowseCountries: true,
-                              );
-                            }),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                      ],
-
-                      // DISTANCE (Premium)
-                      _SectionLabel(key: _distanceKey, label: 'DISTANCE'),
-                      const SizedBox(height: 8),
-                      _SubscriberGate(
-                        child: _MultiChipGroup(
-                          options: _singleCountryLaunch
-                              ? const [
-                                  'Same City',
-                                  'Same State / Region',
-                                  '25km',
-                                  '50km',
-                                  '100km',
-                                  '250km',
-                                ]
-                              : const [
-                                  'Anywhere',
-                                  'Same City',
-                                  'Same State / Region',
-                                  '25km',
-                                  '50km',
-                                  '100km',
-                                  '250km',
-                                  'Same Country',
-                                ],
-                          selected: _draft.distanceLabel,
-                          onChanged: (v) {
-                            final radius = RegExp(r'^(\d+)km$')
-                                .firstMatch(v ?? '')
-                                ?.group(1);
-                            setState(() => _draft = _draft.copyWith(
-                                  distanceLabel: v,
-                                  maxDistanceKm: int.tryParse(radius ?? ''),
-                                  clearDistanceLabel: v == null,
-                                  clearMaxDistance: radius == null,
-                                  clearState: v != null,
-                                  clearCity: v != null,
-                                  diasporaMode: false,
-                                  clearDiasporaCountries: true,
-                                  clearBrowseCountries: true,
-                                ));
-                          },
-                        ),
-                      ),
-                      if (_draft.effectiveMaxDistanceKm case final km?) ...[
-                        const SizedBox(height: 8),
-                        UiText(
-                          context.uiCopyWith('Within {km} km', {'km': km}),
-                          style: AppTypography.caption.copyWith(
-                            color: AppColors.champagneGold,
-                          ),
-                        ),
-                        Slider(
-                          value: km.clamp(10, 500).toDouble(),
-                          min: 10,
-                          max: 500,
-                          divisions: 49,
-                          activeColor: AppColors.champagneGold,
-                          inactiveColor: AppColors.surfaceGlassHover,
-                          onChanged: (value) => setState(() {
-                            final radius = value.round();
-                            _draft = _draft.copyWith(
-                              maxDistanceKm: radius,
-                              distanceLabel: '${radius}km',
-                              clearState: true,
-                              clearCity: true,
-                            );
-                          }),
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-
-                      if (_singleCountryLaunch) ...[
-                        _SectionLabel(
-                          key: _locationKey,
-                          label: 'LOCATION IN INDIA',
-                        ),
-                        const SizedBox(height: 8),
-                        _SubscriberGate(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              UiText(
-                                'Choose a state, then optionally a city. This searches where members live and does not change your own profile.',
-                                style: AppTypography.caption.copyWith(
-                                  color: AppColors.slateMist,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              RegionSearchField(
-                                key: ValueKey(
-                                  'filter-state-${_draft.stateName}-$_locationInputRevision',
-                                ),
-                                countryCode: 'IN',
-                                initialValue: _draft.stateName,
-                                hint: 'Search any Indian state or UT',
-                                onSelected: _selectState,
-                                onCleared: () => setState(() {
-                                  _draft = _draft.copyWith(
-                                    clearState: true,
-                                    clearCity: true,
-                                  );
-                                  _locationInputRevision++;
-                                }),
-                              ),
-                              const SizedBox(height: 10),
-                              CitySearchField(
-                                key: ValueKey(
-                                  'filter-city-${_draft.cityId}-${_draft.stateName}-$_locationInputRevision',
-                                ),
-                                countryCode: 'IN',
-                                regionName: _draft.stateName,
-                                initialValue: _draft.cityName,
-                                hint: _draft.stateName == null
-                                    ? 'Search any Indian city'
-                                    : context.uiCopyWith(
-                                        'Search a city in {region}',
-                                        {'region': _draft.stateName!}),
-                                enabled: !_cityResolving,
-                                onSelected: _selectCity,
-                                onCleared: () => setState(() {
-                                  _draft = _draft.copyWith(clearCity: true);
-                                }),
-                              ),
-                              if (_cityResolving) ...[
-                                const SizedBox(height: 8),
-                                UiText(
-                                  'Verifying city…',
-                                  style: AppTypography.caption.copyWith(
-                                    color: AppColors.champagneGold,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                      ],
 
                       if (!_singleCountryLaunch) ...[
                         // GLOBAL COUNTRY CONTROLS (Premium)
@@ -1121,7 +1111,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                         onTap: _clearAll,
                         haptic: true,
                         child: Container(
-                          height: AppDimensions.buttonHeight,
+                          constraints: const BoxConstraints(
+                              minHeight: AppDimensions.buttonHeight),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 8),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: AppColors.surfaceGlass,
@@ -1138,28 +1131,35 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                     Expanded(
                       flex: 2,
                       child: SilarahPressable(
-                        onTap: _apply,
+                        onTap: _canApply ? _apply : null,
                         haptic: true,
                         child: Container(
-                          height: AppDimensions.buttonHeight,
+                          constraints: const BoxConstraints(
+                              minHeight: AppDimensions.buttonHeight),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 8),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.champagneGold,
+                            color: _canApply
+                                ? AppColors.champagneGold
+                                : AppColors.surfaceGlassHover,
                             borderRadius: BorderRadius.circular(
                                 AppDimensions.radiusButton),
                           ),
                           child: AnimatedSwitcher(
                             duration: AppDimensions.durationTransition,
-                            child: UiText(
-                              _draft.activeCount == 0
-                                  ? 'Show all profiles'
-                                  : _draft.activeCount == 1
-                                      ? context.uiCopy('Apply 1 filter')
-                                      : context.uiCopyWith(
-                                          'Apply {count} filters',
-                                          {'count': _draft.activeCount}),
-                              key: ValueKey(_draft.activeCount),
-                              style: AppTypography.button,
+                            child: UiText.verbatim(
+                              _applyLabel(context),
+                              key: ValueKey((
+                                _draft.activeCount,
+                                _canApply,
+                                _cityResolving
+                              )),
+                              textAlign: TextAlign.center,
+                              style: _canApply
+                                  ? AppTypography.button
+                                  : AppTypography.button
+                                      .copyWith(color: AppColors.slateMist),
                             ),
                           ),
                         ),
@@ -1567,8 +1567,9 @@ class _AgeRangeFieldState extends State<_AgeRangeField> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _AgeLabel(age: _values.start.round()),
-            _AgeLabel(age: _values.end.round()),
+            Flexible(child: _AgeLabel(age: _values.start.round())),
+            const SizedBox(width: 8),
+            Flexible(child: _AgeLabel(age: _values.end.round())),
           ],
         ),
         const SizedBox(height: 8),
@@ -1825,98 +1826,119 @@ class _SubscriberGate extends StatelessWidget {
   }
 }
 
-class _AllIndiaScopeTile extends StatelessWidget {
-  const _AllIndiaScopeTile({
-    required this.selected,
-    required this.onTap,
+enum IndiaSearchArea {
+  acrossIndia('Across India'),
+  sameCity('Same City'),
+  sameState('Same State / Region'),
+  place('Choose a state, city or village'),
+  radius('Distance radius (Premium)');
+
+  const IndiaSearchArea(this.label);
+  final String label;
+}
+
+class IndiaLocationSelector extends StatelessWidget {
+  const IndiaLocationSelector({
+    super.key,
+    required this.filter,
+    required this.choosingPlace,
+    required this.premium,
+    required this.onSelected,
+    required this.onRadiusChanged,
   });
 
-  final bool selected;
-  final VoidCallback onTap;
+  final DiscoveryFilter filter;
+  final bool choosingPlace;
+  final bool premium;
+  final ValueChanged<IndiaSearchArea> onSelected;
+  final ValueChanged<int> onRadiusChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: context.uiCopy('View all profiles from India'),
-      child: SilarahPressable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.all(AppDimensions.space14),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.goldGlow : AppColors.surfaceGlassHover,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-            border: Border.all(
-              color: selected ? AppColors.champagneGold : AppColors.cardBorder,
-              width: selected ? 1.5 : 1,
+    final selected =
+        choosingPlace || filter.stateName != null || filter.cityId != null
+            ? IndiaSearchArea.place
+            : switch (filter.locationScope) {
+                'radius' => IndiaSearchArea.radius,
+                'same_region' => IndiaSearchArea.sameState,
+                'same_city' => IndiaSearchArea.sameCity,
+                _ => IndiaSearchArea.acrossIndia,
+              };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      PopupMenuButton<IndiaSearchArea>(
+        initialValue: selected,
+        tooltip: context.uiCopy('LOCATION IN INDIA'),
+        position: PopupMenuPosition.under,
+        color: AppColors.surfaceElevated,
+        onSelected: onSelected,
+        itemBuilder: (context) => [
+          for (final area in IndiaSearchArea.values)
+            PopupMenuItem(
+              value: area,
+              child: Row(children: [
+                SizedBox(
+                    width: 24,
+                    child: area == selected
+                        ? Icon(Icons.check_rounded,
+                            size: 20, color: AppColors.champagneGold)
+                        : area == IndiaSearchArea.radius && !premium
+                            ? Icon(Icons.lock_outline_rounded,
+                                size: 18, color: AppColors.slateMist)
+                            : null),
+                const SizedBox(width: 8),
+                Expanded(child: UiText(area.label, style: AppTypography.body)),
+              ]),
             ),
+        ],
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceGlass,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+            border: Border.all(color: AppColors.cardBorder),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.champagneGold
-                      : AppColors.surfaceGlass,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.travel_explore_rounded,
-                  color: selected
-                      ? AppColors.readableOn(AppColors.champagneGold)
-                      : AppColors.champagneGold,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: AppDimensions.space12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: UiText(
-                            context.uiCopy('All India'),
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.pearlWhite,
-                            ),
-                          ),
-                        ),
-                        const _PremiumPill(),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    UiText(
-                      context.uiCopy(
-                        'Browse eligible profiles across every Indian state and Union Territory. Safety, gender, block and visibility rules still apply.',
-                      ),
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.slateMist,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: selected ? AppColors.champagneGold : AppColors.slateMist,
-                size: 21,
-              ),
-            ],
-          ),
+          child: Row(children: [
+            Icon(Icons.place_outlined,
+                size: 20, color: AppColors.champagneGold),
+            const SizedBox(width: 10),
+            Expanded(child: UiText(selected.label, style: AppTypography.body)),
+            Icon(Icons.expand_more_rounded, color: AppColors.slateMist),
+          ]),
         ),
       ),
-    );
+      if (selected == IndiaSearchArea.radius && premium)
+        _RadiusControl(
+            km: filter.effectiveMaxDistanceKm!, onChanged: onRadiusChanged),
+    ]);
+  }
+}
+
+class _RadiusControl extends StatelessWidget {
+  const _RadiusControl({required this.km, required this.onChanged});
+  final int km;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    String distance(int value) =>
+        context.uiCopyWith('Within {km} km', {'km': value});
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 8),
+      UiText.verbatim(distance(km),
+          style:
+              AppTypography.caption.copyWith(color: AppColors.champagneGold)),
+      Slider(
+        value: km.clamp(10, 500).toDouble(),
+        min: 10,
+        max: 500,
+        divisions: 98,
+        activeColor: AppColors.champagneGold,
+        inactiveColor: AppColors.surfaceGlassHover,
+        semanticFormatterCallback: (value) => distance(value.round()),
+        onChanged: (value) => onChanged(value.round()),
+      ),
+    ]);
   }
 }
 

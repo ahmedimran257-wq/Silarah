@@ -22,6 +22,7 @@ class DiscoveryFilterBar extends StatelessWidget {
       selector: (state) => state.activeFilter,
       builder: (context, f) {
         final l10n = AppLocalizations.of(context);
+        final radius = f.effectiveMaxDistanceKm;
         return SizedBox(
           height: 52,
           child: ListView(
@@ -37,6 +38,22 @@ class DiscoveryFilterBar extends StatelessWidget {
                     : context.uiCopy('All Filters'),
                 isActive: f.isActive,
                 onTap: () => _showAllFilters(context, f),
+              ),
+              const SizedBox(width: AppDimensions.space8),
+              _Chip(
+                icon: Icons.place_outlined,
+                accentSlot: 2,
+                label: f.cityName ??
+                    f.stateName ??
+                    (radius != null
+                        ? context.uiCopyWith('Within {km} km', {'km': radius})
+                        : f.isAcrossIndia
+                            ? context.uiCopy('Across India')
+                            : f.distanceLabel ??
+                                l10n.preferences_label_location),
+                isActive: !f.isAcrossIndia,
+                onTap: () => showDiscoveryFilterSheet(context,
+                    initial: f, scrollToSection: 'all_india'),
               ),
               const SizedBox(width: AppDimensions.space8),
               _Chip(

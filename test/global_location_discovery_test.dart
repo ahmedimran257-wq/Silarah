@@ -82,8 +82,7 @@ void main() {
   test('expired saved Premium geography recovers without breaking feed', () {
     expect(cubit, contains("'get_discovery_filter_access'"));
     expect(cubit, contains('_enforceLocationFilterAccess(filter)'));
-    expect(cubit, contains('clearBrowseCountries: true'));
-    expect(cubit, contains('clearDiasporaCountries: true'));
+    expect(cubit, contains('return filter.withoutPremiumFilters()'));
     expect(
       entitlementMigration,
       contains('public.has_active_premium(v_user_id)'),

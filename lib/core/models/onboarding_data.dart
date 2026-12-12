@@ -494,6 +494,36 @@ class OnboardingData {
     return '$f$l'.trim();
   }
 
+  /// Older drafts stored "city, state" together. Directory names can themselves
+  /// include a district and subdistrict in parentheses.
+  ({String? city, String? state}) get savedLocality {
+    final raw = cityName?.trim() ?? '';
+    final state = stateName?.trim() ?? '';
+    final parts = <String>[];
+    var depth = 0;
+    var start = 0;
+    for (var i = 0; i < raw.length; i++) {
+      if (raw[i] == '(') depth++;
+      if (raw[i] == ')' && depth > 0) depth--;
+      if (raw[i] == ',' && depth == 0) {
+        parts.add(raw.substring(start, i).trim());
+        start = i + 1;
+      }
+    }
+    parts.add(raw.substring(start).trim());
+    if (state.isNotEmpty) {
+      final suffix = parts.indexWhere(
+          (part) => part.toLowerCase() == state.toLowerCase(), 1);
+      final city = suffix < 0 ? raw : parts.take(suffix).join(', ');
+      return (city: city.isEmpty ? null : city, state: state);
+    }
+    final region = parts.length > 1 ? parts[1] : '';
+    return (
+      city: parts.first.isEmpty ? null : parts.first,
+      state: region.isEmpty ? null : region,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'profileFor': profileFor?.name,

@@ -348,7 +348,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'Silarah\'a her gün yeni üyeler katılıyor. Yeni profiller için yarın tekrar bakın ya da şimdi daha fazla kişiyle tanışmak için tercihlerinizi genişletin.';
+      'Şu anda Hindistan genelinde gösterilecek uygun profil yok. Yeni üyeler katıldıkça tekrar bakın.';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'ARAMANIZI İNCELTİN';
@@ -359,7 +359,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'Tercihleriniz çevreyi daraltıyor. Tek bir filtreyi gevşetmek genellikle hemen yeni profiller getirir.';
+      'Şu anda bu filtrelere uyan profil yok. Başka bir yer seçin veya filtreleri temizleyin.';
 
   @override
   String get discovery_empty_clear_filters => 'Tüm filtreleri temizle';

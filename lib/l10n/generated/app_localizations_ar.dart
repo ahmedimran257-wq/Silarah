@@ -342,7 +342,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get discovery_empty_subtitle =>
-      'ينضم أعضاء جدد إلى سيلارا كل يوم. عُد غدًا لرؤية ملفات جديدة، أو وسّع تفضيلاتك لتتعرّف على المزيد الآن.';
+      'لا توجد ملفات مؤهلة للعرض في الهند حاليًا. تفقّد لاحقًا عند انضمام أعضاء جدد.';
 
   @override
   String get discovery_empty_filtered_eyebrow => 'حسّن بحثك';
@@ -353,7 +353,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get discovery_empty_filtered_subtitle =>
-      'تفضيلاتك تضيّق الدائرة. غالبًا ما يؤدي تخفيف عامل تصفية واحد فقط إلى ظهور ملفات جديدة على الفور.';
+      'لا توجد ملفات مؤهلة تطابق هذه الفلاتر حاليًا. جرّب موقعًا آخر أو امسح الفلاتر.';
 
   @override
   String get discovery_empty_clear_filters => 'مسح كل عوامل التصفية';

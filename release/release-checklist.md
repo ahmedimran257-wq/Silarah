@@ -1,6 +1,8 @@
 # First production release checklist
 
-## Latest checkpoint — 7 November 2026 (closed-testing gate)
+For the next India update, use the [11 December discovery handoff](india-discovery-2026-12-11.md).
+
+## Historical checkpoint — 7 November 2026 (closed-testing gate)
 
 Candidate: `1.0.0+42048`, published to Internal testing on 7 Nov (42047
 went out earlier the same day; 42048 adds the fixes found during this gate).

@@ -58,9 +58,8 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
       return;
     }
 
-    final savedState = data.stateName?.trim().isNotEmpty == true
-        ? data.stateName!.trim()
-        : _stateFromCityName(data.cityName);
+    final locality = data.savedLocality;
+    final savedState = locality.state;
     if (savedState != null && savedState.isNotEmpty) {
       _initialRegion = savedState;
       _region = RegionResult(
@@ -70,22 +69,21 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
         country: selectedCountry.name,
       );
     }
-    _initialCity = data.cityName;
-    if (data.cityName?.trim().isNotEmpty == true &&
+    final cityOnly = locality.city;
+    _initialCity = cityOnly;
+    if (cityOnly != null &&
         data.countryCode?.trim().isNotEmpty == true &&
         data.lat != null &&
         data.lng != null) {
-      final cityOnly = data.cityName!.split(',').first.trim();
       _city = CityResult(
         city: cityOnly,
-        state: savedState ?? data.stateName ?? '',
+        state: savedState ?? '',
         country: selectedCountry.name,
         countryCode: selectedCountry.iso2,
         postalCode: data.postalCode ?? '',
         fullAddress: [
           cityOnly,
-          if ((savedState ?? data.stateName)?.trim().isNotEmpty == true)
-            (savedState ?? data.stateName)!.trim(),
+          if (savedState != null) savedState,
           selectedCountry.name,
         ].join(', '),
         placeId: data.cityId ?? '',
@@ -142,13 +140,6 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
     });
   }
 
-  String? _stateFromCityName(String? cityName) {
-    final parts = cityName?.split(', ') ?? const <String>[];
-    if (parts.length < 2) return null;
-    final state = parts[1].trim();
-    return state.isEmpty ? null : state;
-  }
-
   Future<void> _continue() async {
     _dismissKeyboard();
     final city = _city;
@@ -195,6 +186,7 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final countryName = context.uiCopy(_country.name);
     return OnboardingScaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,8 +198,8 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
             title: 'Where are you?',
             subtitle: _singleCountry
                 ? context.uiCopyWith(
-                    'Silarah is open in {country} first. Choose a city in {country} to see matches nearby.',
-                    {'country': _country.name},
+                    'Choose the city or village where you live. Discover starts across {country}.',
+                    {'country': countryName},
                   )
                 : 'This helps us show you relevant matches nearby.',
           ),
@@ -237,7 +229,8 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
                 UiText(_country.flag, style: const TextStyle(fontSize: 24)),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: UiText(_country.name, style: AppTypography.body)),
+                    child: UiText.verbatim(countryName,
+                        style: AppTypography.body)),
                 Icon(Icons.keyboard_arrow_down_rounded,
                     color: AppColors.slateMist),
               ]),
@@ -281,7 +274,7 @@ class _QuickLocationScreenState extends State<QuickLocationScreen> {
             noResultsMessage: _singleCountry
                 ? context.uiCopyWith(
                     'No match in {country}. Silarah is only open in {country} for now, so search for a city there.',
-                    {'country': _country.name},
+                    {'country': countryName},
                   )
                 : null,
             onSelected: (result) {

@@ -174,20 +174,9 @@ class _BasicIdentityScreenState extends State<BasicIdentityScreen> {
       }
     }
 
-    final savedStateName = data.stateName?.trim();
-    if (savedStateName != null && savedStateName.isNotEmpty) {
-      _selectedStateName = savedStateName;
-    }
-
-    if (data.cityName != null) {
-      final parts = data.cityName!.split(', ');
-      if (parts.length > 1) {
-        _selectedCity = parts[0];
-        _selectedStateName ??= parts[1];
-      } else {
-        _selectedCity = data.cityName;
-      }
-    }
+    final locality = data.savedLocality;
+    _selectedStateName = locality.state ?? _selectedStateName;
+    _selectedCity = locality.city ?? _selectedCity;
     final locationChanged = _selectedCountryCode != previousCountryCode ||
         _selectedStateName != previousStateName ||
         _selectedCity != previousCity;

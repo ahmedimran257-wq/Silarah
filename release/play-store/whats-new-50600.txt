@@ -1,0 +1,9 @@
+<en-US>
+Discover starts across India. Choose a state, city or village for free, or use Same City to see profiles in your own city. Changing your home city keeps any place you explicitly chose in Discover. We also fixed the Edit Profile layout and the display of saved village names.
+</en-US>
+<hi-IN>
+अब डिस्कवर में शुरुआत पूरे भारत की प्रोफ़ाइल से होती है। मुफ़्त में राज्य, शहर या गाँव चुनें। आप सिर्फ़ अपने शहर की प्रोफ़ाइल भी देख सकते हैं। प्रोफ़ाइल में अपना शहर बदलने पर डिस्कवर में अलग से चुनी हुई जगह बनी रहती है। हमने प्रोफ़ाइल संपादित करने वाली स्क्रीन और सहेजे गए गाँवों के नाम दिखाने की समस्या भी ठीक की है।
+</hi-IN>
+<ur>
+اب ڈسکور میں شروع سے پورے بھارت کی پروفائلز دکھائی جاتی ہیں۔ مفت میں کوئی ریاست، شہر یا گاؤں منتخب کریں، یا اپنے ہی شہر کی پروفائلز دیکھیں۔ پروفائل میں اپنا شہر بدلنے پر ڈسکور میں الگ سے منتخب کی گئی جگہ برقرار رہتی ہے۔ پروفائل میں ترمیم کی اسکرین اور محفوظ کیے گئے گاؤں کے نام دکھانے کا مسئلہ بھی ٹھیک کر دیا گیا ہے۔
+</ur>
