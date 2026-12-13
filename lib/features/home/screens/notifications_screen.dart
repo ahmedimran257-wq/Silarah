@@ -13,6 +13,7 @@ import '../../../core/cubits/chat/chat_cubit.dart';
 import '../../../core/cubits/notifications/notifications_cubit.dart';
 import '../../../core/cubits/interests/interests_cubit.dart';
 import '../../../core/cubits/subscription/subscription_cubit.dart';
+import '../../../core/router/notification_navigation.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
@@ -147,7 +148,10 @@ class NotificationsScreen extends StatelessWidget {
                 child: _NotificationTile(
                   item: item,
                   onTap: () async {
-                    await context.read<NotificationsCubit>().markRead(item.id);
+                    // Marking is optimistic. Navigation must not wait on the
+                    // network or on the lifetime of the list item's context.
+                    unawaited(
+                        context.read<NotificationsCubit>().markRead(item.id));
                     if (item.type == 'referral_reward' && context.mounted) {
                       await context
                           .read<SubscriptionCubit>()
@@ -171,7 +175,7 @@ class NotificationsScreen extends StatelessWidget {
                       if (item.type == 'referral_reward' ||
                           Uri.parse(path).path == '/home') {
                         // Home links switch tabs; never stack a second Home.
-                        context.go(path);
+                        openNotificationHomeTab(GoRouter.of(context), path);
                       } else {
                         context.push(path);
                       }

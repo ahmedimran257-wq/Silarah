@@ -2001,7 +2001,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'نصائح لإكمال الملف وتذكير بعد غياب 7 أيام';
+      'نصائح للملف وتذكيرات من حين لآخر تبدأ بعد ٣ أيام من الغياب';
 
   @override
   String get settings_notify_boostReminders => 'تعزيز التذكيرات';
@@ -2887,4 +2887,89 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'تغيير الخطة';
+
+  @override
+  String get search_location => 'الموقع';
+
+  @override
+  String get search_activity => 'النشاط';
+
+  @override
+  String get search_plans => 'خطط الزواج';
+
+  @override
+  String get search_details => 'البيانات الشخصية';
+
+  @override
+  String get search_faith => 'الدين والثقة';
+
+  @override
+  String get search_family => 'الأسرة والثقافة';
+
+  @override
+  String get search_recent => 'نشط مؤخرًا';
+
+  @override
+  String get search_joined => 'انضم مؤخرًا';
+
+  @override
+  String get search_week => 'آخر 7 أيام';
+
+  @override
+  String get search_fortnight => 'آخر 14 يومًا';
+
+  @override
+  String get search_month => 'آخر 30 يومًا';
+
+  @override
+  String get search_radius => 'نطاق المسافة';
+
+  @override
+  String get search_timeline => 'موعد الزواج';
+
+  @override
+  String get search_asap => 'في أقرب وقت';
+
+  @override
+  String get search_sixMonths => '6 أشهر';
+
+  @override
+  String get search_year => 'سنة واحدة';
+
+  @override
+  String get search_twoYears => 'سنتان أو أكثر';
+
+  @override
+  String get search_unsure => 'غير متأكد';
+
+  @override
+  String get search_relocate => 'الاستعداد للانتقال';
+
+  @override
+  String get search_discuss => 'قابل للنقاش';
+
+  @override
+  String get search_save => 'حفظ البحث';
+
+  @override
+  String get search_name => 'اسم البحث';
+
+  @override
+  String get search_full =>
+      'لديك ثلاث عمليات بحث محفوظة. احذف إحداها لحفظ بحث آخر.';
+
+  @override
+  String get search_failed => 'تعذر حفظ التغييرات. حاول مرة أخرى.';
+
+  @override
+  String get search_free => 'جميع الفلاتر مجانية';
+
+  @override
+  String get search_remove => 'حذف البحث المحفوظ';
+
+  @override
+  String get search_saved => 'عمليات البحث المحفوظة';
+
+  @override
+  String get search_duplicate => 'الاسم مستخدم بالفعل';
 }

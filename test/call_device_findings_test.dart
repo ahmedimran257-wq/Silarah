@@ -153,6 +153,35 @@ void main() {
     call.dispose();
   });
 
+  testWidgets('disposing during a ring cancels polling and ignores late status',
+      (tester) async {
+    final status = Completer<Map<String, dynamic>>();
+    var requests = 0;
+    final call = CallController(
+      api: CallApi(
+        invoke: (_) {
+          requests++;
+          return status.future;
+        },
+        rpc: (_, __) async => null,
+      ),
+    );
+    call.presentIncoming(IncomingCallPush.fromData({
+      'type': 'call_incoming',
+      'request_id': 'test-ring',
+      'caller_name': 'Test',
+      'ring_seconds': '30',
+      'for_user': 'u1',
+    })!);
+    await tester.pump(const Duration(seconds: 2));
+    expect(requests, 1);
+    call.dispose();
+    status.complete({'outcome': 'missed'});
+    await tester.pump(const Duration(seconds: 4));
+    expect(requests, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   test('a ring from an older server still works without the id', () {
     final push = IncomingCallPush.fromData({
       'type': 'call_incoming',

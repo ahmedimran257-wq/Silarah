@@ -1,10 +1,12 @@
 # Google Play listing
 
+Use the three [localized store listings](play-store/listing-en-US.md) and [release notes](play-store/whats-new-50700.txt) for 50700. These are drafts pending owner approval.
+
 ## Core listing
 
-- App name: `Silarah`
+- App name: `Silarah: Muslim Matrimony`
 - Short description (79 characters maximum):
-  `Private Muslim matrimony with thoughtful matching, safety and verification.`
+  `Muslim matrimony in India with private photos, marriage filters and wali mode`
 - Category: Dating
 - Tags: Matrimony, Dating, Relationships
 - Support email: `support@silarah.com`
@@ -27,8 +29,8 @@ mutual interest or shared only after approval.
 
 Built for serious introductions:
 
-- Thoughtful filters for faith, family, education and marital status
-- India-wide state, city and distance discovery
+- All Discovery filters included, with up to three saved searches per account on this device
+- India-wide search by place, distance, activity, marriage timeline and relocation
 - Interests before conversation, with clear consent from both people
 - Real-time messages and typing presence after a connection is accepted
 - On-device photo safety checks before publishing

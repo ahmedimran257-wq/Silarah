@@ -1156,12 +1156,10 @@ class PremiumIncludedFeatures extends StatelessWidget {
     (Icons.favorite_rounded, '25 interests per day'),
     (Icons.chat_bubble_outline_rounded, 'Full messaging access'),
     (Icons.visibility_rounded, 'See everyone who viewed your profile'),
-    (Icons.travel_explore_rounded, 'Distance radius and trust filters'),
     (Icons.hub_outlined, 'Mutual compatibility insights'),
     (Icons.bookmarks_outlined, 'Private shortlists, notes & reminders'),
     (Icons.visibility_off_outlined, 'Incognito discovery'),
     (Icons.rocket_launch_outlined, 'One profile boost per week'),
-    (Icons.bookmark_border_rounded, 'Save multiple filter presets'),
   ];
 
   // The 15-profiles-a-day limit applies to women too, and the daily-limit
@@ -1169,13 +1167,11 @@ class PremiumIncludedFeatures extends StatelessWidget {
   static const _femaleFeatures = [
     (Icons.all_inclusive_rounded, 'Unlimited profile browsing'),
     (Icons.favorite_rounded, '25 interests per day'),
-    (Icons.travel_explore_rounded, 'Distance radius and trust filters'),
     (Icons.hub_outlined, 'Mutual compatibility insights'),
     (Icons.bookmarks_outlined, 'Private shortlists, notes & reminders'),
     (Icons.visibility_off_outlined, 'Incognito discovery'),
     (Icons.rocket_launch_outlined, 'Weekly profile boost'),
     (Icons.visibility_rounded, 'See everyone who viewed your profile'),
-    (Icons.bookmark_border_rounded, 'Save multiple filter presets'),
   ];
 
   /// Voice calls are listed only while calling is switched on (spec 12.6):

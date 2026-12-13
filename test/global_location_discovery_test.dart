@@ -39,8 +39,10 @@ void main() {
     expect(sheet, contains("'Same State / Region'"));
     expect(sheet, contains("label: 'BROWSE COUNTRIES'"));
     expect(sheet, contains("label: 'DIASPORA MODE'"));
-    expect(sheet, contains('_showCountrySelector(diaspora: false)'));
-    expect(sheet, contains('_showCountrySelector(diaspora: true)'));
+    expect(sheet,
+        matches(RegExp(r'_showCountrySelector\(\s*diaspora:\s*false\)')));
+    expect(
+        sheet, matches(RegExp(r'_showCountrySelector\(\s*diaspora:\s*true\)')));
   });
 
   test('members can explicitly opt into diaspora introductions', () {
@@ -71,7 +73,8 @@ void main() {
     expect(migration, isNot(contains('FROM public.recommendations rec')));
   });
 
-  test('premium geography and locality ranking are server authoritative', () {
+  test('original geography and scoring migration defines the base contract',
+      () {
     expect(migration, contains('public.has_active_premium(p_viewer_id)'));
     expect(migration, contains("RAISE EXCEPTION 'premium_filter_required'"));
     expect(migration, contains('s.location_score * 0.10'));
@@ -79,15 +82,18 @@ void main() {
     expect(migration, contains('s.quality_score * 0.18'));
   });
 
-  test('expired saved Premium geography recovers without breaking feed', () {
-    expect(cubit, contains("'get_discovery_filter_access'"));
-    expect(cubit, contains('_enforceLocationFilterAccess(filter)'));
-    expect(cubit, contains('return filter.withoutPremiumFilters()'));
-    expect(
-      entitlementMigration,
-      contains('public.has_active_premium(v_user_id)'),
-    );
+  test('new clients never strip filters and legacy access preserves plan tier',
+      () {
+    final free = File('supabase/migrations/363_free_discovery_filters.sql')
+        .readAsStringSync();
+    expect(cubit, isNot(contains("'get_discovery_filter_access'")));
+    expect(cubit, isNot(contains('withoutPremiumFilters')));
+    expect(cubit, contains("'active_days': f.activeDays"));
+    expect(cubit, contains("'joined_days': f.joinedDays"));
     expect(entitlementMigration, contains('TO authenticated;'));
+    expect(free, contains("replace(definition, radius_gate, '')"));
+    expect(free, contains("public.get_discovery_filter_access()"));
+    expect(free, contains("invalid_city_filter"));
   });
 
   test('interactive discovery bypasses the daily materialized cache', () {

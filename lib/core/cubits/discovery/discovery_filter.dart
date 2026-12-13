@@ -12,7 +12,8 @@ class DiscoveryFilter {
     this.sect,
     this.deenLevel,
     this.trustFilter,
-    this.activeRecentlyOnly = false,
+    this.activeDays,
+    this.joinedDays,
     this.maxDistanceKm,
     this.familyType,
     this.openToDivorced = false,
@@ -43,7 +44,10 @@ class DiscoveryFilter {
 
   /// null | photo | guardian
   final String? trustFilter;
-  final bool activeRecentlyOnly;
+  static const activityWindows = [7, 14, 30];
+  static const joinWindows = [7, 30];
+  final int? activeDays;
+  final int? joinedDays;
   final int? maxDistanceKm;
   final String? familyType;
   final bool openToDivorced;
@@ -99,28 +103,6 @@ class DiscoveryFilter {
       cityId == null &&
       (locationScope == 'global' || locationScope == 'same_country');
 
-  bool get _paidGeography =>
-      const {'radius', 'countries', 'diaspora'}.contains(locationScope);
-
-  bool get requiresPremium =>
-      _paidGeography ||
-      trustFilter != null ||
-      motherTongue != null ||
-      community != null ||
-      livingExpectation != null;
-
-  DiscoveryFilter withoutPremiumFilters() => copyWith(
-        diasporaMode: false,
-        clearDiasporaCountries: true,
-        clearBrowseCountries: true,
-        clearDistanceLabel: _paidGeography,
-        clearMaxDistance: true,
-        clearTrustFilter: true,
-        clearMotherTongue: true,
-        clearCommunity: true,
-        clearLivingExpectation: true,
-      );
-
   DiscoveryFilter acrossIndia() => copyWith(
         clearState: true,
         clearCity: true,
@@ -148,7 +130,8 @@ class DiscoveryFilter {
       sect != null ||
       deenLevel != null ||
       trustFilter != null ||
-      activeRecentlyOnly ||
+      activeDays != null ||
+      joinedDays != null ||
       maxDistanceKm != null ||
       familyType != null ||
       openToDivorced ||
@@ -175,7 +158,8 @@ class DiscoveryFilter {
     if (sect != null) count++;
     if (deenLevel != null) count++;
     if (trustFilter != null) count++;
-    if (activeRecentlyOnly) count++;
+    if (activeDays != null) count++;
+    if (joinedDays != null) count++;
     if (maxDistanceKm != null ||
         RegExp(r'^\d+\s*km$', caseSensitive: false)
             .hasMatch(distanceLabel ?? '')) {
@@ -210,7 +194,10 @@ class DiscoveryFilter {
     String? sect,
     String? deenLevel,
     String? trustFilter,
-    bool? activeRecentlyOnly,
+    int? activeDays,
+    int? joinedDays,
+    bool clearActiveDays = false,
+    bool clearJoinedDays = false,
     int? maxDistanceKm,
     String? familyType,
     bool? openToDivorced,
@@ -260,7 +247,8 @@ class DiscoveryFilter {
       sect: clearSect ? null : (sect ?? this.sect),
       deenLevel: clearDeenLevel ? null : (deenLevel ?? this.deenLevel),
       trustFilter: clearTrustFilter ? null : (trustFilter ?? this.trustFilter),
-      activeRecentlyOnly: activeRecentlyOnly ?? this.activeRecentlyOnly,
+      activeDays: clearActiveDays ? null : (activeDays ?? this.activeDays),
+      joinedDays: clearJoinedDays ? null : (joinedDays ?? this.joinedDays),
       maxDistanceKm:
           clearMaxDistance ? null : (maxDistanceKm ?? this.maxDistanceKm),
       familyType: clearFamilyType ? null : (familyType ?? this.familyType),

@@ -422,8 +422,8 @@ void main() {
       expect(find.text('Abdul A.'), findsOneWidget);
       expect(find.text(' (2)'), findsOneWidget,
           reason: 'the count beside the name, never cut off');
-      expect(find.textContaining('2:05'), findsOneWidget);
-      expect(find.textContaining('3 min used'), findsOneWidget);
+      // A clock label such as 12:05 PM also contains the duration 2:05.
+      expect(find.text('Outgoing · 2:05 · 3 min used'), findsOneWidget);
       final missedName = tester.widget<Text>(find.text('Abdul A.'));
       expect(missedName.style?.color, AppColors.softCoral,
           reason: 'missed in the error colour');

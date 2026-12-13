@@ -5,7 +5,7 @@
 // Presets (Feature 9):
 //   "Save this filter" → name + persist via FilterPresetService
 //   Horizontal preset chips above sections
-//   Long-press preset chip → confirm delete
+//   Remove button on each chip → confirm delete
 //
 // Bottom: "Clear All" + "Apply Filters" buttons.
 // Presented through Silarah's shared modal route from discovery filter chips.
@@ -16,7 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/cubits/discovery/discovery_feed_cubit.dart';
 import '../../../core/cubits/discovery/discovery_filter.dart';
-import '../../../core/cubits/subscription/subscription_cubit.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/services/discovery_filter_options_service.dart';
 import '../../../core/services/filter_preset_service.dart';
 import '../../../core/services/launch_configuration_service.dart';
@@ -31,7 +31,6 @@ import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/inputs/city_search_field.dart';
 import '../../../core/widgets/inputs/region_search_field.dart';
-import '../screens/subscription_screen.dart';
 import '../../../core/data/country_data.dart';
 
 // Sheet entry point (called from DiscoveryFilterBar)
@@ -76,7 +75,8 @@ class DiscoveryFilterSheet extends StatefulWidget {
 
 class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   late DiscoveryFilter _draft;
-  final _scrollCtrl = ScrollController();
+  bool _loadingPresets = true;
+  bool _saving = false;
   List<FilterPreset> _presets = [];
   bool _showSaveField = false;
   final _presetNameCtrl = TextEditingController();
@@ -122,14 +122,58 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
   @override
   void dispose() {
-    _scrollCtrl.dispose();
     _presetNameCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _loadPresets() async {
-    final p = await FilterPresetService.load();
-    if (mounted) setState(() => _presets = p);
+    try {
+      final presets = await FilterPresetService.load();
+      if (mounted)
+        setState(() {
+          _presets = presets;
+          _loadingPresets = false;
+        });
+    } catch (_) {
+      if (mounted) _feedback(AppLocalizations.of(context).search_failed);
+    }
+  }
+
+  void _feedback(String message) {
+    // The parent Scaffold is behind the modal sheet. Keep validation here
+    // where it is visible, including while the search keyboard is open.
+    unawaited(showSilarahDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceMid,
+        title: UiText.verbatim(AppLocalizations.of(ctx).search_saved,
+            style: AppTypography.screenTitle.copyWith(fontSize: 18)),
+        content: UiText.verbatim(message, style: AppTypography.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: UiText.verbatim(MaterialLocalizations.of(ctx).okButtonLabel,
+                style: AppTypography.body
+                    .copyWith(color: AppColors.champagneGold)),
+          ),
+        ],
+      ),
+    ));
+  }
+
+  Future<bool> _persist(List<FilterPreset> next) async {
+    if (_saving || _loadingPresets) return false;
+    setState(() => _saving = true);
+    try {
+      await FilterPresetService.save(next);
+      if (mounted) setState(() => _presets = next);
+      return true;
+    } catch (_) {
+      if (mounted) _feedback(AppLocalizations.of(context).search_failed);
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _loadLiveOptions() async {
@@ -173,6 +217,7 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
   void _scrollTo(String section) {
     final key = switch (section) {
+      'activity' || 'plans' => _locationKey,
       'gender' => _genderKey,
       'age' => _ageKey,
       'sect' => _sectKey,
@@ -203,37 +248,22 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   Future<void> _savePreset() async {
     final name = _presetNameCtrl.text.trim();
     if (name.isEmpty) return;
-    final subscription = context.read<SubscriptionCubit>().state;
-    if (_presets.isNotEmpty && !subscription.canSaveMultipleFilterPresets('')) {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()),
-      );
+    final l = AppLocalizations.of(context);
+    if (_presets.length >= FilterPresetService.maxPresets) {
+      _feedback(l.search_full);
+      return;
+    }
+    if (_presets.any((p) => p.name.toLowerCase() == name.toLowerCase())) {
+      _feedback(l.search_duplicate);
       return;
     }
     final updated = [..._presets, FilterPreset(name: name, filter: _draft)];
-    await FilterPresetService.save(updated);
-    if (mounted) {
+    if (await _persist(updated) && mounted) {
+      FocusScope.of(context).unfocus();
       setState(() {
-        _presets = updated.take(FilterPresetService.maxPresets).toList();
         _showSaveField = false;
         _presetNameCtrl.clear();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: UiText(
-            context.uiCopyWith('Preset "{name}" saved', {'name': name}),
-            style: AppTypography.body.copyWith(
-              color: AppColors.readableOn(AppColors.surfaceGlassHover),
-            ),
-          ),
-          backgroundColor: AppColors.surfaceGlassHover,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
     }
   }
 
@@ -244,7 +274,7 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surfaceMid,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: UiText(context.uiCopy('Delete preset?'),
+        title: UiText(AppLocalizations.of(context).search_remove,
             style: AppTypography.screenTitle.copyWith(fontSize: 18)),
         content: UiText(
           context.uiCopyWith('Remove "{name}"?', {'name': preset.name}),
@@ -263,10 +293,9 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed == true && mounted) {
       final updated = List<FilterPreset>.from(_presets)..removeAt(index);
-      await FilterPresetService.save(updated);
-      if (mounted) setState(() => _presets = updated);
+      await _persist(updated);
     }
   }
 
@@ -324,13 +353,6 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   }
 
   void _selectIndiaScope(IndiaSearchArea area) {
-    if (area == IndiaSearchArea.radius &&
-        !context.read<SubscriptionCubit>().state.isActive) {
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()),
-      );
-      return;
-    }
     switch (area) {
       case IndiaSearchArea.acrossIndia:
       case IndiaSearchArea.place:
@@ -451,6 +473,7 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final bottomPad = MediaQuery.of(context).viewInsets.bottom +
         MediaQuery.of(context).padding.bottom;
     final genderOptions = <String?>[
@@ -477,6 +500,78 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
       _options.livingExpectations,
       selected: _draft.livingExpectation,
     );
+
+    final initial = widget.scrollToSection ?? 'location';
+    Widget? shortcut;
+    Widget group(String id, String title, IconData icon, Set<String> sections,
+        List<Object?> values, List<Widget> children) {
+      final count = values.where((v) => v != null).length;
+      final tile = Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceGlass,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: count > 0
+                  ? AppColors.champagneGold.withValues(alpha: .5)
+                  : AppColors.cardBorder),
+        ),
+        child: ExpansionTile(
+          key: PageStorageKey('filters-$id'),
+          initiallyExpanded: sections.contains(initial),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          collapsedShape: const Border(),
+          shape: const Border(),
+          iconColor: AppColors.champagneGold,
+          collapsedIconColor: AppColors.slateMist,
+          leading: Icon(icon, size: 22, color: AppColors.champagneGold),
+          title: Row(children: [
+            Expanded(
+                child: UiText.verbatim(title,
+                    style: AppTypography.body
+                        .copyWith(fontWeight: FontWeight.w600))),
+            if (count > 0)
+              Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 6),
+                  child: UiText.verbatim('$count',
+                      style: AppTypography.caption
+                          .copyWith(color: AppColors.champagneGold))),
+          ]),
+          children: children,
+        ),
+      );
+      if (sections.contains(initial)) shortcut = tile;
+      return tile;
+    }
+
+    Widget window({required bool activity}) {
+      final days = activity
+          ? DiscoveryFilter.activityWindows
+          : DiscoveryFilter.joinWindows;
+      return _RadioGroup<int?>(
+        options: [null, ...days],
+        labels: [
+          'Any',
+          for (final day in days)
+            switch (day) {
+              7 => l.search_week,
+              14 => l.search_fortnight,
+              _ => l.search_month
+            }
+        ],
+        value: activity ? _draft.activeDays : _draft.joinedDays,
+        onChanged: (value) => setState(() {
+          _draft = activity
+              ? _draft.copyWith(
+                  activeDays: value, clearActiveDays: value == null)
+              : _draft.copyWith(
+                  joinedDays: value, clearJoinedDays: value == null);
+        }),
+      );
+    }
+
     return DraggableScrollableSheet(
       initialChildSize: 0.92,
       minChildSize: 0.5,
@@ -510,7 +605,7 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                             duration: AppDimensions.durationTransition,
                             child: UiText(
                               _draft.activeCount == 0
-                                  ? 'Showing the broadest pool'
+                                  ? l.search_free
                                   : _draft.activeCount == 1
                                       ? context.uiCopy('1 preference selected')
                                       : context.uiCopyWith(
@@ -525,9 +620,17 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      tooltip: context.uiCopy('Save preset'),
-                      onPressed: () =>
-                          setState(() => _showSaveField = !_showSaveField),
+                      tooltip: l.search_save,
+                      onPressed: _saving || _loadingPresets
+                          ? null
+                          : () {
+                              if (_presets.length >=
+                                  FilterPresetService.maxPresets) {
+                                _feedback(l.search_full);
+                                return;
+                              }
+                              setState(() => _showSaveField = !_showSaveField);
+                            },
                       icon: Icon(Icons.bookmark_add_outlined,
                           color: AppColors.champagneGold),
                     ),
@@ -543,13 +646,13 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                     Expanded(
                       child: _SheetTextField(
                         controller: _presetNameCtrl,
-                        hint: 'Preset name (e.g. UK Sisters)',
+                        hint: l.search_name,
                       ),
                     ),
                     const SizedBox(width: 8),
                     SilarahPressable(
-                      semanticLabel: context.uiCopy('Save preset'),
-                      onTap: _canApply ? _savePreset : null,
+                      semanticLabel: l.search_save,
+                      onTap: _canApply && !_saving ? _savePreset : null,
                       child: Container(
                         width: 44,
                         height: 44,
@@ -565,49 +668,32 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                   ]),
                 ),
 
-              // Preset chips
-              if (_presets.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                  child: SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _presets.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final p = _presets[i];
-                        return SilarahPressable(
-                          onTap: () => _applyPreset(p),
-                          onLongPress: () => _deletePreset(i),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppColors.champagneGold
-                                  .withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(
-                                  AppDimensions.radiusChip),
-                              border: Border.all(color: AppColors.goldBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.bookmark_rounded,
-                                    color: AppColors.champagneGold, size: 14),
-                                const SizedBox(width: 4),
-                                UiText(p.name,
-                                    style: AppTypography.chipLabel.copyWith(
-                                        color: AppColors.champagneGold)),
-                              ],
-                            ),
+              if (_presets.isNotEmpty && !_showSaveField)
+                Semantics(
+                  label: l.search_saved,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (var i = 0; i < _presets.length; i++)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: InputChip(
+                            label: UiText.verbatim(_presets[i].name,
+                                style: AppTypography.chipLabel),
+                            avatar: Icon(Icons.bookmark_outline_rounded,
+                                size: 18, color: AppColors.champagneGold),
+                            backgroundColor: AppColors.surfaceGlass,
+                            deleteButtonTooltipMessage: l.search_remove,
+                            onPressed: _saving
+                                ? null
+                                : () => _applyPreset(_presets[i]),
+                            onDeleted: _saving ? null : () => _deletePreset(i),
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                    ]),
                   ),
                 ),
-
               Divider(color: AppColors.divider, height: 1),
               if (_optionsLoading)
                 SilarahLinearProgress(
@@ -632,23 +718,29 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                 child: Builder(
                   builder: (context) {
                     final sections = <Widget>[
-                      if (_singleCountryLaunch) ...[
-                        _SectionLabel(
-                            key: _locationKey, label: 'LOCATION IN INDIA'),
-                        const SizedBox(height: 8),
-                        IndiaLocationSelector(
-                          filter: _draft,
-                          choosingPlace: _choosingPlace,
-                          premium:
-                              context.watch<SubscriptionCubit>().state.isActive,
-                          onSelected: _selectIndiaScope,
-                          onRadiusChanged: (km) => _selectDistance('${km}km'),
-                        ),
-                      ] else ...[
-                        _SectionLabel(key: _distanceKey, label: 'DISTANCE'),
-                        const SizedBox(height: 8),
-                        _SubscriberGate(
-                          child: _MultiChipGroup(
+                      group(
+                          'location', l.search_location, Icons.place_outlined, {
+                        'location',
+                        'distance',
+                        'all_india',
+                        'diaspora'
+                      }, [
+                        if (!_draft.isAcrossIndia) _draft.locationScope
+                      ], [
+                        if (_singleCountryLaunch) ...[
+                          _SectionLabel(
+                              key: _locationKey, label: 'LOCATION IN INDIA'),
+                          const SizedBox(height: 8),
+                          IndiaLocationSelector(
+                            filter: _draft,
+                            choosingPlace: _choosingPlace,
+                            onSelected: _selectIndiaScope,
+                            onRadiusChanged: (km) => _selectDistance('${km}km'),
+                          ),
+                        ] else ...[
+                          _SectionLabel(key: _distanceKey, label: 'DISTANCE'),
+                          const SizedBox(height: 8),
+                          _MultiChipGroup(
                             options: const [
                               'Anywhere',
                               'Same City',
@@ -662,210 +754,68 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                             selected: _draft.distanceLabel,
                             onChanged: _selectDistance,
                           ),
-                        ),
-                        if (_draft.effectiveMaxDistanceKm case final km?)
-                          _RadiusControl(
-                              km: km,
-                              onChanged: (value) =>
-                                  _selectDistance('${value}km')),
-                      ],
-                      if (_singleCountryLaunch &&
-                          (_choosingPlace || _hasPlace)) ...[
-                        const SizedBox(height: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            RegionSearchField(
-                              key: ValueKey(
-                                'filter-state-${_draft.stateName}-$_locationInputRevision',
-                              ),
-                              countryCode: 'IN',
-                              initialValue: _draft.stateName,
-                              hint: 'Search any Indian state or UT',
-                              onSelected: _selectState,
-                              onCleared: () => setState(() {
-                                _choosingPlace = true;
-                                _draft = _draft.copyWith(
-                                  clearState: true,
-                                  clearCity: true,
-                                );
-                                _locationInputRevision++;
-                              }),
-                            ),
-                            const SizedBox(height: 10),
-                            CitySearchField(
-                              key: ValueKey(
-                                'filter-city-${_draft.cityId}-${_draft.stateName}-$_locationInputRevision',
-                              ),
-                              countryCode: 'IN',
-                              regionName: _draft.stateName,
-                              initialValue: _draft.cityName,
-                              hint: 'Search for a city or village',
-                              enabled: !_cityResolving,
-                              onSelected: _selectCity,
-                              onCleared: () => setState(() {
-                                _choosingPlace = true;
-                                _draft = _draft.copyWith(clearCity: true);
-                                _locationInputRevision++;
-                              }),
-                            ),
-                            if (_cityResolving) ...[
-                              const SizedBox(height: 8),
-                              UiText(
-                                'Verifying city…',
-                                style: AppTypography.caption.copyWith(
-                                  color: AppColors.champagneGold,
+                          if (_draft.effectiveMaxDistanceKm case final km?)
+                            _RadiusControl(
+                                km: km,
+                                onChanged: (value) =>
+                                    _selectDistance('${value}km')),
+                        ],
+                        if (_singleCountryLaunch &&
+                            (_choosingPlace || _hasPlace)) ...[
+                          const SizedBox(height: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              RegionSearchField(
+                                key: ValueKey(
+                                  'filter-state-${_draft.stateName}-$_locationInputRevision',
                                 ),
+                                countryCode: 'IN',
+                                initialValue: _draft.stateName,
+                                hint: 'Search any Indian state or UT',
+                                onSelected: _selectState,
+                                onCleared: () => setState(() {
+                                  _choosingPlace = true;
+                                  _draft = _draft.copyWith(
+                                    clearState: true,
+                                    clearCity: true,
+                                  );
+                                  _locationInputRevision++;
+                                }),
                               ),
+                              const SizedBox(height: 10),
+                              CitySearchField(
+                                key: ValueKey(
+                                  'filter-city-${_draft.cityId}-${_draft.stateName}-$_locationInputRevision',
+                                ),
+                                countryCode: 'IN',
+                                regionName: _draft.stateName,
+                                initialValue: _draft.cityName,
+                                hint: 'Search for a city or village',
+                                enabled: !_cityResolving,
+                                onSelected: _selectCity,
+                                onCleared: () => setState(() {
+                                  _choosingPlace = true;
+                                  _draft = _draft.copyWith(clearCity: true);
+                                  _locationInputRevision++;
+                                }),
+                              ),
+                              if (_cityResolving) ...[
+                                const SizedBox(height: 8),
+                                UiText(
+                                  'Verifying city…',
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.champagneGold,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-
-                      // GENDER PREFERENCE
-                      _SectionLabel(
-                          key: _genderKey, label: 'GENDER PREFERENCE'),
-                      const SizedBox(height: 8),
-                      _RadioGroup<String?>(
-                        options: genderOptions,
-                        labels: genderLabels,
-                        value: _draft.genderPref,
-                        onChanged: (v) => setState(() => _draft =
-                            _draft.copyWith(
-                                genderPref: v, clearGenderPref: v == null)),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // AGE RANGE
-                      _SectionLabel(key: _ageKey, label: 'AGE RANGE'),
-                      const SizedBox(height: 8),
-                      _AgeRangeField(
-                        min: (_draft.ageMin ?? 22).toDouble(),
-                        max: (_draft.ageMax ?? 35).toDouble(),
-                        onChanged: (lo, hi) =>
-                            setState(() => _draft = _draft.copyWith(
-                                  ageMin: lo.round(),
-                                  ageMax: hi.round(),
-                                )),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // SECT
-                      _SectionLabel(key: _sectKey, label: 'SECT'),
-                      const SizedBox(height: 8),
-                      _MultiChipGroup(
-                        options: sectOptions,
-                        optionLabels: _optionLabels(sectOptions),
-                        selected: _draft.sect,
-                        onChanged: (v) => setState(() => _draft =
-                            _draft.copyWith(sect: v, clearSect: v == null)),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // DEEN LEVEL
-                      _SectionLabel(key: _deenKey, label: 'DEEN LEVEL'),
-                      const SizedBox(height: 8),
-                      _MultiChipGroup(
-                        options: deenOptions,
-                        optionLabels: _optionLabels(deenOptions),
-                        selected: _draft.deenLevel,
-                        onChanged: (v) => setState(() => _draft = _draft
-                            .copyWith(deenLevel: v, clearDeenLevel: v == null)),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // EDUCATION MINIMUM
-                      _SectionLabel(key: _eduKey, label: 'EDUCATION MINIMUM'),
-                      const SizedBox(height: 8),
-                      _DropdownRow(
-                        value: _draft.educationMin ?? 'Any',
-                        options: educationOptions,
-                        onChanged: (v) =>
-                            setState(() => _draft = _draft.copyWith(
-                                  educationMin: v == 'Any' ? null : v,
-                                  clearEducationMin: v == 'Any',
-                                )),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // FAMILY TYPE
-                      _SectionLabel(key: _familyKey, label: 'FAMILY TYPE'),
-                      const SizedBox(height: 8),
-                      _MultiChipGroup(
-                        options: familyOptions,
-                        optionLabels: _optionLabels(familyOptions),
-                        selected: _draft.familyType,
-                        onChanged: (v) =>
-                            setState(() => _draft = _draft.copyWith(
-                                  familyType: v,
-                                  clearFamilyType: v == null,
-                                )),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // MARITAL STATUS
-                      _SectionLabel(key: _maritalKey, label: 'MARITAL STATUS'),
-                      const SizedBox(height: 8),
-                      _MultiChipGroup(
-                        options: maritalOptions,
-                        optionLabels: _optionLabels(maritalOptions),
-                        selected: _draft.maritalStatus,
-                        onChanged: (v) =>
-                            setState(() => _draft = _draft.copyWith(
-                                  maritalStatus: v,
-                                  clearMaritalStatus: v == null,
-                                )),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // HAS CHILDREN
-                      _SectionLabel(key: _childrenKey, label: 'HAS CHILDREN'),
-                      const SizedBox(height: 8),
-                      _RadioGroup<String?>(
-                        options: const [null, 'No', 'Yes'],
-                        labels: const ["Doesn't matter", 'No', 'Yes'],
-                        value: _draft.hasChildren,
-                        onChanged: (v) =>
-                            setState(() => _draft = _draft.copyWith(
-                                  hasChildren: v,
-                                  clearHasChildren: v == null,
-                                )),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // TRUST CHECKS (Premium)
-                      _SectionLabel(key: _verifiedKey, label: 'TRUST CHECKS'),
-                      const SizedBox(height: 8),
-                      _SubscriberGate(
-                        child: _RadioGroup<String?>(
-                          options: const [
-                            null,
-                            'photo',
-                            'guardian',
-                          ],
-                          labels: const [
-                            'Any trust level',
-                            'Photo verified',
-                            'Guardian connected',
-                          ],
-                          value: _draft.trustFilter,
-                          onChanged: (value) => setState(() {
-                            _draft = _draft.copyWith(
-                              trustFilter: value,
-                              clearTrustFilter: value == null,
-                            );
-                          }),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      if (!_singleCountryLaunch) ...[
-                        // GLOBAL COUNTRY CONTROLS (Premium)
-                        const _SectionLabel(label: 'BROWSE COUNTRIES'),
-                        const SizedBox(height: 8),
-                        _SubscriberGate(
-                          child: Column(
+                          ),
+                        ],
+                        if (!_singleCountryLaunch) ...[
+                          const _SectionLabel(label: 'BROWSE COUNTRIES'),
+                          const SizedBox(height: 8),
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               UiText(
@@ -939,14 +889,11 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        _SectionLabel(
-                            key: _diasporaKey, label: 'DIASPORA MODE'),
-                        const SizedBox(height: 8),
-                        _SubscriberGate(
-                          child: Column(
+                          const SizedBox(height: 20),
+                          _SectionLabel(
+                              key: _diasporaKey, label: 'DIASPORA MODE'),
+                          const SizedBox(height: 8),
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _ToggleRow(
@@ -1029,56 +976,80 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                               ],
                             ],
                           ),
+                          const SizedBox(height: 20),
+                        ],
+                      ]),
+                      group('activity', l.search_activity,
+                          Icons.schedule_rounded, {
+                        'activity'
+                      }, [
+                        _draft.activeDays,
+                        _draft.joinedDays
+                      ], [
+                        _SectionLabel(label: l.search_recent),
+                        const SizedBox(height: 8),
+                        window(activity: true),
+                        const SizedBox(height: 18),
+                        _SectionLabel(label: l.search_joined),
+                        const SizedBox(height: 8),
+                        window(activity: false),
+                      ]),
+                      group('plans', l.search_plans,
+                          Icons.favorite_border_rounded, {
+                        'plans',
+                        'living'
+                      }, [
+                        _draft.marriageTimeline,
+                        _draft.willingToRelocate,
+                        _draft.livingExpectation
+                      ], [
+                        _SectionLabel(label: l.search_timeline),
+                        const SizedBox(height: 8),
+                        _RadioGroup<String?>(
+                          options: const [
+                            null,
+                            'asap',
+                            '6_months',
+                            '1_year',
+                            '2_plus_years',
+                            'not_sure'
+                          ],
+                          labels: [
+                            'Any',
+                            l.search_asap,
+                            l.search_sixMonths,
+                            l.search_year,
+                            l.search_twoYears,
+                            l.search_unsure
+                          ],
+                          value: _draft.marriageTimeline,
+                          onChanged: (v) => setState(() => _draft =
+                              _draft.copyWith(
+                                  marriageTimeline: v,
+                                  clearMarriageTimeline: v == null)),
                         ),
-                        const SizedBox(height: 20),
-                      ],
-
-                      // MOTHER TONGUE (Premium)
-                      _SectionLabel(
-                        key: _tongueKey,
-                        label: 'MOTHER TONGUE',
-                        premium: true,
-                      ),
-                      const SizedBox(height: 8),
-                      _SubscriberGate(
-                        child: _DropdownRow(
-                          value: _draft.motherTongue ?? 'Any',
-                          options: tongueOptions,
-                          onChanged: (v) =>
-                              setState(() => _draft = _draft.copyWith(
-                                    motherTongue: v == 'Any' ? null : v,
-                                    clearMotherTongue: v == 'Any',
-                                  )),
+                        const SizedBox(height: 18),
+                        _SectionLabel(label: l.search_relocate),
+                        const SizedBox(height: 8),
+                        _RadioGroup<String?>(
+                          options: const [
+                            null,
+                            'yes',
+                            'no',
+                            'open_to_discussion'
+                          ],
+                          labels: ['Any', 'Yes', 'No', l.search_discuss],
+                          value: _draft.willingToRelocate,
+                          onChanged: (v) => setState(() => _draft =
+                              _draft.copyWith(
+                                  willingToRelocate: v,
+                                  clearWillingToRelocate: v == null)),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // COMMUNITY / BIRADARI (Premium)
-                      _SectionLabel(
-                        key: _communityKey,
-                        label: 'COMMUNITY / BIRADARI',
-                        premium: true,
-                      ),
-                      const SizedBox(height: 8),
-                      _SubscriberGate(
-                        child: _DropdownRow(
-                          value: _draft.community ?? 'Any',
-                          options: communityOptions,
-                          onChanged: (v) =>
-                              setState(() => _draft = _draft.copyWith(
-                                    community: v == 'Any' ? null : v,
-                                    clearCommunity: v == 'Any',
-                                  )),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // LIVING EXPECTATION (Premium)
-                      _SectionLabel(
-                          key: _livingKey, label: 'POST-MARRIAGE LIVING'),
-                      const SizedBox(height: 8),
-                      _SubscriberGate(
-                        child: _MultiChipGroup(
+                        const SizedBox(height: 18),
+                        _SectionLabel(
+                            key: _livingKey, label: 'POST-MARRIAGE LIVING'),
+                        const SizedBox(height: 8),
+                        _MultiChipGroup(
                           options: livingOptions,
                           optionLabels: _optionLabels(livingOptions),
                           selected: _draft.livingExpectation,
@@ -1088,12 +1059,213 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                                     clearLivingExpectation: v == null,
                                   )),
                         ),
-                      ),
-                      const SizedBox(height: 32),
+                      ]),
+                      group('details', l.search_details,
+                          Icons.person_outline_rounded, {
+                        'gender',
+                        'age',
+                        'education',
+                        'marital',
+                        'children'
+                      }, [
+                        _draft.genderPref,
+                        _draft.ageMin ?? _draft.ageMax,
+                        _draft.educationMin,
+                        _draft.maritalStatus,
+                        _draft.hasChildren
+                      ], [
+// GENDER PREFERENCE
+                        _SectionLabel(
+                            key: _genderKey, label: 'GENDER PREFERENCE'),
+                        const SizedBox(height: 8),
+                        _RadioGroup<String?>(
+                          options: genderOptions,
+                          labels: genderLabels,
+                          value: _draft.genderPref,
+                          onChanged: (v) => setState(() => _draft =
+                              _draft.copyWith(
+                                  genderPref: v, clearGenderPref: v == null)),
+                        ),
+                        const SizedBox(height: 20),
+
+// AGE RANGE
+                        _SectionLabel(key: _ageKey, label: 'AGE RANGE'),
+                        const SizedBox(height: 8),
+                        _AgeRangeField(
+                          min: (_draft.ageMin ?? 22).toDouble(),
+                          max: (_draft.ageMax ?? 35).toDouble(),
+                          onChanged: (lo, hi) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    ageMin: lo.round(),
+                                    ageMax: hi.round(),
+                                  )),
+                        ),
+                        const SizedBox(height: 20),
+// EDUCATION MINIMUM
+                        _SectionLabel(key: _eduKey, label: 'EDUCATION MINIMUM'),
+                        const SizedBox(height: 8),
+                        _DropdownRow(
+                          value: _draft.educationMin ?? 'Any',
+                          options: educationOptions,
+                          onChanged: (v) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    educationMin: v == 'Any' ? null : v,
+                                    clearEducationMin: v == 'Any',
+                                  )),
+                        ),
+                        const SizedBox(height: 20),
+// MARITAL STATUS
+                        _SectionLabel(
+                            key: _maritalKey, label: 'MARITAL STATUS'),
+                        const SizedBox(height: 8),
+                        _MultiChipGroup(
+                          options: maritalOptions,
+                          optionLabels: _optionLabels(maritalOptions),
+                          selected: _draft.maritalStatus,
+                          onChanged: (v) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    maritalStatus: v,
+                                    clearMaritalStatus: v == null,
+                                  )),
+                        ),
+                        const SizedBox(height: 20),
+
+// HAS CHILDREN
+                        _SectionLabel(key: _childrenKey, label: 'HAS CHILDREN'),
+                        const SizedBox(height: 8),
+                        _RadioGroup<String?>(
+                          options: const [null, 'No', 'Yes'],
+                          labels: const ["Doesn't matter", 'No', 'Yes'],
+                          value: _draft.hasChildren,
+                          onChanged: (v) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    hasChildren: v,
+                                    clearHasChildren: v == null,
+                                  )),
+                        ),
+                      ]),
+                      group('faith', l.search_faith,
+                          Icons.verified_user_outlined, {
+                        'sect',
+                        'deen',
+                        'verified'
+                      }, [
+                        _draft.sect,
+                        _draft.deenLevel,
+                        _draft.trustFilter
+                      ], [
+// SECT
+                        _SectionLabel(key: _sectKey, label: 'SECT'),
+                        const SizedBox(height: 8),
+                        _MultiChipGroup(
+                          options: sectOptions,
+                          optionLabels: _optionLabels(sectOptions),
+                          selected: _draft.sect,
+                          onChanged: (v) => setState(() => _draft =
+                              _draft.copyWith(sect: v, clearSect: v == null)),
+                        ),
+                        const SizedBox(height: 20),
+
+// DEEN LEVEL
+                        _SectionLabel(key: _deenKey, label: 'DEEN LEVEL'),
+                        const SizedBox(height: 8),
+                        _MultiChipGroup(
+                          options: deenOptions,
+                          optionLabels: _optionLabels(deenOptions),
+                          selected: _draft.deenLevel,
+                          onChanged: (v) => setState(() => _draft =
+                              _draft.copyWith(
+                                  deenLevel: v, clearDeenLevel: v == null)),
+                        ),
+                        const SizedBox(height: 20),
+                        _SectionLabel(key: _verifiedKey, label: 'TRUST CHECKS'),
+                        const SizedBox(height: 8),
+                        _RadioGroup<String?>(
+                          options: const [
+                            null,
+                            'photo',
+                            'guardian',
+                          ],
+                          labels: const [
+                            'Any trust level',
+                            'Photo verified',
+                            'Guardian connected',
+                          ],
+                          value: _draft.trustFilter,
+                          onChanged: (value) => setState(() {
+                            _draft = _draft.copyWith(
+                              trustFilter: value,
+                              clearTrustFilter: value == null,
+                            );
+                          }),
+                        ),
+                      ]),
+                      group('family', l.search_family,
+                          Icons.people_outline_rounded, {
+                        'family',
+                        'tongue',
+                        'community'
+                      }, [
+                        _draft.familyType,
+                        _draft.motherTongue,
+                        _draft.community
+                      ], [
+// FAMILY TYPE
+                        _SectionLabel(key: _familyKey, label: 'FAMILY TYPE'),
+                        const SizedBox(height: 8),
+                        _MultiChipGroup(
+                          options: familyOptions,
+                          optionLabels: _optionLabels(familyOptions),
+                          selected: _draft.familyType,
+                          onChanged: (v) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    familyType: v,
+                                    clearFamilyType: v == null,
+                                  )),
+                        ),
+                        const SizedBox(height: 20),
+                        _SectionLabel(
+                          key: _tongueKey,
+                          label: 'MOTHER TONGUE',
+                        ),
+                        const SizedBox(height: 8),
+                        _DropdownRow(
+                          value: _draft.motherTongue ?? 'Any',
+                          options: tongueOptions,
+                          onChanged: (v) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    motherTongue: v == 'Any' ? null : v,
+                                    clearMotherTongue: v == 'Any',
+                                  )),
+                        ),
+                        const SizedBox(height: 20),
+
+                        _SectionLabel(
+                          key: _communityKey,
+                          label: 'COMMUNITY / BIRADARI',
+                        ),
+                        const SizedBox(height: 8),
+                        _DropdownRow(
+                          value: _draft.community ?? 'Any',
+                          options: communityOptions,
+                          onChanged: (v) =>
+                              setState(() => _draft = _draft.copyWith(
+                                    community: v == 'Any' ? null : v,
+                                    clearCommunity: v == 'Any',
+                                  )),
+                        ),
+                      ]),
                     ];
+                    // A shortcut can target an offscreen section. Mount it first
+                    // so ensureVisible can reach the exact requested field.
+                    final target = shortcut;
+                    if (target != null && sections.first != target) {
+                      sections.remove(target);
+                      sections.insert(0, target);
+                    }
                     return ListView.builder(
                       controller: scrollCtrl,
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                       itemCount: sections.length,
                       itemBuilder: (context, index) => sections[index],
                     );
@@ -1341,54 +1513,15 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
 
 // Sub-widgets
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({super.key, required this.label, this.premium = false});
+  const _SectionLabel({super.key, required this.label});
   final String label;
-  final bool premium;
 
   @override
-  Widget build(BuildContext context) {
-    final text = UiText(
-      label,
+  Widget build(BuildContext context) => UiText(label,
       style: AppTypography.sectionLabel.copyWith(
         color: AppColors.slateMist,
-        letterSpacing: 1.1,
-      ),
-    );
-    if (!premium) return text;
-    return Row(
-      children: [
-        Flexible(child: text),
-        const SizedBox(width: 8),
-        const _PremiumPill(),
-      ],
-    );
-  }
-}
-
-class _PremiumPill extends StatelessWidget {
-  const _PremiumPill();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.premiumGold.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: UiText(
-        context.uiCopy('PREMIUM'),
-        style: AppTypography.badge.copyWith(
-          color: AppColors.premiumGold,
-          fontWeight: FontWeight.w700,
-          letterSpacing: .7,
-        ),
-      ),
-    );
-  }
+        letterSpacing: 0.6,
+      ));
 }
 
 class _RadioGroup<T> extends StatelessWidget {
@@ -1445,12 +1578,13 @@ class _RadioGroup<T> extends StatelessWidget {
                   ),
                 ),
               ),
-              UiText(labels[i],
-                  style: AppTypography.chipLabel.copyWith(
-                    color: isSelected
-                        ? AppColors.champagneGold
-                        : AppColors.slateMist,
-                  )),
+              Flexible(
+                  child: UiText(labels[i],
+                      style: AppTypography.chipLabel.copyWith(
+                        color: isSelected
+                            ? AppColors.champagneGold
+                            : AppColors.slateMist,
+                      ))),
             ]),
           ),
         );
@@ -1515,12 +1649,13 @@ class _MultiChipGroup extends StatelessWidget {
                   ),
                 ),
               ),
-              UiText(label,
-                  style: AppTypography.chipLabel.copyWith(
-                    color: isSelected
-                        ? AppColors.champagneGold
-                        : AppColors.slateMist,
-                  )),
+              Flexible(
+                  child: UiText(label,
+                      style: AppTypography.chipLabel.copyWith(
+                        color: isSelected
+                            ? AppColors.champagneGold
+                            : AppColors.slateMist,
+                      ))),
             ]),
           ),
         );
@@ -1652,6 +1787,9 @@ class _DropdownRow extends StatelessWidget {
       ),
       child: DropdownButtonFormField<String>(
         initialValue: safe,
+        isExpanded: true,
+        isDense: false,
+        itemHeight: null,
         style: AppTypography.inputText,
         dropdownColor: AppColors.surfaceElevated,
         decoration: const InputDecoration(
@@ -1738,8 +1876,11 @@ class _SheetTextField extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: TextField(
         controller: controller,
+        autofocus: true,
+        maxLength: 32,
         style: AppTypography.body,
         decoration: InputDecoration(
+          counterText: '',
           hintText: hint,
           hintStyle: AppTypography.bodyMuted,
           border: InputBorder.none,
@@ -1758,83 +1899,19 @@ class _SheetTextField extends StatelessWidget {
   }
 }
 
-// Subscriber Gate
-// Shows a lock overlay on premium filter sections (Distance)
-// for non-subscribers. Tapping navigates to SubscriptionScreen.
-
-class _SubscriberGate extends StatelessWidget {
-  const _SubscriberGate({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final subState = context.watch<SubscriptionCubit>().state;
-    if (subState.isActive) return child;
-
-    return SilarahPressable(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const SubscriptionScreen(),
-          ),
-        );
-      },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space14,
-          vertical: AppDimensions.space12,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceGlass,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-          border: Border.all(color: AppColors.goldBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.goldGlow,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(Icons.lock_outline_rounded,
-                  color: AppColors.champagneGold, size: 18),
-            ),
-            const SizedBox(width: AppDimensions.space12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  UiText(context.uiCopy('Premium preference'),
-                      style: AppTypography.bodyMedium
-                          .copyWith(color: AppColors.pearlWhite)),
-                  const SizedBox(height: 2),
-                  UiText(context.uiCopy('Upgrade to refine this criterion'),
-                      style: AppTypography.caption),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded,
-                color: AppColors.champagneGold,
-                size: AppDimensions.iconSizeMedium),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 enum IndiaSearchArea {
   acrossIndia('Across India'),
   sameCity('Same City'),
   sameState('Same State / Region'),
   place('Choose a state, city or village'),
-  radius('Distance radius (Premium)');
+  radius;
 
-  const IndiaSearchArea(this.label);
-  final String label;
+  const IndiaSearchArea([this._legacyLabel]);
+  final String? _legacyLabel;
+
+  String label(BuildContext context) => this == IndiaSearchArea.radius
+      ? AppLocalizations.of(context).search_radius
+      : context.uiCopy(_legacyLabel!);
 }
 
 class IndiaLocationSelector extends StatelessWidget {
@@ -1842,14 +1919,12 @@ class IndiaLocationSelector extends StatelessWidget {
     super.key,
     required this.filter,
     required this.choosingPlace,
-    required this.premium,
     required this.onSelected,
     required this.onRadiusChanged,
   });
 
   final DiscoveryFilter filter;
   final bool choosingPlace;
-  final bool premium;
   final ValueChanged<IndiaSearchArea> onSelected;
   final ValueChanged<int> onRadiusChanged;
 
@@ -1881,12 +1956,11 @@ class IndiaLocationSelector extends StatelessWidget {
                     child: area == selected
                         ? Icon(Icons.check_rounded,
                             size: 20, color: AppColors.champagneGold)
-                        : area == IndiaSearchArea.radius && !premium
-                            ? Icon(Icons.lock_outline_rounded,
-                                size: 18, color: AppColors.slateMist)
-                            : null),
+                        : null),
                 const SizedBox(width: 8),
-                Expanded(child: UiText(area.label, style: AppTypography.body)),
+                Expanded(
+                    child: UiText.verbatim(area.label(context),
+                        style: AppTypography.body)),
               ]),
             ),
         ],
@@ -1902,12 +1976,14 @@ class IndiaLocationSelector extends StatelessWidget {
             Icon(Icons.place_outlined,
                 size: 20, color: AppColors.champagneGold),
             const SizedBox(width: 10),
-            Expanded(child: UiText(selected.label, style: AppTypography.body)),
+            Expanded(
+                child: UiText.verbatim(selected.label(context),
+                    style: AppTypography.body)),
             Icon(Icons.expand_more_rounded, color: AppColors.slateMist),
           ]),
         ),
       ),
-      if (selected == IndiaSearchArea.radius && premium)
+      if (selected == IndiaSearchArea.radius)
         _RadiusControl(
             km: filter.effectiveMaxDistanceKm!, onChanged: onRadiusChanged),
     ]);

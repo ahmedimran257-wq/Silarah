@@ -280,6 +280,8 @@ GoRouter buildAppRouter(
             key: state.pageKey,
             child: HomeScreen(
               initialTab: initialTab,
+              notificationTabRequest:
+                  state.extra is int ? state.extra as int : null,
               callsPeerId: state.uri.queryParameters['peer'],
             ),
           );

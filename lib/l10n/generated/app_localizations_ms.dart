@@ -2045,7 +2045,7 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'Tip profil dan peringatan selepas 7 hari tidak aktif';
+      'Tip profil dan peringatan sekali-sekala selepas 3 hari tidak aktif';
 
   @override
   String get settings_notify_boostReminders => 'Tingkatkan Peringatan';
@@ -2937,4 +2937,89 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'Tukar pelan';
+
+  @override
+  String get search_location => 'Lokasi';
+
+  @override
+  String get search_activity => 'Aktiviti';
+
+  @override
+  String get search_plans => 'Rancangan perkahwinan';
+
+  @override
+  String get search_details => 'Maklumat peribadi';
+
+  @override
+  String get search_faith => 'Agama dan kepercayaan';
+
+  @override
+  String get search_family => 'Keluarga dan budaya';
+
+  @override
+  String get search_recent => 'Aktif baru-baru ini';
+
+  @override
+  String get search_joined => 'Baru menyertai';
+
+  @override
+  String get search_week => '7 hari terakhir';
+
+  @override
+  String get search_fortnight => '14 hari terakhir';
+
+  @override
+  String get search_month => '30 hari terakhir';
+
+  @override
+  String get search_radius => 'Radius carian';
+
+  @override
+  String get search_timeline => 'Masa untuk berkahwin';
+
+  @override
+  String get search_asap => 'Secepat mungkin';
+
+  @override
+  String get search_sixMonths => '6 bulan';
+
+  @override
+  String get search_year => '1 tahun';
+
+  @override
+  String get search_twoYears => '2 tahun atau lebih';
+
+  @override
+  String get search_unsure => 'Belum pasti';
+
+  @override
+  String get search_relocate => 'Sedia berpindah';
+
+  @override
+  String get search_discuss => 'Boleh dibincangkan';
+
+  @override
+  String get search_save => 'Simpan carian';
+
+  @override
+  String get search_name => 'Nama carian';
+
+  @override
+  String get search_full =>
+      'Tiga carian telah disimpan. Padam satu untuk menyimpan carian baharu.';
+
+  @override
+  String get search_failed => 'Perubahan gagal disimpan. Cuba lagi.';
+
+  @override
+  String get search_free => 'Semua penapis percuma';
+
+  @override
+  String get search_remove => 'Padam carian tersimpan';
+
+  @override
+  String get search_saved => 'Carian tersimpan';
+
+  @override
+  String get search_duplicate => 'Nama sudah digunakan';
 }

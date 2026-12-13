@@ -1,7 +1,7 @@
 name: silarah
 description: "Silarah - Premium Muslim Matrimony App"
 publish_to: 'none'
-version: 1.1.4+50600
+version: 1.1.5+50700
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

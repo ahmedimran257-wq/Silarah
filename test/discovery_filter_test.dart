@@ -1,39 +1,58 @@
+import 'package:silarah/core/services/filter_preset_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silarah/core/cubits/discovery/discovery_filter.dart';
 
 void main() {
-  test('nationwide starts free and a location selection survives a downgrade',
-      () {
+  test('free searches retain every preference when geography changes', () {
     expect(DiscoveryFilter.empty.isAcrossIndia, isTrue);
     expect(DiscoveryFilter.empty.isActive, isFalse);
-    for (final label in ['Same City', 'Same State / Region', 'All India']) {
-      expect(DiscoveryFilter(distanceLabel: label).requiresPremium, isFalse);
-    }
-    const fixedCity = DiscoveryFilter(
+    const search = DiscoveryFilter(
+      ageMin: 25,
       stateName: 'Andhra Pradesh',
       cityId: '323',
       cityName: 'Kurnool',
-      ageMin: 25,
       trustFilter: 'photo',
+      motherTongue: 'Urdu',
+      community: 'Ansari',
+      livingExpectation: 'separate',
+      activeDays: 14,
+      joinedDays: 7,
+      marriageTimeline: '6_months',
+      willingToRelocate: 'open_to_discussion',
     );
-    expect(fixedCity.requiresPremium, isTrue);
-    final free = fixedCity.withoutPremiumFilters();
-    expect(free.cityId, '323');
-    expect(free.stateName, 'Andhra Pradesh');
-    expect(free.isAcrossIndia, isFalse);
-    expect(free.requiresPremium, isFalse);
-    final nationwide = free.acrossIndia();
+    final saved = const FilterPreset(name: 'Local', filter: search).toJson();
+    final loaded = FilterPreset.fromJson(saved);
+    expect(loaded.toJson(), saved);
+    expect(loaded.filter.activeCount, 10);
+    final nationwide = loaded.filter.acrossIndia();
     expect(nationwide.isAcrossIndia, isTrue);
-    expect(nationwide.ageMin, 25);
     expect(nationwide.cityName, isNull);
-    for (final paid in [
-      const DiscoveryFilter(maxDistanceKm: 25),
-      const DiscoveryFilter(diasporaMode: true),
-      const DiscoveryFilter(browseCountries: ['IN'])
-    ]) {
-      expect(paid.requiresPremium, isTrue);
-      expect(paid.withoutPremiumFilters().isAcrossIndia, isTrue);
-    }
+    expect(nationwide.ageMin, 25);
+    expect(nationwide.trustFilter, 'photo');
+    expect(nationwide.activeCount, 9);
+    final cleared = nationwide.copyWith(
+        clearJoinedDays: true,
+        clearActiveDays: true,
+        clearMarriageTimeline: true,
+        clearWillingToRelocate: true);
+    expect(cleared.activeCount, 5);
+    expect(cleared.joinedDays, isNull);
+    expect(cleared.activeDays, isNull);
+    expect(cleared.willingToRelocate, isNull);
+    expect(cleared.marriageTimeline, isNull);
+  });
+  test('old active searches keep their original window', () {
+    final old = FilterPreset.fromJson(
+        {'activeRecentlyOnly': true, 'distanceLabel': '25km'});
+    expect(old.filter.activeDays, 14);
+    expect(old.filter.effectiveMaxDistanceKm, 25);
+    expect(FilterPreset.fromJson({'activeRecentlyOnly': false}).filter.isActive,
+        isFalse);
+    expect(
+        FilterPreset.fromJson({'joinedDays': 14, 'activeDays': 400})
+            .filter
+            .isActive,
+        isFalse);
   });
 
   test('explicit maxDistanceKm is the canonical radius', () {

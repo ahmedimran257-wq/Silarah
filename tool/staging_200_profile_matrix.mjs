@@ -861,13 +861,9 @@ try {
     return { filtersVerified: cases.length };
   });
 
-  await test("free India filters and Premium radius respect their geographic boundaries", async () => {
-    await expectRejected(
-      () => feed(freeMale, { location_scope: "radius", max_distance_km: 25 }),
-      "premium_filter_required",
-      "Free member bypassed the Premium location gate",
-    );
+  await test("free India filters and radius respect geographic boundaries", async () => {
     for (const filters of [
+      { location_scope: "radius", max_distance_km: 25 },
       { location_scope: "same_country" }, { location_scope: "same_region" },
       { location_scope: "same_city" }, { state_name: freeMale.region.name },
       { state_name: freeMale.region.name, city_id: String(freeMale.city.id) },
@@ -923,7 +919,7 @@ try {
   });
 
   await test(
-    "every Premium preference is enforced by the database",
+    "free and Premium searches use the same filter criteria",
     async () => {
       const premiumPreferences = [
         { verified_only: true },
@@ -932,16 +928,13 @@ try {
         { living_expectation: "separate" },
       ];
       for (const filters of premiumPreferences) {
-        await expectRejected(
-          () => feed(freeMale, filters),
-          "premium_filter_required",
-          `Free member bypassed Premium filters: ${JSON.stringify(filters)}`,
-        );
-        const rows = await feed(premiumMale, filters);
-        assert(
-          rows.length > 0,
-          `Premium filter returned no rows: ${JSON.stringify(filters)}`,
-        );
+        for (const viewer of [freeMale, premiumMale]) {
+          const rows = await feed(viewer, filters);
+          assert(rows.length > 0, 'Shared filter returned no rows: ' + JSON.stringify(filters));
+          const [key, value] = Object.entries(filters)[0];
+          assert(rows.every(row => row[key === 'verified_only' ? 'is_verified' : key] === value),
+            'Filter returned mismatched results for ' + key);
+        }
       }
       return { premiumPreferencesVerified: premiumPreferences.length };
     },

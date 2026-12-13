@@ -2018,7 +2018,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'Profile tips, and a reminder after 7 days away';
+      'Profile tips and occasional reminders starting after 3 days away';
 
   @override
   String get settings_notify_boostReminders => 'Boost reminders';
@@ -2909,4 +2909,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'Switch plan';
+
+  @override
+  String get search_location => 'Location';
+
+  @override
+  String get search_activity => 'Activity';
+
+  @override
+  String get search_plans => 'Marriage plans';
+
+  @override
+  String get search_details => 'Personal details';
+
+  @override
+  String get search_faith => 'Faith and trust';
+
+  @override
+  String get search_family => 'Family and culture';
+
+  @override
+  String get search_recent => 'Recently active';
+
+  @override
+  String get search_joined => 'Newly joined';
+
+  @override
+  String get search_week => 'Last 7 days';
+
+  @override
+  String get search_fortnight => 'Last 14 days';
+
+  @override
+  String get search_month => 'Last 30 days';
+
+  @override
+  String get search_radius => 'Distance radius';
+
+  @override
+  String get search_timeline => 'Marriage timeline';
+
+  @override
+  String get search_asap => 'As soon as possible';
+
+  @override
+  String get search_sixMonths => '6 months';
+
+  @override
+  String get search_year => '1 year';
+
+  @override
+  String get search_twoYears => '2+ years';
+
+  @override
+  String get search_unsure => 'Not sure';
+
+  @override
+  String get search_relocate => 'Willing to relocate';
+
+  @override
+  String get search_discuss => 'Open to discussion';
+
+  @override
+  String get search_save => 'Save search';
+
+  @override
+  String get search_name => 'Search name';
+
+  @override
+  String get search_full => 'Three searches saved. Delete one to save another.';
+
+  @override
+  String get search_failed => 'Couldn’t save changes. Try again.';
+
+  @override
+  String get search_free => 'All filters are free';
+
+  @override
+  String get search_remove => 'Remove saved search';
+
+  @override
+  String get search_saved => 'Saved searches';
+
+  @override
+  String get search_duplicate => 'Name already in use';
 }

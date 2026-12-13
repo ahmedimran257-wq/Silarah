@@ -64,7 +64,7 @@ void main() {
     for (final contract in <String>[
       'get_discovery_feed',
       'search_profiles_by_name_city',
-      'premium_filter_required',
+      'for (const viewer of [freeMale, premiumMale])',
       'record_profile_view',
       'get_my_profile_viewers',
       'get_interest_quota',
@@ -75,13 +75,15 @@ void main() {
       'read_profile_photos',
       'interest_received',
       'profile_view',
-      'every Premium preference is enforced by the database',
+      'free and Premium searches use the same filter criteria',
     ]) {
       expect(matrix, contains(contract), reason: 'Missing $contract coverage');
     }
   });
 
-  test('every discovery preference sold as Premium is server-enforced', () {
+  test(
+      'historical filter entitlement migration still replays before migration 363',
+      () {
     final migration = File(
       'supabase/migrations/201_enforce_all_premium_discovery_filters.sql',
     ).readAsStringSync();

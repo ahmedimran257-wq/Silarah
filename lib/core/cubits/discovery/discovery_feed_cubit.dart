@@ -82,7 +82,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
 
     perfMark('discovery: load start');
     try {
-      final filter = await _enforceLocationFilterAccess(state.activeFilter);
+      final filter = state.activeFilter;
       if (!_isCurrentRequest(requestVersion)) return;
       final currentUserId = await SupabaseService.currentUserIdOrRefresh();
       if (currentUserId == null) {
@@ -132,13 +132,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     }
   }
 
-  /// Invalidates only viewer readiness when onboarding publishes a profile.
-  /// This is an event-driven, once-per-signup handoff; normal tab changes keep
-  /// using the inexpensive revision token instead of reloading the feed.
-  Future<void> refreshAfterViewerPublication() async {
-    // Approval is recorded by the server, so the shared account rows are
-    // re-read rather than reused.
-    MyAccountSnapshot.invalidate();
+  void _invalidateViewerReadiness() {
     _readyViewerId = null;
     _viewerReadyAt = null;
     _loadedRevisionToken = null;
@@ -146,12 +140,33 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     _lastRevisionCheckAt = null;
     _lastInventoryFingerprint = null;
     _lastInventorySyncAt = null;
+  }
 
+  /// Cancel in-flight pages and drop cached cards on pause, moderation or
+  /// photo removal. The member's chosen filters and daily quota survive.
+  void discardViewerCards() {
+    if (isClosed) return;
+    _nextRequestVersion();
+    _resetCursors();
+    _invalidateViewerReadiness();
+    emit(state.copyWith(
+      status: FeedStatus.empty,
+      profiles: const [],
+      hasMore: false,
+      clearFailure: true,
+    ));
+  }
+
+  /// Publication and resume must bypass both the readiness cache and the
+  /// short revision-check window, even if the profile was just paused.
+  Future<void> refreshAfterViewerPublication() async {
+    MyAccountSnapshot.invalidate();
+    _invalidateViewerReadiness();
     if (isClosed || state.status == FeedStatus.initial) return;
     await loadInitial(force: true);
   }
 
-  /// Reconciles quota, persisted Premium filters, and page inventory after the
+  /// Reconciles quota and page inventory after the
   /// effective entitlement changes. Subscription state is deliberately not
   /// part of the shared discovery revision token, so a revision-only refresh
   /// would retain the old free/Premium page until another catalog mutation.
@@ -265,12 +280,10 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     final requestVersion = _nextRequestVersion();
     final previousFilter = state.activeFilter;
     try {
-      final effectiveFilter = await _enforceLocationFilterAccess(filter);
-      if (!_isCurrentRequest(requestVersion)) return;
       emit(state.copyWith(
         status:
             state.profiles.isEmpty ? FeedStatus.loading : FeedStatus.refreshing,
-        activeFilter: effectiveFilter,
+        activeFilter: filter,
         clearFailure: true,
       ));
 
@@ -278,7 +291,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
       _lastRevisionCheckAt = DateTime.now();
       _resetCursors();
       final profiles = await _getPool(
-        filter: effectiveFilter,
+        filter: filter,
         requestVersion: requestVersion,
         onRevisionToken: (token) => revisionAtStart = token,
       );
@@ -295,7 +308,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           clearFailure: true,
         ));
         unawaited(_recordDiscoveryInventory(
-          effectiveFilter,
+          filter,
           explicitSearch: true,
           hasProfiles: batch.isNotEmpty,
         ));
@@ -455,27 +468,6 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     }
   }
 
-  Future<DiscoveryFilter> _enforceLocationFilterAccess(
-    DiscoveryFilter filter,
-  ) async {
-    if (!filter.requiresPremium) return filter;
-    if (!SupabaseService.isInitialized) {
-      throw StateError('Location filters require a Supabase connection.');
-    }
-
-    final response = await SupabaseService.client.rpc(
-      'get_discovery_filter_access',
-    );
-    final rows = response as List<dynamic>;
-    if (rows.isEmpty) {
-      throw StateError('Unable to verify Premium location-filter access.');
-    }
-    final row = Map<String, dynamic>.from(rows.first as Map);
-    if (row['allowed'] == true) return filter;
-
-    return filter.withoutPremiumFilters();
-  }
-
   // Clean up active searches written by older app versions at sign-out.
   static Future<void> clearPersistedFilters({String? userId}) async {
     final prefs = await SharedPreferences.getInstance();
@@ -553,7 +545,8 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         'diaspora_countries': f.diasporaCountries,
       if (f.ageMin != null) 'age_min': f.ageMin,
       if (f.ageMax != null) 'age_max': f.ageMax,
-      'active_recently': f.activeRecentlyOnly,
+      if (f.activeDays != null) 'active_days': f.activeDays,
+      if (f.joinedDays != null) 'joined_days': f.joinedDays,
       if (genderPref != null) 'gender_pref': genderPref,
       if (sect != null) 'sect': sect,
       if (deenLevel != null) 'deen_level': deenLevel,
@@ -860,6 +853,8 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         .from('photos')
         .select('id')
         .eq('profile_id', profileId)
+        .eq('order_index', 0)
+        .eq('status', 'active')
         .eq('admin_approved', true)
         .eq('nsfw_cleared', true)
         .limit(1);

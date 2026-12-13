@@ -96,9 +96,7 @@ class SubscriptionState extends Equatable {
           source == PremiumEntitlementSource.paidAndReferral);
 
   /// Premium features — require subscription for ALL users.
-  bool canUseAdvancedFilters(String gender) => isActive;
   bool canBoostProfile(String gender) => isActive;
-  bool canSaveMultipleFilterPresets(String gender) => isActive;
   bool canSeeFullViewersList(String gender) => isActive;
   bool get canViewCompatibilityInsights => isActive;
   bool get canOrganizeShortlists => isActive;

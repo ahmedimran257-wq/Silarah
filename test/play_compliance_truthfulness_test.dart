@@ -54,8 +54,13 @@ void main() {
     expect(english, isNot(contains('education and marriage intentions')));
     expect(english, isNot(contains('with distance search')));
     expect(english, contains('choose a state, city or village for free'));
-    expect(english, contains('Premium adds distance-radius'));
-    expect(_read('site/index.html'), contains('free searches across India'));
+    expect(english,
+        contains('All Discovery filters are free, including distance'));
+    expect(english, isNot(contains('Premium adds distance-radius')));
+    expect(
+        _read('site/index.html'),
+        contains(
+            'Browse across India or choose a state, city or village for free'));
 
     expect(_read('site/index.html'), isNot(contains('education, profession')));
     expect(

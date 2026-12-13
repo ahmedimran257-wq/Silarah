@@ -19,7 +19,8 @@ class FilterPreset {
         'sect': filter.sect,
         'deenLevel': filter.deenLevel,
         'trustFilter': filter.trustFilter,
-        'activeRecentlyOnly': filter.activeRecentlyOnly,
+        'activeDays': filter.activeDays,
+        'joinedDays': filter.joinedDays,
         'maxDistanceKm': filter.maxDistanceKm,
         'familyType': filter.familyType,
         'openToDivorced': filter.openToDivorced,
@@ -51,7 +52,14 @@ class FilterPreset {
         sect: j['sect'] as String?,
         deenLevel: j['deenLevel'] as String?,
         trustFilter: j['trustFilter'] as String?,
-        activeRecentlyOnly: (j['activeRecentlyOnly'] as bool?) ?? false,
+        activeDays: DiscoveryFilter.activityWindows.contains(j['activeDays'])
+            ? j['activeDays'] as int
+            : j['activeRecentlyOnly'] == true
+                ? 14
+                : null,
+        joinedDays: DiscoveryFilter.joinWindows.contains(j['joinedDays'])
+            ? j['joinedDays'] as int
+            : null,
         maxDistanceKm: j['maxDistanceKm'] as int?,
         familyType: j['familyType'] as String?,
         openToDivorced: (j['openToDivorced'] as bool?) ?? false,
@@ -106,11 +114,14 @@ class FilterPresetService {
   static Future<void> save(List<FilterPreset> presets) async {
     final key = _userKey;
     final prefs = await SharedPreferences.getInstance();
-    final capped = presets.take(maxPresets).toList();
-    await prefs.setStringList(
+    if (presets.length > maxPresets) {
+      throw ArgumentError.value(presets.length, 'presets.length');
+    }
+    final saved = await prefs.setStringList(
       key,
-      capped.map((p) => jsonEncode(p.toJson())).toList(),
+      presets.map((p) => jsonEncode(p.toJson())).toList(),
     );
+    if (!saved) throw StateError('Could not persist the saved search');
   }
 
   static Future<void> clear() async {

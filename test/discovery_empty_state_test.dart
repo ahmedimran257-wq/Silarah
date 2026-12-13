@@ -85,7 +85,7 @@ void main() {
         'age',
       );
       final other = DiscoveryEmptyHint.forFilter(
-        const DiscoveryFilter(activeRecentlyOnly: true),
+        const DiscoveryFilter(activeDays: 14),
       );
       expect(other, DiscoveryEmptyHint.other);
       expect(other!.section, isNull);

@@ -15,6 +15,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/cubits/account_standing/account_standing_cubit.dart';
 import '../../../core/cubits/account_standing/account_standing_state.dart';
@@ -26,6 +27,7 @@ import '../../../core/cubits/discovery/discovery_feed_state.dart';
 import '../../../core/cubits/interests/interests_cubit.dart';
 import '../../../core/cubits/interests/interests_state.dart';
 import '../../../core/cubits/subscription/subscription_cubit.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/services/bookmark_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
@@ -43,7 +45,6 @@ import '../widgets/notification_bell_button.dart';
 import 'paywall_gate_screen.dart';
 import '../widgets/viewed_profiles_button.dart';
 import 'profile_detail_screen.dart';
-import 'notifications_screen.dart';
 import 'interests_screen.dart' show openChatForProfile;
 import 'viewed_profiles_screen.dart';
 import '../../../core/router/home_tab.dart';
@@ -319,8 +320,12 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
     // A suspended, banned or deactivated member gets no profiles from the
     // server and cannot send interests, so cards cached from before the
     // restriction must not stay on screen with a working-looking button.
-    final restricted = context.select<AccountStandingCubit, bool>(
-      (cubit) => cubit.state.isRestricted,
+    final access = context.select(
+      (AccountStandingCubit cubit) => (
+        blocked: cubit.state.blocksDiscovery,
+        restricted: cubit.state.isRestricted,
+        paused: cubit.state.kind == AccountStandingKind.paused,
+      ),
     );
     return MultiBlocListener(
       listeners: [
@@ -334,14 +339,18 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
           },
         ),
         BlocListener<AccountStandingCubit, AccountStandingState>(
-          // When a restriction is lifted, reload rather than show the
-          // cards cached from before it.
           listenWhen: (previous, current) =>
-              previous.isRestricted && !current.isRestricted,
-          listener: (context, _) {
+              current.kind != AccountStandingKind.unavailable &&
+              previous.blocksDiscovery != current.blocksDiscovery,
+          listener: (context, standing) {
             _recordedViewIds.clear();
-            unawaited(
-                context.read<DiscoveryFeedCubit>().loadInitial(force: true));
+            _currentPage = 0;
+            final feed = context.read<DiscoveryFeedCubit>();
+            if (standing.blocksDiscovery) {
+              feed.discardViewerCards();
+            } else {
+              unawaited(feed.refreshAfterViewerPublication());
+            }
           },
         ),
       ],
@@ -365,6 +374,17 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
           }
         },
         builder: (context, feedState) {
+          if (access.blocked && !access.restricted) {
+            return SilarahEmptyState(
+              key: const ValueKey('discovery-paused-or-missing-photo'),
+              visual: SilarahEmptyVisual.neutral,
+              title: access.paused ? 'Profile paused' : 'Profile not live yet',
+              subtitle: access.paused
+                  ? 'You are hidden from discovery. Resume whenever you are ready—your profile information and matches remain intact.'
+                  : 'Add an approved profile photo before browsing discovery.',
+            );
+          }
+          final restricted = access.restricted;
           return RefreshIndicator(
             color: AppColors.champagneGold,
             backgroundColor: AppColors.obsidianNight,
@@ -904,11 +924,7 @@ class _NotificationButton extends StatelessWidget {
     return NotificationBellButton(
       onTap: () {
         HapticFeedback.selectionClick();
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const NotificationsScreen(),
-          ),
-        );
+        context.push(AppRoutes.notifications);
       },
     );
   }

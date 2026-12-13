@@ -110,7 +110,7 @@ void main() {
         contains('private.assert_outgoing_chat_entitlement(v_me)'));
   });
 
-  test('trust filters are server-authoritative and premium gated', () {
+  test('trust filters are server-authoritative on all plans', () {
     final filters = File(
       'lib/features/home/widgets/discovery_filter_sheet.dart',
     ).readAsStringSync();

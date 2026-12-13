@@ -656,7 +656,10 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
         buildAppRouter(_authCubit, initialLocation: widget.initialLocation);
 
     // Wire up FCM tap navigation callback
-    FcmService.instance.onNotificationTap = (path) {
+    FcmService.instance.onNotificationTap = (path, inboxId) {
+      if (inboxId != null) {
+        unawaited(_notificationsCubit.markRead(inboxId));
+      }
       if (_opensInterestInbox(path)) {
         unawaited(_interestsCubit.refreshIfChanged(forceCheck: true));
       }
@@ -1094,7 +1097,7 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
     // Home links switch tabs on the existing Home instead of stacking a
     // second Home on top of it.
     if (Uri.parse(path).path == '/home') {
-      _router.go(path);
+      openNotificationHomeTab(_router, path);
     } else {
       _router.push(path);
     }

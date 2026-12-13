@@ -212,11 +212,6 @@ class _PaywallGateContent extends StatelessWidget {
                 label: 'Private voice calls with your matches',
               ),
             ],
-            const SizedBox(height: 7),
-            const _PremiumProofRow(
-              icon: Icons.travel_explore_rounded,
-              label: 'Distance radius and trust filters',
-            ),
           ],
           const SizedBox(height: 7),
           const _PremiumProofRow(

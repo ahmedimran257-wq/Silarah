@@ -42,8 +42,13 @@ import 'widgets/interest_quota_sheet.dart';
 import 'widgets/policy_reminder_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.initialTab, this.callsPeerId});
+  const HomeScreen(
+      {super.key,
+      this.initialTab,
+      this.callsPeerId,
+      this.notificationTabRequest});
   final HomeTab? initialTab;
+  final int? notificationTabRequest;
 
   /// Opens this member's call details on the Calls tab (/calls/<peerId>).
   final String? callsPeerId;
@@ -170,12 +175,16 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
     if (widget.initialTab != null &&
         (widget.initialTab != oldWidget.initialTab ||
+            (widget.notificationTabRequest != null &&
+                widget.notificationTabRequest !=
+                    oldWidget.notificationTabRequest) ||
             widget.callsPeerId != oldWidget.callsPeerId)) {
       if (widget.callsPeerId != oldWidget.callsPeerId) {
         _tabCache.remove(HomeTab.calls);
       }
       final tab = _shown(widget.initialTab!);
       _ensureTabBuilt(tab);
+      if (_currentTab != tab) _coachTab = null;
       _currentTab = tab;
       if (tab == HomeTab.calls) _refreshTabData(tab);
     }

@@ -344,15 +344,16 @@ class FcmService {
         upper.contains('FIREBASE_');
   }
 
-  Function(String path)? _onNotificationTap;
+  void Function(String path, String? inboxId)? _onNotificationTap;
   void Function(RemoteMessage message)? _onForegroundMessage;
-  String? _pendingNotificationPath;
+  ({String path, String? inboxId})? _pendingNotification;
 
-  set onNotificationTap(Function(String path)? callback) {
+  set onNotificationTap(void Function(String path, String? inboxId)? callback) {
     _onNotificationTap = callback;
-    if (callback != null && _pendingNotificationPath != null) {
-      callback(_pendingNotificationPath!);
-      _pendingNotificationPath = null;
+    final pending = _pendingNotification;
+    if (callback != null && pending != null) {
+      _pendingNotification = null;
+      callback(pending.path, pending.inboxId);
     }
   }
 
@@ -361,7 +362,6 @@ class FcmService {
   }
 
   void _handleNotificationTap(RemoteMessage message) {
-    debugPrint('[FcmService] Notification tapped: ${message.data}');
     final type = message.data['type'] as String?;
     final path = notificationDestinationPath(
       type: type,
@@ -371,10 +371,11 @@ class FcmService {
     );
 
     if (path != null) {
+      final inboxId = notificationInboxId(message.data['notification_id']);
       if (_onNotificationTap != null) {
-        _onNotificationTap!(path);
+        _onNotificationTap!(path, inboxId);
       } else {
-        _pendingNotificationPath = path;
+        _pendingNotification = (path: path, inboxId: inboxId);
       }
     }
   }

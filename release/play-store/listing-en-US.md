@@ -13,10 +13,11 @@ framed from the captures in `screenshots/raw/` by `frame.html` and
 (`screenshots/demo-portrait.html`), seeded only while capturing and then
 deleted; never put a real member in store graphics.
 
-Play order: 1 to 8 as numbered (29 Nov 2026: discover, voice calls, photo
-privacy, verification, chat, wali mode, search, themes). The feature graphic and
-all eight screenshots are declared as AI-assisted in Play Console's AI asset
-declaration; the app icon is not.
+Play order: 1 to 8 as numbered (50700 draft: discover, filters, photo
+privacy, wali mode, chat, voice calls, profile details, themes). The feature graphic and
+all eight screenshots use AI-assisted artwork. Check the declaration when uploading. The app icon does not use AI.
+
+Draft for 1.1.5 (50700). Publish only with the new app version after owner confirmation.
 
 ## App name (max 30)
 
@@ -24,13 +25,16 @@ Silarah: Muslim Matrimony
 
 ## Short description (max 80)
 
-Muslim matrimony in India with photo privacy, wali mode and private voice calls
+Muslim matrimony in India with private photos, marriage filters and wali mode
 
 ## Full description (max 4000)
 
 Silarah is a Muslim matrimony app for adults in India seeking nikah. Create a profile for yourself or help a family member look for a rishta. Describe your faith, family and what matters to you in a marriage.
 
 Silarah has recently launched. There may be few or no profiles in your area or matching your preferences. Start with the free version. If you see few profiles, please wait until more people join before buying Premium.
+
+Find a rishta across India
+Browse across India or choose a state, city or village for free. All Discovery filters are free, including distance, faith, language, photo verification and family preferences. Look for people who share your marriage timeline or are willing to relocate. Filter by recently active or newly joined profiles. Save up to three searches per account on this device. Free members can browse up to 15 profiles a day.
 
 Getting to know someone
 • Choose who can see your photos. You can share them with everyone, after mutual interest, or only with people you approve.
@@ -39,9 +43,9 @@ Getting to know someone
 • Sign up with a verified email address or Google. You can block or report a member, pause your profile or delete your account.
 
 Private voice calls
-Call a match inside the app without sharing your phone number. Premium is required to start a call. Women can answer for free. Only the caller uses minutes. Silarah does not record calls.
+Call a match inside the app without sharing your phone number. Premium is required to start a call. Women can answer for free. Men need Premium to answer. Only the caller uses minutes. Silarah does not record calls.
 
 Optional Premium and minute packs
-Browse across India or choose a state, city or village for free. Premium adds distance-radius and other advanced filters. It also includes private shortlists, compatibility insights based on your stated preferences and 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
+Premium includes unlimited browsing, private shortlists, compatibility insights based on your stated preferences and 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
 
 For adults aged 18 and over in India. Support: support@silarah.com

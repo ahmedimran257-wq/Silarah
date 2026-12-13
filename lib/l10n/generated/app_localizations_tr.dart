@@ -2027,7 +2027,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'Profil ipuçları ve 7 gün uzak kaldığında hatırlatma';
+      'Profil ipuçları ve 3 günlük aradan sonra ara sıra hatırlatmalar';
 
   @override
   String get settings_notify_boostReminders => 'Hatırlatıcıları Artırın';
@@ -2917,4 +2917,89 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'Planı değiştir';
+
+  @override
+  String get search_location => 'Konum';
+
+  @override
+  String get search_activity => 'Etkinlik';
+
+  @override
+  String get search_plans => 'Evlilik planları';
+
+  @override
+  String get search_details => 'Kişisel bilgiler';
+
+  @override
+  String get search_faith => 'İnanç ve güven';
+
+  @override
+  String get search_family => 'Aile ve kültür';
+
+  @override
+  String get search_recent => 'Yakın zamanda aktif';
+
+  @override
+  String get search_joined => 'Yeni katılanlar';
+
+  @override
+  String get search_week => 'Son 7 gün';
+
+  @override
+  String get search_fortnight => 'Son 14 gün';
+
+  @override
+  String get search_month => 'Son 30 gün';
+
+  @override
+  String get search_radius => 'Arama yarıçapı';
+
+  @override
+  String get search_timeline => 'Evlilik zamanı';
+
+  @override
+  String get search_asap => 'En kısa sürede';
+
+  @override
+  String get search_sixMonths => '6 ay';
+
+  @override
+  String get search_year => '1 yıl';
+
+  @override
+  String get search_twoYears => '2 yıl veya daha uzun';
+
+  @override
+  String get search_unsure => 'Henüz belli değil';
+
+  @override
+  String get search_relocate => 'Taşınmaya açık';
+
+  @override
+  String get search_discuss => 'Konuşulabilir';
+
+  @override
+  String get search_save => 'Aramayı kaydet';
+
+  @override
+  String get search_name => 'Arama adı';
+
+  @override
+  String get search_full =>
+      'Üç arama kayıtlı. Yenisini kaydetmek için birini silin.';
+
+  @override
+  String get search_failed => 'Değişiklikler kaydedilemedi. Tekrar deneyin.';
+
+  @override
+  String get search_free => 'Tüm filtreler ücretsiz';
+
+  @override
+  String get search_remove => 'Kayıtlı aramayı sil';
+
+  @override
+  String get search_saved => 'Kayıtlı aramalar';
+
+  @override
+  String get search_duplicate => 'Bu ad zaten kullanılıyor';
 }

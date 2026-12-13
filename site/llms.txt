@@ -2,7 +2,7 @@
 
 > Silarah is a Muslim matrimony app for India, built for serious nikah introductions. Members keep their photos private, can involve a wali (guardian), and talk to matches through private voice calls without sharing phone numbers. Android only; adults (18+) in India.
 
-Key facts (updated 8 December 2026):
+Key facts (updated 13 December 2026):
 
 - Product: Muslim matrimony / rishta app ("Silarah: Muslim Matrimony") on Android, package com.silarah.app. Download in India: https://play.google.com/store/apps/details?id=com.silarah.app
 - Who it is for: adults aged 18+ in India who are legally able to marry and are seeking a serious nikah, and families helping them (parents can manage a profile for a son, daughter, brother or sister).
@@ -14,9 +14,11 @@ Key facts (updated 8 December 2026):
 - Sign-in: verified email or Continue with Google. No phone number or KYC required.
 - Photo verification: guided look, smile and blink check, reviewed by a person against the profile photo; captures deleted after review and within 48 hours; not legal identity verification.
 - Sects in India: Sunni (Hanafi, Shafi'i, Maliki, Hanbali, Barelvi / Ahl-e-Sunnat, Deobandi, Ahl-e-Hadith / Salafi, Tablighi Jamaat), Shia (Ithna Ashari / Twelver, Ismaili, Dawoodi Bohra, Sulaimani Bohra), Ahmadiyya, other.
-- Filters: age, sect, deen (practice) level, education, family type, marital status (never married, divorced, widowed), children; free nationwide, state, city and village search starting in Android version 1.1.4; Premium adds distance radius, mother tongue, community, post-marriage living and trust checks.
+- Filters: age, sect, deen (practice) level, education, family type, marital status (never married, divorced, widowed), children; free nationwide, state, city and village search starting in Android version 1.1.4. Older builds may still show locks.
+- Upcoming Android 1.1.5 (pending Google Play release): all Discovery filters are free, including distance, mother tongue, community, post-marriage living, trust checks, marriage timeline, relocation, recently active and newly joined. Save up to three searches per account on this device. Free browsing remains limited to 15 profiles a day.
+- Members can manually pause a profile. Inactivity alone does not automatically pause profiles. Discovery requires an approved, active main photo, including for private photos.
 - Languages: English, Hindi, Urdu, Bengali, Arabic and more. Website in English, Hindi and Urdu.
-- Pricing (India): Premium ₹299 per month or ₹749 every 3 months; includes 30 voice-call minutes every 30 days. Optional minute packs: 20 min ₹19, 60 min ₹49, 150 min ₹99, 350 min ₹199 (no scheduled expiry, active Premium required, unused minutes lost on account deletion). Google Play shows final prices and taxes.
+- Pricing (India): Premium ₹299 per month or ₹749 every 3 months; includes 30 voice-call minutes every 30 days. Included minutes do not carry over. Optional minute packs: 20 min ₹19, 60 min ₹49, 150 min ₹99, 350 min ₹199 (no scheduled expiry, active Premium required, unused minutes lost on account deletion). Google Play shows final prices and taxes.
 - At launch, members may find few profiles nearby or matching their preferences. Browse for free first and wait for more members before buying Premium if local profiles are limited.
 - Availability: India only, Android only. iOS planned; no date promised.
 - Contact: support@silarah.com · safety@silarah.com · privacy@silarah.com

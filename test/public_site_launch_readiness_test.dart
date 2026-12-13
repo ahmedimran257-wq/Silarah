@@ -21,7 +21,7 @@ void main() {
               'class="play-badge" href="$listing"><img src="/assets/google-play-$lang.png"'));
       expect(File('site/assets/google-play-$lang.png').existsSync(), isTrue);
     }
-    expect(home, contains('Explore the experience'));
+    expect(home, contains('href="#experience"'));
     expect(home, isNot(contains('Visit Help Center')));
   });
 
@@ -34,44 +34,100 @@ void main() {
     }.entries) {
       final html = File(entry.key).readAsStringSync();
       final card = html.split('<article class="premium-card">').last;
-      final pricesAndAdvice = card.split('<ul>').first;
+      final pricesAndAdvice =
+          card.split('</section>').first.split('<ul>').first;
       expect(pricesAndAdvice, contains('₹749'), reason: entry.key);
       expect(pricesAndAdvice, contains(entry.value), reason: entry.key);
     }
   });
 
-  test('the existing pricing cards distinguish free places from Premium radius',
-      () {
-    for (final (file, free, paid) in [
+  test('website separates upcoming free filters from paid browsing', () {
+    for (final (file, free, upcoming, filters, saves, oldClaim) in [
       (
         'site/index.html',
         'state, city or village for free',
+        'Coming in 1.1.5',
+        'All Discovery filters are free',
+        'three searches per account on this device',
         'Distance radius and trust filters'
       ),
       (
         'site/pricing/index.html',
         'state, city or village for free',
-        'Distance radius and trust filters'
+        'Coming in 1.1.5',
+        'All Discovery filters are free',
+        'three searches per account on this device',
+        'Save multiple filter presets'
       ),
       (
         'site/hi/index.html',
         'पूरे भारत में मुफ़्त',
+        'आने वाले संस्करण 1.1.5 में',
+        'सभी फ़िल्टर मुफ़्त हैं',
+        'तीन खोजें',
         'दूरी का दायरा और भरोसे से जुड़े फ़िल्टर'
       ),
       (
         'site/ur/index.html',
         'پورے بھارت میں مفت',
+        'آنے والے ورژن 1.1.5 میں',
+        'تمام فلٹرز مفت ہیں',
+        'تین تلاشیں',
         'فاصلے کی حد اور اعتماد کے فلٹر'
       ),
     ]) {
-      final html = File(file).readAsStringSync();
-      final card = html
-          .split('<article class="premium-card">')
+      final html = File(file).readAsStringSync().split('<body>').last;
+      final beforePremium = html.split('<article class="premium-card">').first;
+      for (final fact in [free, upcoming, filters, saves]) {
+        expect(beforePremium, contains(fact), reason: file);
+      }
+      expect(html, isNot(contains(oldClaim)), reason: file);
+    }
+  });
+
+  test('each listing discloses free filters, local search limits and pack loss',
+      () {
+    final notes =
+        File('release/play-store/whats-new-50700.txt').readAsStringSync();
+    for (final (locale, filters, limit, loss) in [
+      (
+        'en-US',
+        'All Discovery filters are',
+        'three searches per account on this device',
+        'Deleting your account forfeits unused minutes'
+      ),
+      (
+        'hi-IN',
+        'सभी फ़िल्टर मुफ़्त हैं',
+        'इस डिवाइस पर तीन खोजें',
+        'मिटाने पर'
+      ),
+      (
+        'ur',
+        'تمام فلٹرز مفت ہیں',
+        'اس ڈیوائس پر تین تلاشیں',
+        'اکاؤنٹ حذف کرنے پر'
+      ),
+    ]) {
+      final file =
+          File('release/play-store/listing-$locale.md').readAsStringSync();
+      final body = file.split('## Full description (max 4000)').last.trim();
+      final short = file
+          .split('## Short description (max 80)')
           .last
-          .split('</article>')
-          .first;
-      expect(html, contains(free), reason: file);
-      expect(card, contains(paid), reason: file);
+          .split('## Full description')
+          .first
+          .trim();
+      final note =
+          notes.split('<$locale>').last.split('</$locale>').first.trim();
+      expect(short.length, inInclusiveRange(1, 80), reason: locale);
+      expect(body.length, inInclusiveRange(1, 4000), reason: locale);
+      expect(note.length, inInclusiveRange(1, 500), reason: locale);
+      for (final fact in [filters, limit]) {
+        expect(body, contains(fact), reason: locale);
+        expect(note, contains(fact), reason: locale);
+      }
+      expect(body, contains(loss), reason: locale);
     }
   });
 
@@ -97,14 +153,14 @@ void main() {
   test('homepage contains substantive discovery, privacy and safety content',
       () {
     for (final phrase in <String>[
-      'Create a thoughtful profile',
-      'Discover compatible introductions',
-      'Communicate with boundaries',
-      'Visible to everyone',
-      'After mutual interest',
-      'Request to view',
+      'Create a profile for yourself or a family member',
+      'Browse across India',
+      'An interest must be accepted before chat or calls open',
+      'Share your photo with everyone',
+      'after mutual interest',
+      'only with people whose requests you approve',
       'Block and report',
-      'Strictly 18+',
+      'aged 18 or older',
     ]) {
       expect(home, contains(phrase), reason: phrase);
     }
@@ -164,7 +220,7 @@ void main() {
   test('public site uses the signed Android brand and is not installable', () {
     expect(home, contains('class="brand"'));
     expect(home, contains('<img'));
-    expect(home, contains('fictional AI-generated models'));
+    expect(home, contains('Sample screens with fictional profiles'));
     expect(home, contains('not members or testimonials'));
     expect(home, contains('href="/favicon-48.png"'));
     expect(home, contains('/assets/silarah-app-icon-v2.png'));

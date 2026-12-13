@@ -4,6 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'home_tab.dart';
 
+// Home remembers bottom-bar selections locally. A repeated notification for
+// the same URI still needs to select its tab after a manual tab change.
+int _nextTabRequest = 0;
+
+void openNotificationHomeTab(GoRouter router, String path) {
+  router.go(path, extra: ++_nextTabRequest);
+}
+
 /// The Home tab a screen opened from a notification sits on, so Back lands
 /// somewhere sensible.
 String notificationHomeFallback(String path) {
@@ -25,7 +33,7 @@ void navigateFromPushNotification(GoRouter router, String path) {
     throw ArgumentError.value(path, 'path', 'Must be an absolute app path');
   }
   if (Uri.parse(path).path == '/home') {
-    router.go(path);
+    openNotificationHomeTab(router, path);
     return;
   }
   final home = notificationHomeFallback(path);

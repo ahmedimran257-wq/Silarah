@@ -369,15 +369,17 @@ void main() {
       }
     });
 
-    test('Community and Mother tongue carry the Premium label', () {
+    test('Community and Mother tongue are available to everyone', () {
       final sheet =
           source('lib/features/home/widgets/discovery_filter_sheet.dart');
+      expect(sheet, isNot(contains('SubscriptionScreen')));
+      expect(sheet, isNot(contains('_SubscriberGate')));
       for (final label in ['MOTHER TONGUE', 'COMMUNITY / BIRADARI']) {
         final at = sheet.indexOf("label: '$label'");
         expect(at, isNonNegative, reason: label);
         expect(
           sheet.substring(at, at + 80),
-          contains('premium: true'),
+          isNot(contains('premium: true')),
           reason: label,
         );
       }

@@ -7,6 +7,22 @@ void main() {
   const matchId = '8c8a2b1e-4d62-4d90-a59b-a7ce4c48d092';
   const profileId = '455533ed-b96b-41b6-89c2-1789fdd8f4c5';
 
+  test('only notification UUIDs are passed on for read receipts', () {
+    expect(notificationInboxId(matchId), matchId);
+    for (final invalid in [null, 42, '', 'local-push', 'silarah://discover']) {
+      expect(notificationInboxId(invalid), isNull);
+    }
+  });
+
+  test('both bells open the registered notification route', () {
+    for (final screen in ['my_profile_screen', 'discovery_feed_screen']) {
+      final code =
+          File('lib/features/home/screens/$screen.dart').readAsStringSync();
+      expect(code, contains('context.push(AppRoutes.notifications)'));
+      expect(code, isNot(contains('const NotificationsScreen()')));
+    }
+  });
+
   test('accepts only known routes and UUID-backed entities', () {
     expect(
       notificationPathFromDeepLink('silarah://chat/$matchId'),
@@ -32,6 +48,26 @@ void main() {
     expect(
       notificationPathFromDeepLink('silarah://chat/$matchId?redirect=bad'),
       isNull,
+    );
+  });
+
+  test('activity reminders open the screen for their milestone', () {
+    for (final route in const {
+      'discover': '/home?tab=discover',
+      'complete-profile': '/edit-profile',
+      'profile': '/home?tab=profile',
+    }.entries) {
+      expect(
+        notificationDestinationPath(
+          type: 'inactive_nudge',
+          deepLink: 'silarah://${route.key}',
+        ),
+        route.value,
+      );
+    }
+    expect(
+      notificationDestinationPath(type: 'inactive_nudge'),
+      '/home?tab=discover',
     );
   });
 

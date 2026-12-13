@@ -3813,7 +3813,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_notify_activityNudgesSub.
   ///
   /// In en, this message translates to:
-  /// **'Profile tips, and a reminder after 7 days away'**
+  /// **'Profile tips and occasional reminders starting after 3 days away'**
   String get settings_notify_activityNudgesSub;
 
   /// No description provided for @settings_notify_boostReminders.
@@ -5273,6 +5273,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch plan'**
   String get subscription_switchConfirmButton;
+
+  /// No description provided for @search_location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get search_location;
+
+  /// No description provided for @search_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get search_activity;
+
+  /// No description provided for @search_plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Marriage plans'**
+  String get search_plans;
+
+  /// No description provided for @search_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get search_details;
+
+  /// No description provided for @search_faith.
+  ///
+  /// In en, this message translates to:
+  /// **'Faith and trust'**
+  String get search_faith;
+
+  /// No description provided for @search_family.
+  ///
+  /// In en, this message translates to:
+  /// **'Family and culture'**
+  String get search_family;
+
+  /// No description provided for @search_recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently active'**
+  String get search_recent;
+
+  /// No description provided for @search_joined.
+  ///
+  /// In en, this message translates to:
+  /// **'Newly joined'**
+  String get search_joined;
+
+  /// No description provided for @search_week.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get search_week;
+
+  /// No description provided for @search_fortnight.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 14 days'**
+  String get search_fortnight;
+
+  /// No description provided for @search_month.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get search_month;
+
+  /// No description provided for @search_radius.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance radius'**
+  String get search_radius;
+
+  /// No description provided for @search_timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Marriage timeline'**
+  String get search_timeline;
+
+  /// No description provided for @search_asap.
+  ///
+  /// In en, this message translates to:
+  /// **'As soon as possible'**
+  String get search_asap;
+
+  /// No description provided for @search_sixMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get search_sixMonths;
+
+  /// No description provided for @search_year.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get search_year;
+
+  /// No description provided for @search_twoYears.
+  ///
+  /// In en, this message translates to:
+  /// **'2+ years'**
+  String get search_twoYears;
+
+  /// No description provided for @search_unsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure'**
+  String get search_unsure;
+
+  /// No description provided for @search_relocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Willing to relocate'**
+  String get search_relocate;
+
+  /// No description provided for @search_discuss.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to discussion'**
+  String get search_discuss;
+
+  /// No description provided for @search_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save search'**
+  String get search_save;
+
+  /// No description provided for @search_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name'**
+  String get search_name;
+
+  /// No description provided for @search_full.
+  ///
+  /// In en, this message translates to:
+  /// **'Three searches saved. Delete one to save another.'**
+  String get search_full;
+
+  /// No description provided for @search_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save changes. Try again.'**
+  String get search_failed;
+
+  /// No description provided for @search_free.
+  ///
+  /// In en, this message translates to:
+  /// **'All filters are free'**
+  String get search_free;
+
+  /// No description provided for @search_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved search'**
+  String get search_remove;
+
+  /// No description provided for @search_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved searches'**
+  String get search_saved;
+
+  /// No description provided for @search_duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Name already in use'**
+  String get search_duplicate;
 }
 
 class _AppLocalizationsDelegate

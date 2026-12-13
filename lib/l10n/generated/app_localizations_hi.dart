@@ -2030,7 +2030,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'प्रोफ़ाइल पूरी करने के सुझाव और 7 दिन निष्क्रिय रहने पर याद दिलाना';
+      'प्रोफ़ाइल के लिए सुझाव और 3 दिन दूर रहने के बाद कभी-कभी रिमाइंडर';
 
   @override
   String get settings_notify_boostReminders => 'अनुस्मारक बूस्ट करें';
@@ -2919,4 +2919,89 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'प्लान बदलें';
+
+  @override
+  String get search_location => 'स्थान';
+
+  @override
+  String get search_activity => 'सक्रियता';
+
+  @override
+  String get search_plans => 'निकाह की योजना';
+
+  @override
+  String get search_details => 'व्यक्तिगत जानकारी';
+
+  @override
+  String get search_faith => 'दीन और भरोसा';
+
+  @override
+  String get search_family => 'परिवार और संस्कृति';
+
+  @override
+  String get search_recent => 'हाल ही में सक्रिय';
+
+  @override
+  String get search_joined => 'नए सदस्य';
+
+  @override
+  String get search_week => 'पिछले 7 दिन';
+
+  @override
+  String get search_fortnight => 'पिछले 14 दिन';
+
+  @override
+  String get search_month => 'पिछले 30 दिन';
+
+  @override
+  String get search_radius => 'दूरी का दायरा';
+
+  @override
+  String get search_timeline => 'निकाह कब करना है';
+
+  @override
+  String get search_asap => 'जल्द से जल्द';
+
+  @override
+  String get search_sixMonths => '6 महीने';
+
+  @override
+  String get search_year => '1 साल';
+
+  @override
+  String get search_twoYears => '2 साल या ज़्यादा';
+
+  @override
+  String get search_unsure => 'अभी तय नहीं';
+
+  @override
+  String get search_relocate => 'दूसरी जगह बसने को तैयार';
+
+  @override
+  String get search_discuss => 'बात कर सकते हैं';
+
+  @override
+  String get search_save => 'खोज सेव करें';
+
+  @override
+  String get search_name => 'खोज का नाम';
+
+  @override
+  String get search_full =>
+      'तीन खोजें सेव हैं। नई खोज सेव करने के लिए एक हटाएँ।';
+
+  @override
+  String get search_failed => 'बदलाव सेव नहीं हुए। फिर कोशिश करें।';
+
+  @override
+  String get search_free => 'सभी फ़िल्टर मुफ़्त हैं';
+
+  @override
+  String get search_remove => 'सेव की गई खोज हटाएँ';
+
+  @override
+  String get search_saved => 'सेव की गई खोजें';
+
+  @override
+  String get search_duplicate => 'इस नाम से खोज पहले से है';
 }

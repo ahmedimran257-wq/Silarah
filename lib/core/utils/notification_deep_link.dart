@@ -4,6 +4,11 @@ final RegExp _notificationUuid = RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
 );
 
+/// A push can open a destination without a stored inbox row. Only the
+/// server's notification UUID may be used to mark that row as read.
+String? notificationInboxId(Object? value) =>
+    value is String && _notificationUuid.hasMatch(value) ? value : null;
+
 const _exactNotificationPaths = <String>{
   '/profile-views',
   '/shortlist',

@@ -33,11 +33,64 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (11 December 2026)
+## 2. Status (13 December 2026)
+
+**Production backend updated on 13 December. Play approval still required from the owner.**
+Migrations 362 and 363 are installed on both environments. The production
+functions match staging, the automatic pause job is gone and the daily
+reminder job is present. Android 1.1.4+50600 is the last confirmed Play
+version. It can still show the older Premium locks. The signed
+1.1.5+50700 bundle passed bundletool, manifest and upload certificate
+checks. It is stored outside Git. Do not upload, submit or tag it until
+the owner confirms the Play release.
+
+Migration 363 follows 362. It
+allows the same Discovery filters for both plans, including distance,
+photo verification, guardian connection, mother tongue, community and
+post-marriage living. The app offers up to three saved searches per
+account on this device. No subscription, interest, call or daily view
+limits changed. Across India is the default.
+
+The new activity windows are 7, 14 and 30 days. New profiles use 7 or
+30 days from profile creation. Restored legacy recent searches use 14
+days. Marriage timeline and relocation use the answers from Edit Profile.
+Run `supabase/tests/inactivity_discovery_test.sql` against installed 363.
+The notification inventory accepts both new windows.
+
+The English, Hindi and Urdu home pages use the garden artwork, a
+script-free app tour and membership comparison. They label the new
+filters as upcoming in 1.1.5. After verifying 50700 is live in India,
+change those labels on all three home pages, pricing, India and women's
+guides, llms.txt, structured data, sitemap dates and the matching tests.
+The three listing drafts, whats-new-50700.txt and eight phone graphics
+are in release/play-store. The second image is a OnePlus staging capture
+of the filter sheet. Check the AI artwork declaration when uploading.
+Test the Play-installed update over 50600, including free filters, saved
+searches, Premium cards, manual pause and reminder navigation.
+
+**Production activity changes.** Migration 362 retires the 30-day
+automatic pause without changing existing visibility. Discovery gives recent
+activity up to eight points and requires an approved, active main photo for
+both sides, including private photos. Manual pause still applies. The existing
+daily reminder job checks days 3, 7, 14 (incomplete profiles with gaps), 30,
+60 and every 30 days thereafter. It honors quiet hours and the activity
+notification setting. Recheck with the rollback suites
+`supabase/tests/inactivity_discovery_test.sql` and
+`supabase/tests/inactivity_reminders_test.sql`.
+
+On the OnePlus staging build, pausing cleared cached cards and resuming
+reloaded them with the chosen city and daily quota intact. The day-3 test
+push opened Discover and marked the reminder read. Reopening the same
+reminder from either inbox also returned to Discover. Later milestones
+were tested with simulated inactivity on staging. Use
+`test/discovery_pause_resume_test.dart` and
+`test/notification_reminder_navigation_test.dart` for regressions.
+The 50700 bundle includes these client fixes, the ten localized
+Settings captions and the incoming-call timer cleanup. The installed
+staging APK is for testing only.
 
 Across India discovery and free state, city and village filters passed staging
-on the OnePlus with male and female accounts. The public India build is
-`1.1.3+50500`. On 12 December the owner approved production. Migrations 360 and 361 are live. Follow the [India discovery release handoff](../release/india-discovery-2026-12-11.md)
+on the OnePlus with male and female accounts. The owner approved the India launch on 12 December. Migrations 360 and 361 are live. Follow the [India discovery release handoff](../release/india-discovery-2026-12-11.md)
 for the Android release, phone verification and website timing.
 
 - The Android app is publicly available on Google Play in India. The website
@@ -128,8 +181,8 @@ the PC).
   `styles.css` changes.
 - The static pages link directly to Google Play. Their download badges come
   from Google's official localized web badge assets. `site/_worker.js`
-  personalises pages at the edge (state name, outside-India note, language
-  offer). `site-app/_worker.js` handles existing app.silarah.com links.
+  adds an outside-India note and language offer at the edge. The home
+  pages use a versioned garden stylesheet in site/assets. `site-app/_worker.js` handles existing app.silarah.com links.
 - SEO / AEO / GEO: every indexable page has a title (≈50–60 chars), a
   description (≈120–160), canonical, Open Graph/Twitter tags and JSON-LD;
   `sitemap.xml` lists every page; `llms.txt` holds verified facts for AI

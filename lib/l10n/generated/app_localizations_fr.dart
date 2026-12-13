@@ -2042,7 +2042,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'Conseils pour votre profil et rappel après 7 jours d\'absence';
+      'Conseils de profil et rappels occasionnels après 3 jours d’absence';
 
   @override
   String get settings_notify_boostReminders => 'Rappels de boost';
@@ -2946,4 +2946,89 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'Changer de formule';
+
+  @override
+  String get search_location => 'Lieu';
+
+  @override
+  String get search_activity => 'Activité';
+
+  @override
+  String get search_plans => 'Projet de mariage';
+
+  @override
+  String get search_details => 'Informations personnelles';
+
+  @override
+  String get search_faith => 'Foi et confiance';
+
+  @override
+  String get search_family => 'Famille et culture';
+
+  @override
+  String get search_recent => 'Activité récente';
+
+  @override
+  String get search_joined => 'Nouvelles inscriptions';
+
+  @override
+  String get search_week => '7 derniers jours';
+
+  @override
+  String get search_fortnight => '14 derniers jours';
+
+  @override
+  String get search_month => '30 derniers jours';
+
+  @override
+  String get search_radius => 'Rayon de recherche';
+
+  @override
+  String get search_timeline => 'Délai avant le mariage';
+
+  @override
+  String get search_asap => 'Dès que possible';
+
+  @override
+  String get search_sixMonths => '6 mois';
+
+  @override
+  String get search_year => '1 an';
+
+  @override
+  String get search_twoYears => '2 ans ou plus';
+
+  @override
+  String get search_unsure => 'À déterminer';
+
+  @override
+  String get search_relocate => 'Prêt à déménager';
+
+  @override
+  String get search_discuss => 'À discuter';
+
+  @override
+  String get search_save => 'Enregistrer la recherche';
+
+  @override
+  String get search_name => 'Nom de la recherche';
+
+  @override
+  String get search_full =>
+      'Trois recherches enregistrées. Supprimez-en une pour en ajouter une autre.';
+
+  @override
+  String get search_failed => 'Enregistrement impossible. Réessayez.';
+
+  @override
+  String get search_free => 'Tous les filtres sont gratuits';
+
+  @override
+  String get search_remove => 'Supprimer la recherche enregistrée';
+
+  @override
+  String get search_saved => 'Recherches enregistrées';
+
+  @override
+  String get search_duplicate => 'Nom déjà utilisé';
 }

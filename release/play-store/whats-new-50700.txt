@@ -1,0 +1,9 @@
+<en-US>
+All Discovery filters are now free. Search by distance, marriage timeline, willingness to relocate, recent activity and new profiles. Save up to three searches per account on this device. Inactivity no longer pauses your profile. You can still pause it in Settings. Silarah is growing, and some searches may show few or no profiles. Please browse first and wait for more members before buying Premium.
+</en-US>
+<hi-IN>
+अब सभी फ़िल्टर मुफ़्त हैं। दूरी, शादी का समय, दूसरी जगह बसने की इच्छा, हाल की सक्रियता और नई प्रोफ़ाइल के आधार पर खोजें। हर खाते के लिए इस डिवाइस पर तीन खोजें सहेजें। ऐप न खोलने पर प्रोफ़ाइल अपने आप नहीं रुकेगी। आप सेटिंग्स में इसे रोक सकते हैं। अभी बहुत कम या कोई प्रोफ़ाइल नहीं दिख सकती। पहले मुफ़्त में देखें और प्रीमियम खरीदने से पहले और लोगों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+اب تمام فلٹرز مفت ہیں۔ فاصلے، شادی کے وقت، منتقل ہونے کی آمادگی، حالیہ سرگرمی اور نئی پروفائلز کے مطابق تلاش کریں۔ ہر اکاؤنٹ کے لیے اس ڈیوائس پر تین تلاشیں محفوظ کریں۔ ایپ نہ کھولنے پر پروفائل خود بخود نہیں رکے گی۔ آپ سیٹنگز میں اسے روک سکتے ہیں۔ ابھی بہت کم یا کوئی بھی پروفائل نظر نہیں آ سکتی۔ پہلے مفت دیکھیں اور پریمیم خریدنے سے پہلے مزید لوگوں کے شامل ہونے کا انتظار کریں۔
+</ur>

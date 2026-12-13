@@ -90,7 +90,7 @@ Future<void> selectArea(WidgetTester tester, IndiaSearchArea area) async {
 
 void main() {
   testWidgets(
-      'free geography has one control and a locked radius preserves the chosen place',
+      'free geography includes radius and switching back to a named place',
       (tester) async {
     await openSheet(tester);
     expect(find.text('Across India'), findsOneWidget);
@@ -99,11 +99,9 @@ void main() {
     await selectArea(tester, IndiaSearchArea.sameState);
     expect(find.text('Same State / Region'), findsOneWidget);
     await selectArea(tester, IndiaSearchArea.radius);
-    expect(find.byType(SubscriptionScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Same State / Region'), findsOneWidget);
-    expect(find.byType(Slider), findsNothing);
+    expect(find.byType(SubscriptionScreen), findsNothing);
+    expect(find.text('Within 50 km'), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
     await selectArea(tester, IndiaSearchArea.place);
     expect(find.text('Choose a place'), findsOneWidget);
     expect(find.byType(RegionSearchField), findsOneWidget);
@@ -131,6 +129,57 @@ void main() {
 
   for (final locale in AppLocalizations.supportedLocales) {
     final language = locale.languageCode;
+    testWidgets('free filters combine in a narrow $language layout',
+        (tester) async {
+      await openSheet(tester, language: language, scale: 1.4);
+      final context = tester.element(find.byType(DiscoveryFilterSheet));
+      final l = AppLocalizations.of(context);
+      Future<void> choose(String text, {bool last = false}) async {
+        final all = find.text(localizeDigits(text, language));
+        final item = last ? all.last : all.first;
+        if (all.evaluate().isEmpty) {
+          final scrollable = find
+              .descendant(
+                  of: find.byType(ListView).first,
+                  matching: find.byType(Scrollable))
+              .first;
+          final state = tester.state<ScrollableState>(scrollable);
+          state.position.jumpTo(0);
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(all, 180, scrollable: scrollable);
+        }
+        await Scrollable.ensureVisible(tester.element(item), alignment: .45);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      await choose(l.search_activity);
+      await choose(l.search_fortnight);
+      await choose(l.search_week, last: true);
+      await choose(l.search_plans);
+      await choose(l.search_sixMonths);
+      await choose(l.search_discuss);
+      expect(
+          find.text(localizeDigits(
+              context.uiCopyWith('Apply {count} filters', {'count': 4}),
+              language)),
+          findsOneWidget);
+      await choose(l.search_faith);
+      await choose(context.uiCopy('Photo verified'));
+      await choose(l.search_family);
+      await choose(l.search_details);
+      expect(find.byType(SubscriptionScreen), findsNothing);
+      expect(
+          find.text(localizeDigits(
+              context.uiCopyWith('Apply {count} filters', {'count': 5}),
+              language)),
+          findsOneWidget);
+      await choose(context.uiCopy('Clear All'));
+      expect(find.text(context.uiCopy('Show all profiles')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('location menu fits a narrow phone with large $language text',
         (tester) async {
       await openSheet(tester, language: language, scale: 1.6, premium: true);
@@ -139,11 +188,18 @@ void main() {
       expect(find.byType(PopupMenuItem<IndiaSearchArea>), findsNWidgets(5));
       final context = tester.element(find.byType(IndiaLocationSelector));
       for (final option in IndiaSearchArea.values) {
+        final label = option.label(context);
         if (language != 'en') {
-          expect(UiCopy.hasTranslation(language, option.label), isTrue,
-              reason: '$language: ${option.label}');
+          final english = <IndiaSearchArea, String>{
+            IndiaSearchArea.acrossIndia: 'Across India',
+            IndiaSearchArea.sameCity: 'Same City',
+            IndiaSearchArea.sameState: 'Same State / Region',
+            IndiaSearchArea.place: 'Choose a state, city or village',
+            IndiaSearchArea.radius: 'Distance radius',
+          };
+          expect(label, isNot(english[option]), reason: '$language: $option');
         }
-        expect(find.text(context.uiCopy(option.label)), findsWidgets);
+        expect(find.text(label), findsWidgets);
       }
       final place = find.byWidgetPredicate((w) =>
           w is PopupMenuItem<IndiaSearchArea> &&
@@ -276,7 +332,11 @@ void main() {
       for (final female in [false, true]) {
         context = await show(SingleChildScrollView(
             child: PremiumIncludedFeatures(isFemale: female)));
-        expect(find.text(context.uiCopy(benefit)), findsOneWidget);
+        expect(find.text(context.uiCopy(benefit)), findsNothing);
+        expect(find.text(context.uiCopy('Save multiple filter presets')),
+            findsNothing);
+        expect(find.text(context.uiCopy('Unlimited profile browsing')),
+            findsOneWidget);
       }
     });
   }

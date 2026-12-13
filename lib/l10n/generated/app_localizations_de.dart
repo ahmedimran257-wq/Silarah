@@ -2042,7 +2042,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'Profiltipps und eine Erinnerung nach 7 Tagen Abwesenheit';
+      'Profiltipps und gelegentliche Erinnerungen ab 3 Tagen Abwesenheit';
 
   @override
   String get settings_notify_boostReminders => 'Boost-Erinnerungen';
@@ -2942,4 +2942,90 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'Tarif wechseln';
+
+  @override
+  String get search_location => 'Standort';
+
+  @override
+  String get search_activity => 'Aktivität';
+
+  @override
+  String get search_plans => 'Heiratspläne';
+
+  @override
+  String get search_details => 'Persönliche Angaben';
+
+  @override
+  String get search_faith => 'Glaube und Vertrauen';
+
+  @override
+  String get search_family => 'Familie und Kultur';
+
+  @override
+  String get search_recent => 'Kürzlich aktiv';
+
+  @override
+  String get search_joined => 'Neu dabei';
+
+  @override
+  String get search_week => 'Letzte 7 Tage';
+
+  @override
+  String get search_fortnight => 'Letzte 14 Tage';
+
+  @override
+  String get search_month => 'Letzte 30 Tage';
+
+  @override
+  String get search_radius => 'Umkreis';
+
+  @override
+  String get search_timeline => 'Geplante Heirat';
+
+  @override
+  String get search_asap => 'So bald wie möglich';
+
+  @override
+  String get search_sixMonths => '6 Monate';
+
+  @override
+  String get search_year => '1 Jahr';
+
+  @override
+  String get search_twoYears => '2 Jahre oder mehr';
+
+  @override
+  String get search_unsure => 'Noch unsicher';
+
+  @override
+  String get search_relocate => 'Umzugsbereit';
+
+  @override
+  String get search_discuss => 'Verhandelbar';
+
+  @override
+  String get search_save => 'Suche speichern';
+
+  @override
+  String get search_name => 'Name der Suche';
+
+  @override
+  String get search_full =>
+      'Drei Suchen gespeichert. Lösche eine, um eine neue zu speichern.';
+
+  @override
+  String get search_failed =>
+      'Speichern fehlgeschlagen. Bitte erneut versuchen.';
+
+  @override
+  String get search_free => 'Alle Filter sind kostenlos';
+
+  @override
+  String get search_remove => 'Gespeicherte Suche löschen';
+
+  @override
+  String get search_saved => 'Gespeicherte Suchen';
+
+  @override
+  String get search_duplicate => 'Name bereits vergeben';
 }

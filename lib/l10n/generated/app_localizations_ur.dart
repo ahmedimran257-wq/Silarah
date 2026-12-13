@@ -2028,7 +2028,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get settings_notify_activityNudgesSub =>
-      'پروفائل مکمل کرنے کی تجاویز اور 7 دن غیر فعال رہنے پر یاد دہانی';
+      'پروفائل کے لیے تجاویز اور ۳ دن کی غیر حاضری کے بعد کبھی کبھار یاد دہانیاں';
 
   @override
   String get settings_notify_boostReminders => 'یاد دہانیوں کو فروغ دیں۔';
@@ -2914,4 +2914,89 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get subscription_switchConfirmButton => 'پلان تبدیل کریں';
+
+  @override
+  String get search_location => 'مقام';
+
+  @override
+  String get search_activity => 'سرگرمی';
+
+  @override
+  String get search_plans => 'نکاح کا منصوبہ';
+
+  @override
+  String get search_details => 'ذاتی تفصیلات';
+
+  @override
+  String get search_faith => 'دین اور اعتماد';
+
+  @override
+  String get search_family => 'خاندان اور ثقافت';
+
+  @override
+  String get search_recent => 'حال ہی میں فعال';
+
+  @override
+  String get search_joined => 'نئے ارکان';
+
+  @override
+  String get search_week => 'گزشتہ 7 دن';
+
+  @override
+  String get search_fortnight => 'گزشتہ 14 دن';
+
+  @override
+  String get search_month => 'گزشتہ 30 دن';
+
+  @override
+  String get search_radius => 'فاصلے کی حد';
+
+  @override
+  String get search_timeline => 'نکاح کا وقت';
+
+  @override
+  String get search_asap => 'جلد از جلد';
+
+  @override
+  String get search_sixMonths => '6 ماہ';
+
+  @override
+  String get search_year => '1 سال';
+
+  @override
+  String get search_twoYears => '2 سال یا زیادہ';
+
+  @override
+  String get search_unsure => 'ابھی طے نہیں';
+
+  @override
+  String get search_relocate => 'دوسری جگہ منتقل ہونے پر آمادہ';
+
+  @override
+  String get search_discuss => 'بات چیت ہو سکتی ہے';
+
+  @override
+  String get search_save => 'تلاش محفوظ کریں';
+
+  @override
+  String get search_name => 'تلاش کا نام';
+
+  @override
+  String get search_full =>
+      'تین تلاشیں محفوظ ہیں۔ نئی تلاش محفوظ کرنے کے لیے ایک حذف کریں۔';
+
+  @override
+  String get search_failed => 'تبدیلیاں محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get search_free => 'تمام فلٹرز مفت ہیں';
+
+  @override
+  String get search_remove => 'محفوظ تلاش حذف کریں';
+
+  @override
+  String get search_saved => 'محفوظ تلاشیں';
+
+  @override
+  String get search_duplicate => 'یہ نام پہلے سے استعمال میں ہے';
 }

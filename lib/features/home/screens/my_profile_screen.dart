@@ -40,7 +40,6 @@ import 'settings_screen.dart';
 import 'subscription_screen.dart';
 import 'profile_views_screen.dart';
 import 'profile_detail_screen.dart';
-import 'notifications_screen.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/services/profile_photo_service.dart';
 import '../../../core/services/profile_view_service.dart';
@@ -580,11 +579,8 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                       settingsAttention: unseenReplies > 0,
                       unseenViewCount: _unseenViewCount,
                       onProfileViews: _openProfileViews,
-                      onNotifications: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const NotificationsScreen(),
-                        ),
-                      ),
+                      onNotifications: () =>
+                          context.push(AppRoutes.notifications),
                       onSettings: () async {
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(

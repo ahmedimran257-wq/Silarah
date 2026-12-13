@@ -41,6 +41,12 @@ class AccountStandingState extends Equatable {
         _ => false,
       };
 
+  // A voluntary pause hides discovery without treating the member as banned.
+  // The initial, unknown state is resolved by the normal server readiness check.
+  bool get blocksDiscovery =>
+      showsPersistentNotice ||
+      (kind == AccountStandingKind.active && !hasPublishedPhoto);
+
   AccountStandingState copyWith({
     AccountStandingKind? kind,
     bool? hasPublishedPhoto,

@@ -1171,6 +1171,16 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    // Stop ring polling and invalidate any status request already in flight.
+    _begin();
+    if (_observing) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observing = false;
+    }
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
     unawaited(_platformEvents?.cancel());
     super.dispose();
   }

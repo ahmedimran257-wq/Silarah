@@ -44,7 +44,10 @@ void main() {
     expect(screen, contains('cubit.state.isRestricted'));
     expect(screen, contains("ValueKey('discovery-restricted')"));
     // Lifting the restriction reloads instead of reusing stale cards.
-    expect(screen, contains('previous.isRestricted && !current.isRestricted'));
+    expect(screen,
+        contains('previous.blocksDiscovery != current.blocksDiscovery'));
+    expect(screen, contains('feed.discardViewerCards()'));
+    expect(screen, contains('feed.refreshAfterViewerPublication()'));
   });
 
   test('Settings loads the blocked count instead of assuming none', () {
