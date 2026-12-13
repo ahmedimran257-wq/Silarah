@@ -7,7 +7,13 @@ assert.equal(profile(false).status, "pending");
 assert.equal(profile(true, "profile_hidden").status, "pending");
 const hidden = profile(false, "profile_paused", "approved_primary_photo_missing");
 assert.equal(hidden.status, "hidden");
-assert.match(hidden.message, /resume in Settings/);
+assert.match(hidden.message, /Profile paused/);
+assert.doesNotMatch(hidden.message, /resume/);
+assert.match(profile(false, "profile_paused").message, /resume in Settings/);
+for (const blocker of ["account_deleted", "account_banned", "account_shadowbanned", "onboarding_incomplete"]) {
+  assert.doesNotMatch(profile(false, "profile_paused", blocker).message, /resume/);
+}
+assert.equal(profile(false, "profile_paused", "account_deleted").status, "deleted");
 assert.match(hidden.message, /approved main photo/);
 assert.match(profile(false, "account_shadowbanned").message, /moderation/);
 assert.equal(profile(false, "new_reason").message, "new reason");

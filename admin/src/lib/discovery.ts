@@ -1,12 +1,11 @@
 import type { DiscoveryEligibilityRow, ScheduledJobs } from "./operations";
 
 const reasonLabels: Record<string, string> = {
-  profile_hidden: "Profile hidden. Check the member’s pause setting.",
-  profile_paused: "Profile paused. The member can resume in Settings.",
+  profile_hidden: "Profile hidden.",
+  profile_paused: "Profile paused.",
   profile_suspended: "Profile suspended.",
   onboarding_incomplete: "Signup is incomplete.",
-  profile_not_approved: "Profile approval is pending.",
-  account_deleted: "Account deleted.",
+  profile_not_approved: "Profile has no approval yet.",
   account_banned: "Account banned.",
   account_shadowbanned: "Account restricted by moderation.",
   approved_primary_photo_missing: "An active, approved main photo is missing. Other approved photos cannot replace it.",
@@ -21,6 +20,14 @@ export function discoveryStatus(profile: Pick<DiscoveryEligibilityRow, "eligible
   }
   if (profile.eligible || reasons.length === 0) {
     return { label: "Check profile", status: "pending", message: "Eligibility could not be confirmed. Review this member’s account." };
+  }
+  // Deletion also sets visibility to paused. Only suggest Settings when
+  // the pause is the sole reason the server gives for exclusion.
+  if (reasons.includes("account_deleted")) {
+    return { label: "Deleted", status: "deleted", message: "Account deleted. Excluded from the eligibility count." };
+  }
+  if (reasons.length === 1 && reasons[0] === "profile_paused") {
+    return { label: "Paused", status: "hidden", message: "Profile paused. The member can resume in Settings." };
   }
   return {
     label: "Hidden",

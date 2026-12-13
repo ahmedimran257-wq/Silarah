@@ -277,6 +277,7 @@ async function DiscoveryCheck({ query }: { query: string }) {
   const profiles = await getDiscoveryEligibility(query);
   const results = profiles.map((profile) => ({ profile, result: discoveryStatus(profile) }));
   const eligible = results.filter(({ result }) => result.status === "visible").length;
+  const deleted = results.filter(({ result }) => result.status === "deleted").length;
   return (
     <div className="stack">
       <div className="notice">
@@ -291,7 +292,11 @@ async function DiscoveryCheck({ query }: { query: string }) {
         <Suspense fallback={null}>
           <SearchField label="Find a profile" placeholder="Name, profile ID or member ID" resetParams={[]} />
         </Suspense>
-        <span className="muted">{eligible} of {results.length} eligible · {query.trim() ? "Up to 25 matching profiles" : "Newest 25 profiles"}</span>
+        <span className="muted">
+          {results.length > deleted ? `${eligible} of ${results.length - deleted} eligible` : "No current profiles"}
+          {deleted > 0 ? ` · ${deleted} deleted ${deleted === 1 ? "account" : "accounts"} excluded` : ""}
+          {" · "}{query.trim() ? "Up to 25 matching records" : "Up to 25 newest records"}
+        </span>
       </div>
       <section className="card">
         {profiles.length === 0 ? (
