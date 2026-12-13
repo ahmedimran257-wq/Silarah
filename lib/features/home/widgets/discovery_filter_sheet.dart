@@ -129,11 +129,12 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   Future<void> _loadPresets() async {
     try {
       final presets = await FilterPresetService.load();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _presets = presets;
           _loadingPresets = false;
         });
+      }
     } catch (_) {
       if (mounted) _feedback(AppLocalizations.of(context).search_failed);
     }
