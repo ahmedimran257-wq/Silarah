@@ -35,14 +35,16 @@ sign-in with a verified email or Continue with Google.
 
 ## 2. Status (13 December 2026)
 
-**Production backend updated on 13 December. Play approval still required from the owner.**
+**Production backend updated and Android 1.1.5+50700 published on 13 December.**
 Migrations 362 and 363 are installed on both environments. The production
 functions match staging, the automatic pause job is gone and the daily
-reminder job is present. Android 1.1.4+50600 is the last confirmed Play
-version. It can still show the older Premium locks. The signed
-1.1.5+50700 bundle passed bundletool, manifest and upload certificate
-checks. It is stored outside Git. Do not upload, submit or tag it until
-the owner confirms the Play release.
+reminder job is present. With owner approval, the signed bundle was sent
+to Google Play at 3:13 pm IST for the India production track (100%).
+The submission included English, Hindi and Urdu listings and release
+notes, eight phone screenshots and the artwork declaration. Play Console
+confirmed the production release and store listing as **Published**.
+The annotated tag `release-50700` identifies the uploaded build.
+The signed bundle is stored outside Git.
 
 Migration 363 follows 362. It
 allows the same Discovery filters for both plans, including distance,
@@ -58,15 +60,18 @@ Run `supabase/tests/inactivity_discovery_test.sql` against installed 363.
 The notification inventory accepts both new windows.
 
 The English, Hindi and Urdu home pages use the garden artwork, a
-script-free app tour and membership comparison. They label the new
-filters as upcoming in 1.1.5. After verifying 50700 is live in India,
-change those labels on all three home pages, pricing, India and women's
-guides, llms.txt, structured data, sitemap dates and the matching tests.
-The three listing drafts, whats-new-50700.txt and eight phone graphics
-are in release/play-store. The second image is a OnePlus staging capture
-of the filter sheet. Check the AI artwork declaration when uploading.
-Test the Play-installed update over 50600, including free filters, saved
-searches, Premium cards, manual pause and reminder navigation.
+script-free app tour and membership comparison. The site describes free
+filters and saved searches from Android 1.1.5 onwards. Version 1.1.4
+can still show Premium locks. Store assets are in `release/play-store`.
+The OnePlus updated from 50600 to 50700 through Google Play. Installation
+is confirmed. Verify free filters, saved searches, Premium cards, manual
+pause and reminder navigation separately on the Play build.
+
+In the staff panel, open **Moderation → Discovery eligibility** or
+**Check Discovery** on a member review. Eligibility describes the
+profile before viewer filters, blocks and daily limits. **System health**
+shows the reminder schedule and flags a reactivated automatic pause job.
+Run `npm run test:discovery` in `admin/` to check these diagnostics.
 
 **Production activity changes.** Migration 362 retires the 30-day
 automatic pause without changing existing visibility. Discovery gives recent
@@ -146,8 +151,9 @@ then the admin-panel improvements (free-plan limits card, email alerts).
    `config/prod.local.json`). **Never** add `SILARAH_PERF_LOG` to a release
    build; it is only for measurement APKs.
 4. Phone test APKs must use `--split-per-abi` (arm64 versionCode = base + 2000).
-5. Upload the AAB to the Play closed-testing track. Managed publishing is off,
-   so an approved review goes live automatically.
+5. With owner approval, upload the AAB to the agreed Play track. Production
+   is India only. Managed publishing is off, so an approved review goes
+   live automatically.
 6. Tag the commit `release-<versionCode>` and push the tag.
 
 Device testing: use the physical OnePlus test phone over adb. **No Android

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SubmitButton } from "@/components/client-ui";
 import { MemberCallHistoryTable, MemberCallWalletCard } from "@/components/member-calls";
 import { EmptyState, NoAccess, PageHeader, StatusPill, formatDate, formatDateTime, relativeTime } from "@/components/ui";
-import { can } from "@/lib/access";
+import { can, canAccess } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
 import { callResult, reportReason, talkTime } from "@/lib/labels";
 import { getMemberAccountState, getMemberCallHistory, getMemberCallWallet, getMemberNotes, getMemberReview, getReportCallContext, type MemberAccountState, type MemberCallRow, type MemberCallWallet, type MemberNote, type MemberReview, type MemberReviewPhoto, type ReportCallContext } from "@/lib/operations";
@@ -175,6 +175,11 @@ export default async function MemberReviewPage({
         {review.hasVerificationBadge ? <span className="pill ok"><BadgeCheck size={12} /> Photo verified</span> : <span className="pill plain">Not photo verified</span>}
         <StatusPill status={review.subscriptionStatus || "none"} label={!review.subscriptionStatus || review.subscriptionStatus === "none" ? "Free" : undefined} />
         <span className="pill plain">{review.completenessScore ?? 0}% complete</span>
+        {canAccess(admin.role, "moderation") ? (
+          <Link className="btn btn-sm" href={`/moderation?tab=discovery&q=${review.userId}`} prefetch={false}>
+            <UserRoundSearch size={14} /> Check Discovery
+          </Link>
+        ) : null}
         {review.approvedAt ? <span className="pill plain">approved {formatDate(review.approvedAt)}</span> : <span className="pill warn">Not approved for Discover</span>}
         {review.deletedAt ? <span className="pill danger">Account deleted {formatDate(review.deletedAt)}</span> : null}
         {review.suspendedReason ? <span className="pill danger">Suspended: {review.suspendedReason}</span> : null}

@@ -23,7 +23,7 @@ export default async function MatchesPage() {
         <Stat label="Interests · 30 days" value={m.interestsThirtyDays} icon={Sparkles} />
         <Stat label="Accepted · 30 days" value={m.acceptedThirtyDays} hint={acceptance === null ? undefined : `${acceptance}% acceptance`} icon={Sparkles} />
         <Stat label="Messages · 30 days" value={m.messagesThirtyDays} icon={MessageCircle} />
-        <Stat label="In Discover now" value={m.discoveryProfiles} icon={Users} />
+        <Stat label="Eligible for Discover" value={m.discoveryProfiles} hint="Before individual filters and blocks" icon={Users} />
       </div>
 
       <section className="card">

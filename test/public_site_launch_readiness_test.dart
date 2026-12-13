@@ -41,12 +41,12 @@ void main() {
     }
   });
 
-  test('website separates upcoming free filters from paid browsing', () {
-    for (final (file, free, upcoming, filters, saves, oldClaim) in [
+  test('free filter access is versioned separately from daily browsing', () {
+    for (final (file, free, version, filters, saves, oldClaim) in [
       (
         'site/index.html',
         'state, city or village for free',
-        'Coming in 1.1.5',
+        'Free in Android 1.1.5 and later',
         'All Discovery filters are free',
         'three searches per account on this device',
         'Distance radius and trust filters'
@@ -54,7 +54,7 @@ void main() {
       (
         'site/pricing/index.html',
         'state, city or village for free',
-        'Coming in 1.1.5',
+        'Free in Android 1.1.5 and later',
         'All Discovery filters are free',
         'three searches per account on this device',
         'Save multiple filter presets'
@@ -62,7 +62,7 @@ void main() {
       (
         'site/hi/index.html',
         'पूरे भारत में मुफ़्त',
-        'आने वाले संस्करण 1.1.5 में',
+        'Android 1.1.5 और उसके बाद के संस्करणों में',
         'सभी फ़िल्टर मुफ़्त हैं',
         'तीन खोजें',
         'दूरी का दायरा और भरोसे से जुड़े फ़िल्टर'
@@ -70,7 +70,7 @@ void main() {
       (
         'site/ur/index.html',
         'پورے بھارت میں مفت',
-        'آنے والے ورژن 1.1.5 میں',
+        'اینڈرائیڈ <bdi>1.1.5</bdi> اور اس کے بعد کے ورژنز میں',
         'تمام فلٹرز مفت ہیں',
         'تین تلاشیں',
         'فاصلے کی حد اور اعتماد کے فلٹر'
@@ -78,10 +78,46 @@ void main() {
     ]) {
       final html = File(file).readAsStringSync().split('<body>').last;
       final beforePremium = html.split('<article class="premium-card">').first;
-      for (final fact in [free, upcoming, filters, saves]) {
+      for (final fact in [free, version, filters, saves]) {
         expect(beforePremium, contains(fact), reason: file);
       }
       expect(html, isNot(contains(oldClaim)), reason: file);
+    }
+  });
+
+  test('versioned filter guidance stays consistent across guides and metadata',
+      () {
+    for (final file in [
+      'site/index.html',
+      'site/hi/index.html',
+      'site/ur/index.html',
+      'site/pricing/index.html',
+      'site/llms.txt',
+      'site/muslim-matrimony-india/index.html',
+      'site/muslim-matrimony-for-women/index.html',
+      'site/muslim-matrimony-hyderabad/index.html',
+    ]) {
+      final text = File(file).readAsStringSync();
+      expect(text, contains('1.1.5'), reason: file);
+      for (final stale in [
+        'coming in 1.1.5',
+        'upcoming 1.1.5',
+        'upcoming android 1.1.5',
+        'pending google play release',
+        'with premium, you can also search within a distance',
+      ]) {
+        expect(text.toLowerCase(), isNot(contains(stale)), reason: file);
+      }
+    }
+    for (final (page, answer) in [
+      ('hyderabad', 'filter by distance for free'),
+      ('for-women', 'From Android 1.1.5, all Discovery filters are free'),
+    ]) {
+      final html =
+          File('site/muslim-matrimony-$page/index.html').readAsStringSync();
+      final parts = html.split('</head>');
+      expect(parts.first, contains(answer), reason: 'FAQ schema on $page');
+      expect(parts.last, contains(answer), reason: 'Visible FAQ on $page');
     }
   });
 

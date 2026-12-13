@@ -1,10 +1,11 @@
-import { Camera, CircleCheck, Eye, Flag, MessageSquareWarning, Phone, SearchCheck, UserRoundSearch } from "lucide-react";
+import { Camera, Eye, Flag, MessageSquareWarning, Phone, SearchCheck, UserRoundSearch } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SearchField, SubmitButton } from "@/components/client-ui";
 import { EmptyState, NoAccess, PageHeader, StatusPill, formatDateTime } from "@/components/ui";
 import { formatCount } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
+import { discoveryStatus } from "@/lib/discovery";
 import { messageReason, reportReason, reportReasonOrder } from "@/lib/labels";
 import {
   getDiscoveryEligibility,
@@ -53,7 +54,9 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
       <PageHeader
         eyebrow="Trust & safety"
         title="Moderation"
-        lede="Oldest items first. Opening a decision claims it for 15 minutes so two moderators never act on the same report."
+        lede={tab === "discovery"
+          ? "Check whether a profile can appear in Discover. Each viewer’s filters, blocks and remaining daily views affect which cards appear."
+          : "Oldest items first. Opening a decision claims it for 15 minutes so two moderators never act on the same report."}
       />
 
       <nav className="tabs" aria-label="Moderation queues">
@@ -272,36 +275,42 @@ async function PhotosQueue({ returnTo }: { returnTo: string }) {
 
 async function DiscoveryCheck({ query }: { query: string }) {
   const profiles = await getDiscoveryEligibility(query);
+  const results = profiles.map((profile) => ({ profile, result: discoveryStatus(profile) }));
+  const eligible = results.filter(({ result }) => result.status === "visible").length;
   return (
     <div className="stack">
+      <div className="notice">
+        <SearchCheck size={18} aria-hidden />
+        <div>
+          <strong>Across India by default</strong>
+          <p>From Android 1.1.5, all filters are free. Each account can save three searches on the member’s device. If a filter is locked, check the app version before suggesting an update.</p>
+          <p>Free members can browse 15 profiles a day. An approved, active main photo is required even when private. Recent activity affects order. Inactivity alone never pauses a profile.</p>
+        </div>
+      </div>
       <div className="toolbar">
         <Suspense fallback={null}>
           <SearchField label="Find a profile" placeholder="Name, profile ID or member ID" resetParams={[]} />
         </Suspense>
-        <span className="muted">Why a profile is or is not shown in Discover. 25 newest when no search is given.</span>
+        <span className="muted">{eligible} of {results.length} eligible · {query.trim() ? "Up to 25 matching profiles" : "Newest 25 profiles"}</span>
       </div>
       <section className="card">
         {profiles.length === 0 ? (
           <EmptyState icon={SearchCheck} title="No profiles found">Check the spelling, or paste a full profile or member ID.</EmptyState>
         ) : (
           <div className="list">
-            {profiles.map((profile) => (
+            {results.map(({ profile, result }) => (
               <article className="list-item" key={profile.profile_id}>
                 <div>
-                  <h3>{profile.member_name || "Unnamed member"}</h3>
+                  <h3><Link className="link" href={`/users/${profile.user_id}`} prefetch={false}>{profile.member_name || "Unnamed member"}</Link></h3>
                   <div className="meta">
                     <span>{profile.gender}</span>
                     <span>{profile.approved_photo_count} approved {profile.approved_photo_count === 1 ? "photo" : "photos"}</span>
                     <span>joined {formatDateTime(profile.created_at)}</span>
                   </div>
-                  {profile.exclusion_reasons.length > 0 ? (
-                    <p className="muted">Hidden because: {profile.exclusion_reasons.map((reason) => reason.replaceAll("_", " ")).join(", ")}</p>
-                  ) : (
-                    <p className="row muted"><CircleCheck size={14} /> Shown in Discover</p>
-                  )}
+                  <p className="muted">{result.message}</p>
                   {profile.diagnostic_notes.length > 0 ? <p className="faint">{profile.diagnostic_notes.map((note) => note.replaceAll("_", " ")).join(", ")}</p> : null}
                 </div>
-                <div className="aside"><StatusPill status={profile.eligible ? "visible" : "hidden"} label={profile.eligible ? "Eligible" : "Hidden"} /></div>
+                <div className="aside"><StatusPill status={result.status} label={result.label} /></div>
               </article>
             ))}
           </div>

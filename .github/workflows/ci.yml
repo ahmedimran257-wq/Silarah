@@ -106,6 +106,8 @@ jobs:
         run: npm run lint
       - name: Test private session cache headers
         run: npm run test:session-cache
+      - name: Check Discovery eligibility and reminder diagnostics
+        run: npm run test:discovery
       - name: Typecheck admin panel
         run: npm run typecheck
       - name: Build admin panel

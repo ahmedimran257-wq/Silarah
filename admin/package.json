@@ -8,6 +8,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "test:security-headers": "node scripts/verify-security-headers.mjs",
+    "test:discovery": "node scripts/test-discovery.mjs",
     "test:session-cache": "node scripts/test-session-cache.mjs && node scripts/test-mfa-boundary.mjs",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "start": "next start",

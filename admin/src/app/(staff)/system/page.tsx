@@ -1,6 +1,7 @@
 import { Activity, BellRing, Clock, Gauge, Languages } from "lucide-react";
 import { EmptyState, PageHeader, Stat, formatDateTime } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
+import { reminderHealth } from "@/lib/discovery";
 import { getLocalizationOverview, getScheduledJobs, getSystemHealth, type ScheduledJobs } from "@/lib/operations";
 
 export const metadata = { title: "System health" };
@@ -79,7 +80,7 @@ function FreePlanLimits({ plan }: { plan: FreePlan }) {
   return (
     <section className="card" aria-labelledby="free-plan-title">
       <div className="card-head">
-        <h2 id="free-plan-title"><Gauge size={16} /> Free plan limits</h2>
+        <h2 id="free-plan-title"><Gauge size={16} /> Supabase free plan limits</h2>
         <span className="muted">
           {n(plan.onlineNow)} online now · peak {n(plan.peakOnline24h)} in 24 h
         </span>
@@ -139,6 +140,7 @@ export default async function SystemPage() {
       ))}
 
       <ActiveAlerts scheduled={scheduled} />
+      <ReminderStatus scheduled={scheduled} />
       <ScheduledJobsCard scheduled={scheduled} />
 
       <section className="card">
@@ -203,6 +205,24 @@ function ActiveAlerts({ scheduled }: { scheduled: ScheduledJobs | null }) {
             ))}
           </ul>
         )}
+      </div>
+    </section>
+  );
+}
+
+function ReminderStatus({ scheduled }: { scheduled: ScheduledJobs | null }) {
+  const health = reminderHealth(scheduled);
+  const job = scheduled?.jobs.find((item) => item.name === "process_member_reminders_daily");
+  return (
+    <section className="card" aria-labelledby="reminder-title">
+      <div className="card-head">
+        <h2 id="reminder-title"><BellRing size={16} /> Activity reminders</h2>
+        <span className={health.warning ? "pill warn" : "pill ok"}>{health.label}</span>
+      </div>
+      <div className="card-body">
+        <p>{health.detail}</p>
+        {job?.last_run_at ? <p className="cell-sub">Last run · {formatDateTime(job.last_run_at)} · {job.last_status ?? "Status unknown"}</p> : null}
+        <p className="cell-sub">Reminders are due on days 3 and 7, on day 14 for profiles with missing details, then every 30 days. Manual pause, notification settings and quiet hours apply.</p>
       </div>
     </section>
   );
