@@ -33,7 +33,29 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (13 December 2026)
+## 2. Status (14 December 2026)
+
+**Staging only — signup reminders and legacy pause invitations.** Migration
+364 is installed on staging. Production remains at 363 and requires owner
+approval. No Android code changed. The existing daily job uses the activity
+reminder preference, quiet hours and a shared 72-hour cooldown. A registered
+device is required for signup reminders. Unfinished signups can receive
+at most two, after 24 and 120 hours away. A late first run skips earlier
+milestones, and the window ends after 14 days away.
+
+The migration captures old automatic pauses only where the profile write
+matches both the timestamp and transaction of a completed old job. Run
+history expires. If proof is absent, skip the invitation. Never infer
+consent from a date or reset visibility. A new pause cancels the invitation.
+The member chooses **Resume profile**. Both notifications use the Profile
+link already in 50700. The app redirects unfinished signups to their saved step.
+
+Run the rollback tests in `supabase/tests/signup_and_legacy_resume_reminders_test.sql`,
+`inactivity_reminders_test.sql` and `inactivity_discovery_test.sql`. The
+app routing test is `test/signup_reminder_navigation_test.dart`. Staging
+also records versions 267–272 that are absent from this checkout. For the
+staging deployment, fetch its history into an isolated temporary working
+directory and dry-run only the new migration. Do not revert those records.
 
 **Production backend updated and Android 1.1.5+50700 published on 13 December.**
 Migrations 362 and 363 are installed on both environments. The production
