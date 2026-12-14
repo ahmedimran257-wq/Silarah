@@ -35,9 +35,9 @@ sign-in with a verified email or Continue with Google.
 
 ## 2. Status (14 December 2026)
 
-**Staging only — signup reminders and legacy pause invitations.** Migration
-364 is installed on staging. Production remains at 363 and requires owner
-approval. No Android code changed. The existing daily job uses the activity
+**Signup reminders and legacy pause invitations are live.** Migration 364
+is installed on staging and production. No Android code changed. The
+existing daily job runs at 11:45 am IST and uses the activity
 reminder preference, quiet hours and a shared 72-hour cooldown. A registered
 device is required for signup reminders. Unfinished signups can receive
 at most two, after 24 and 120 hours away. A late first run skips earlier
@@ -55,7 +55,10 @@ Run the rollback tests in `supabase/tests/signup_and_legacy_resume_reminders_tes
 app routing test is `test/signup_reminder_navigation_test.dart`. Staging
 also records versions 267–272 that are absent from this checkout. For the
 staging deployment, fetch its history into an isolated temporary working
-directory and dry-run only the new migration. Do not revert those records.
+directory and dry-run only the new migration. Production records migrations
+346 and 347 under timestamp versions. Their SQL matched the numbered files
+at rollout. Match the remote filenames in an isolated copy for future
+deployments. Keep the live migration history intact.
 
 **Production backend updated and Android 1.1.5+50700 published on 13 December.**
 Migrations 362 and 363 are installed on both environments. The production
