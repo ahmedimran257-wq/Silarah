@@ -39,8 +39,13 @@ sign-in with a verified email or Continue with Google.
 and production. No app changes. The installed SQL, twelve function
 definitions and their role permissions matched across environments. All
 production preference scores, Discovery eligibility, profile visibility
-and city assignments matched before and after rollout. The
-existing daily cleanup now keeps 72 hours of successful runs for jobs
+and city assignments matched before and after rollout.
+
+For fresh database builds, the copy of 365 in Git also recognizes the
+multiline statements from migration 283. Both hosted projects used the
+same compact form. Keep their existing migration history. Do not reapply 365.
+
+The daily cleanup now keeps 72 hours of successful runs for jobs
 with at least 12 recent successes. Failures and infrequent jobs keep the
 14-day policy. The private worker ledger stays at 30 days. Postgres can
 reuse deleted space without reducing the disk allocation immediately.

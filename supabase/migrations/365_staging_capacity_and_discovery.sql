@@ -201,38 +201,54 @@ REVOKE ALL ON FUNCTION private.queue_staff_alert_email(text,text)
 
 -- Keep alert deduplication, staff inbox, role checks, backoff, leases and
 -- retention as installed. Every path must agree on which items are deliverable.
+-- Migration 283 has different line breaks in Git and on hosted databases.
+-- Accept only the known statements and require one occurrence across variants.
 DO $mail$
 DECLARE
   change record;
   original text;
+  matched text;
+  occurrences integer;
 BEGIN
   FOR change IN SELECT * FROM (VALUES
     ('private.notify_staff(text,text,uuid,text)',
-     $old$INSERT INTO private.staff_alert_emails(alert_key, message)
+     ARRAY[$old$INSERT INTO private.staff_alert_emails(alert_key, message)
     VALUES (p_email_key, left(p_message, 2000));
-    PERFORM private.invoke_edge_worker('staff-alert-email', 'staff_alert_email_worker');$old$,
+    PERFORM private.invoke_edge_worker('staff-alert-email', 'staff_alert_email_worker');$old$],
      'PERFORM private.queue_staff_alert_email(p_email_key, left(p_message, 2000));'),
     ('private.set_operational_alert(text,text,bigint,boolean)',
-     $old$INSERT INTO private.staff_alert_emails(alert_key, message) VALUES (p_key, left(p_message, 2000));
+     ARRAY[$old$INSERT INTO private.staff_alert_emails(alert_key, message) VALUES (p_key, left(p_message, 2000));
     PERFORM private.invoke_edge_worker('staff-alert-email', 'staff_alert_email_worker');$old$,
+     $old$INSERT INTO private.staff_alert_emails(alert_key, message)
+    VALUES (p_key, left(p_message, 2000));
+    PERFORM private.invoke_edge_worker(
+      'staff-alert-email',
+      'staff_alert_email_worker'
+    );$old$],
      'PERFORM private.queue_staff_alert_email(p_key, left(p_message, 2000));'),
     ('public.claim_staff_alert_emails(integer)',
-     'q.sent_at IS NULL AND q.attempts < 5',
-     'q.sandboxed_at IS NULL AND q.sent_at IS NULL AND q.attempts < 5'),
+     ARRAY['WHERE q.sent_at IS NULL AND q.attempts < 5',
+           E'WHERE q.sent_at IS NULL\n      AND q.attempts < 5'],
+     'WHERE q.sandboxed_at IS NULL AND q.sent_at IS NULL AND q.attempts < 5'),
     ('public.complete_staff_alert_email(bigint,boolean,text)',
-     'WHERE id = p_id;', 'WHERE id = p_id AND sandboxed_at IS NULL;'),
+     ARRAY['WHERE id = p_id;'], 'WHERE id = p_id AND sandboxed_at IS NULL;'),
     ('private.retry_staff_alert_emails()',
-     'WHERE sent_at IS NULL AND attempts < 5',
+     ARRAY['WHERE sent_at IS NULL AND attempts < 5',
+           E'WHERE sent_at IS NULL\n      AND attempts < 5'],
      'WHERE sandboxed_at IS NULL AND sent_at IS NULL AND attempts < 5'),
     ('private.capture_staff_deadline_alerts()',
-     'WHERE e.sent_at IS NULL AND (e.attempts >= 5',
+     ARRAY['WHERE e.sent_at IS NULL AND (e.attempts >= 5'],
      'WHERE e.sandboxed_at IS NULL AND e.sent_at IS NULL AND (e.attempts >= 5')
-  ) AS patches(signature, before_text, after_text)
+  ) AS patches(signature, variants, after_text)
   LOOP
     original := replace(pg_get_functiondef(change.signature::regprocedure), chr(13), '');
-    IF array_length(string_to_array(original, change.before_text), 1) <> 2 THEN
+    SELECT min(fragment), coalesce(sum(cardinality(string_to_array(original, fragment)) - 1), 0)
+    INTO matched, occurrences
+    FROM unnest(change.variants) AS parts(fragment)
+    WHERE strpos(original, fragment) > 0;
+    IF occurrences <> 1 THEN
       RAISE EXCEPTION 'Unexpected staff alert function %', change.signature;
     END IF;
-    EXECUTE replace(original, change.before_text, change.after_text);
+    EXECUTE replace(original, matched, change.after_text);
   END LOOP;
 END $mail$;
