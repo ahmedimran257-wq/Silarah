@@ -35,8 +35,11 @@ sign-in with a verified email or Continue with Google.
 
 ## 2. Status (14 December 2026)
 
-**Staging only, capacity and Discovery.** Migration 365 is installed on
-staging. Production remains at 364 pending approval. No app changes. The
+**Capacity and Discovery are live.** Migration 365 is installed on staging
+and production. No app changes. The installed SQL, twelve function
+definitions and their role permissions matched across environments. All
+production preference scores, Discovery eligibility, profile visibility
+and city assignments matched before and after rollout. The
 existing daily cleanup now keeps 72 hours of successful runs for jobs
 with at least 12 recent successes. Failures and infrequent jobs keep the
 14-day policy. The private worker ledger stays at 30 days. Postgres can
@@ -58,14 +61,18 @@ remain unsent, expire under the existing 30-day policy and cannot be claimed
 or replayed. Member emails are unaffected. For a future approved staging
 mail test, first configure a test-only provider and safe recipients, then
 drop the default on `private.staff_alert_emails.sandboxed_at` for new mail.
-Production must keep the normal NULL default. Never run the staging script
-or the staging index rebuild on production.
+Production has the normal NULL default and the retry job is active.
+Never run the staging script or the staging index rebuild on production.
 
 Run `supabase/tests/capacity_optimization_test.sql`, the Discovery and
 staff alert rollback suites and the full database test suite before rollout.
 Run `python tool/benchmark_staging_discovery.py` for a synthetic comparison.
-The location directory and database passed 72 place checks separately.
-The end-to-end Flutter location test needs a disposable staging session.
+The authenticated Flutter location test passed 72 selections and coordinate
+checks across all 36 states and union territories on staging. Three extra
+signed selections passed without cached city IDs. For a rerun, use a
+disposable staging session for `test/live_staging/india_location_staging_test.dart`.
+Verify deletion by the fixture's exact Auth ID and confirm its sessions and
+app row are gone. Keep synthetic sign-in domains out of the member email field.
 
 **Signup reminders and legacy pause invitations are live.** Migration 364
 is installed on staging and production. No Android code changed. The
