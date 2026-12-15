@@ -161,7 +161,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (key.currentContext == null) return;
     Scrollable.ensureVisible(
       key.currentContext!,
-      duration: const Duration(milliseconds: 400),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
     );
   }
@@ -212,147 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
 
-            // 2. NOTIFICATIONS
-            _SectionHeader(l10n.settings_section_notifications,
-                key: _notificationsKey),
-            BlocConsumer<NotificationPrefsCubit, NotificationPrefsState>(
-              listenWhen: (previous, current) =>
-                  previous.syncEvent != current.syncEvent &&
-                  current.syncError != null,
-              listener: (context, prefs) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: UiText(prefs.syncError!)),
-                );
-              },
-              builder: (context, prefs) => _SettingsCard(children: [
-                _ToggleTile(
-                  icon: Icons.favorite_outline_rounded,
-                  label: l10n.settings_notify_newInterest,
-                  value: prefs.newInterest,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleNewInterest(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: l10n.settings_notify_interestAccepted,
-                  value: prefs.interestAccepted,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleInterestAccepted(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: l10n.settings_notify_newMessage,
-                  value: prefs.newMessage,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleNewMessage(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.visibility_outlined,
-                  label: l10n.settings_notify_profileViews,
-                  caption: l10n.settings_notify_profileViewsSub,
-                  value: prefs.profileView,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleProfileView(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.public_rounded,
-                  label: l10n.settings_notify_profileLive,
-                  caption: l10n.settings_notify_profileLiveSub,
-                  value: prefs.profileLive,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleProfileLive(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.explore_outlined,
-                  label: l10n.settings_notify_compatibleProfiles,
-                  caption: l10n.settings_notify_compatibleProfilesSub,
-                  value: prefs.newCompatibleProfiles,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleNewCompatibleProfiles(v),
-                ),
-                _Divider(),
-                _NavTile(
-                  icon: Icons.calendar_month_outlined,
-                  label: l10n.settings_notify_discoveryDigest,
-                  value: _digestFrequencyLabel(
-                    l10n,
-                    prefs.discoveryDigestFrequency,
-                  ),
-                  onTap: () => _showDiscoveryDigestSheet(context, prefs),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.timer_outlined,
-                  label: l10n.settings_notify_interestExpiring,
-                  value: prefs.interestExpiring,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleInterestExpiring(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.notifications_active_outlined,
-                  label: l10n.settings_notify_activityNudges,
-                  caption: l10n.settings_notify_activityNudgesSub,
-                  value: prefs.inactiveNudge,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleInactiveNudge(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.rocket_launch_outlined,
-                  label: l10n.settings_notify_boostReminders,
-                  caption: l10n.settings_notify_boostRemindersSub,
-                  value: prefs.boostAvailable,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleBoostAvailable(v),
-                ),
-                _Divider(),
-                _ToggleTile(
-                  icon: Icons.auto_awesome_outlined,
-                  label: l10n.settings_notify_festivalGreetings,
-                  caption: l10n.settings_notify_festivalGreetingsSub,
-                  value: prefs.festivalGreetings,
-                  onChanged: (v) => context
-                      .read<NotificationPrefsCubit>()
-                      .toggleFestivalGreetings(v),
-                ),
-                _Divider(),
-                _NavTile(
-                  icon: Icons.bedtime_outlined,
-                  label: l10n.settings_notify_quietHours,
-                  value:
-                      '${_fmtHour(context, prefs.quietStartHour)} – ${_fmtHour(context, prefs.quietEndHour)}',
-                  onTap: () => _changeQuietHours(context, prefs),
-                ),
-              ]),
-            ),
-
-            // Calls (shown once calling is switched on)
-            const CallSettingsSection(),
-
-            // 3. GUARDIAN
-            _SectionHeader(l10n.settings_section_guardian, key: _guardianKey),
-            const _GuardianSection(),
-
-            // 4. PRIVACY
-            _SectionHeader(l10n.settings_section_privacy, key: _privacyKey),
-            const _PrivacySection(),
-
-            // 5. APP
+            // Keep language and appearance within reach.
             _SectionHeader(l10n.settings_section_app),
             _SettingsCard(children: [
               BlocBuilder<ThemeCubit, ThemeSelectionState>(
@@ -403,7 +265,154 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
 
-            // 6. SAFETY
+            // 2. NOTIFICATIONS
+            const SizedBox(height: 16),
+            ExpansionTile(
+                key: _notificationsKey,
+                initiallyExpanded: widget.initialSection == 'notifications',
+                title: UiText.verbatim(l10n.settings_section_notifications,
+                    style: AppTypography.bodyMedium),
+                leading: const Icon(Icons.notifications_none_outlined),
+                collapsedShape: const Border(),
+                shape: const Border(),
+                children: [
+                  BlocConsumer<NotificationPrefsCubit, NotificationPrefsState>(
+                    listenWhen: (previous, current) =>
+                        previous.syncEvent != current.syncEvent &&
+                        current.syncError != null,
+                    listener: (context, prefs) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: UiText(prefs.syncError!)),
+                      );
+                    },
+                    builder: (context, prefs) => _SettingsCard(children: [
+                      _ToggleTile(
+                        icon: Icons.favorite_outline_rounded,
+                        label: l10n.settings_notify_newInterest,
+                        value: prefs.newInterest,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleNewInterest(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.check_circle_outline_rounded,
+                        label: l10n.settings_notify_interestAccepted,
+                        value: prefs.interestAccepted,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleInterestAccepted(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: l10n.settings_notify_newMessage,
+                        value: prefs.newMessage,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleNewMessage(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.visibility_outlined,
+                        label: l10n.settings_notify_profileViews,
+                        caption: l10n.settings_notify_profileViewsSub,
+                        value: prefs.profileView,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleProfileView(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.public_rounded,
+                        label: l10n.settings_notify_profileLive,
+                        caption: l10n.settings_notify_profileLiveSub,
+                        value: prefs.profileLive,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleProfileLive(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.explore_outlined,
+                        label: l10n.settings_notify_compatibleProfiles,
+                        caption: l10n.settings_notify_compatibleProfilesSub,
+                        value: prefs.newCompatibleProfiles,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleNewCompatibleProfiles(v),
+                      ),
+                      _Divider(),
+                      _NavTile(
+                        icon: Icons.calendar_month_outlined,
+                        label: l10n.settings_notify_discoveryDigest,
+                        value: _digestFrequencyLabel(
+                          l10n,
+                          prefs.discoveryDigestFrequency,
+                        ),
+                        onTap: () => _showDiscoveryDigestSheet(context, prefs),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.timer_outlined,
+                        label: l10n.settings_notify_interestExpiring,
+                        value: prefs.interestExpiring,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleInterestExpiring(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.notifications_active_outlined,
+                        label: l10n.settings_notify_activityNudges,
+                        caption: l10n.settings_notify_activityNudgesSub,
+                        value: prefs.inactiveNudge,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleInactiveNudge(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.rocket_launch_outlined,
+                        label: l10n.settings_notify_boostReminders,
+                        caption: l10n.settings_notify_boostRemindersSub,
+                        value: prefs.boostAvailable,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleBoostAvailable(v),
+                      ),
+                      _Divider(),
+                      _ToggleTile(
+                        icon: Icons.auto_awesome_outlined,
+                        label: l10n.settings_notify_festivalGreetings,
+                        caption: l10n.settings_notify_festivalGreetingsSub,
+                        value: prefs.festivalGreetings,
+                        onChanged: (v) => context
+                            .read<NotificationPrefsCubit>()
+                            .toggleFestivalGreetings(v),
+                      ),
+                      _Divider(),
+                      _NavTile(
+                        icon: Icons.bedtime_outlined,
+                        label: l10n.settings_notify_quietHours,
+                        value:
+                            '${_fmtHour(context, prefs.quietStartHour)} – ${_fmtHour(context, prefs.quietEndHour)}',
+                        onTap: () => _changeQuietHours(context, prefs),
+                      ),
+                    ]),
+                  ),
+                ]),
+            // Calls (shown once calling is switched on)
+            const CallSettingsSection(),
+
+            // 3. GUARDIAN
+            _SectionHeader(l10n.settings_section_guardian, key: _guardianKey),
+            const _GuardianSection(),
+
+            // 4. PRIVACY
+            _SectionHeader(l10n.settings_section_privacy, key: _privacyKey),
+            const _PrivacySection(),
+
             _SectionHeader(l10n.settings_section_safety),
             BlocBuilder<BlockReportCubit, BlockReportState>(
               builder: (context, brs) => _SettingsCard(children: [
@@ -445,28 +454,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
 
-            _SectionHeader(l10n.settings_section_legal),
-            _SettingsCard(
-              children: [
-                for (var index = 0;
-                    index < LegalDocuments.all.length;
-                    index++) ...[
-                  _NavTile(
-                    icon: _legalIcon(LegalDocuments.all[index].slug),
-                    label: LegalDocuments.all[index].title,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => LegalDocScreen(
-                          type: LegalDocuments.all[index].slug,
+            const SizedBox(height: 16),
+            ExpansionTile(
+                leading: const Icon(Icons.policy_outlined),
+                collapsedShape: const Border(),
+                shape: const Border(),
+                title: UiText.verbatim(l10n.settings_section_legal,
+                    style: AppTypography.bodyMedium),
+                children: [
+                  _SettingsCard(
+                    children: [
+                      for (var index = 0;
+                          index < LegalDocuments.all.length;
+                          index++) ...[
+                        _NavTile(
+                          icon: _legalIcon(LegalDocuments.all[index].slug),
+                          label: LegalDocuments.all[index].title,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => LegalDocScreen(
+                                type: LegalDocuments.all[index].slug,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                        if (index != LegalDocuments.all.length - 1) _Divider(),
+                      ],
+                    ],
                   ),
-                  if (index != LegalDocuments.all.length - 1) _Divider(),
-                ],
-              ],
-            ),
-
+                ]),
             // 8. DANGER ZONE
             _SectionHeader(l10n.settings_section_dangerZone),
             _SettingsCard(
@@ -2083,15 +2099,10 @@ class _ThemePickerSheet extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               UiText(
-                l10n.settings_theme_chooseTitle,
+                l10n.settings_appearance,
                 style: AppTypography.screenTitle.copyWith(fontSize: 24),
               ),
-              const SizedBox(height: 6),
-              UiText(
-                l10n.settings_theme_chooseSubtitle,
-                style: AppTypography.bodyMuted,
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               _ThemePreviewCard(
                 label: l10n.settings_theme_automatic,
                 description: l10n.settings_theme_automaticDesc,

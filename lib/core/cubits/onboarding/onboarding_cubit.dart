@@ -296,6 +296,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     OnboardingData data, {
     bool locationChanged = false,
     bool locationOnly = false,
+    bool clearIncome = false,
   }) async {
     final previousData = currentData;
     if (!_profileLoaded) {
@@ -314,6 +315,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       data,
       locationChanged: locationChanged,
       locationOnly: locationOnly,
+      clearIncome: clearIncome,
     );
     if (savedData == null) {
       emit(OnboardingError(

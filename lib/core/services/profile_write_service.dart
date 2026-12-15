@@ -388,6 +388,7 @@ class ProfileWriteService {
     OnboardingData data, {
     bool locationChanged = false,
     bool locationOnly = false,
+    bool clearIncome = false,
   }) async {
     if (!_canWrite || _userId == null) {
       return null;
@@ -404,6 +405,12 @@ class ProfileWriteService {
       final fields = locationOnly
           ? <String, dynamic>{}
           : _fullProfileFields(effectiveData);
+      // Null fields normally mean "not loaded". Only an explicit removal
+      // in the editor may clear this private answer.
+      if (clearIncome) {
+        fields['income_bracket'] = null;
+        fields['income_visibility'] = 'hidden';
+      }
       if (locationChanged) {
         // The dedicated bundle RPC commits profile fields, preferences, user
         // resume location and the discovery point in one transaction.
@@ -434,7 +441,8 @@ class ProfileWriteService {
       final committedData = await loadProfile();
       if (committedData == null ||
           (!locationOnly &&
-              !_preferenceFieldsMatch(effectiveData, committedData))) {
+              !_preferenceFieldsMatch(effectiveData, committedData)) ||
+          (clearIncome && committedData.incomeBracketId != null)) {
         OperationalTelemetryService.record(
           'profile_write',
           'preference_readback_mismatch',

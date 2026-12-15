@@ -75,6 +75,8 @@ void main() {
   test('profile activity has priority over account and growth tools', () {
     final activityRail = profile.indexOf('ProfileHeaderActionRail(');
     final accountStanding = profile.indexOf('_ProfileLifecycleCard(');
+    final actions = profile.indexOf('_ProfilePrimaryActions(');
+    final premium = profile.indexOf('const _SubscriptionCard.upgrade()');
     final trustCenter = profile.indexOf('_TrustCenterCard(');
     final boost = profile.indexOf('_BoostSection(');
     final saved = profile.indexOf('_SavedProfilesSection(');
@@ -83,8 +85,13 @@ void main() {
     expect(activityRail, greaterThanOrEqualTo(0));
     expect(activityRail, lessThan(accountStanding));
     expect(profile, isNot(contains('_ProfileViewsSpotlight')));
-    expect(accountStanding, lessThan(trustCenter));
-    expect(boost, lessThan(saved));
+    expect(accountStanding, lessThan(actions));
+    expect(actions, lessThan(premium));
+    expect(premium, lessThan(trustCenter));
+    expect(profile, isNot(contains('_BoostLocked')));
+    expect(profile, contains('if (!showBoost)'));
+    expect(trustCenter, lessThan(saved));
+    expect(saved, lessThan(boost));
     expect(saved, lessThan(referral));
   });
 }

@@ -14,8 +14,13 @@ typedef PhotoLoader = Future<Map<String, String>> Function(
     List<String> ownerUserIds);
 
 class CallLogController extends ChangeNotifier {
-  CallLogController({CallApi? api, PhotoLoader? photos, this.pageSize = 40})
-      : _api = api ?? CallApi.instance,
+  CallLogController({
+    CallApi? api,
+    PhotoLoader? photos,
+    this.pageSize = 40,
+    DateTime Function()? now,
+  })  : _api = api ?? CallApi.instance,
+        _now = now ?? DateTime.now,
         _photos = photos ?? _defaultPhotos {
     CallController.historyVersion.addListener(_onHistoryChanged);
   }
@@ -25,6 +30,7 @@ class CallLogController extends ChangeNotifier {
 
   final CallApi _api;
   final PhotoLoader _photos;
+  final DateTime Function() _now;
   final int pageSize;
 
   CallLogFilter filter = CallLogFilter.all;
@@ -33,14 +39,39 @@ class CallLogController extends ChangeNotifier {
 
   /// Photo URLs the server allows this member to see, by user id.
   final Map<String, String> photoUrls = {};
+  // History, open plans and the Planned filter can need the same avatar.
+  // Share unfinished batches, including across a filter change.
+  final Map<String, Future<Map<String, String>>> _photoLoads = {};
+  final Map<String, DateTime> _retryPhotoAfter = {};
 
   /// All plans (open and past) for the Planned filter.
   List<CallPlan> plans = const [];
+
+  // Planned calls come as a single list. Match the name visible on the card
+  // and never search hidden member details.
+  List<CallPlan> matchingPlans(List<CallPlan> source) {
+    if (query.isEmpty) return source;
+    final name = query.toLowerCase();
+    return source
+        .where((plan) =>
+            !plan.memberUnavailable &&
+            plan.displayName.toLowerCase().contains(name))
+        .toList(growable: false);
+  }
 
   bool loading = false;
   bool loadingMore = false;
   bool hasMore = true;
   bool failed = false;
+
+  // Only an unfiltered first page can establish that no call history exists.
+  // Planned history has its own endpoint and remains reachable either way.
+  bool _emptyHistory = false;
+  bool get useCompactFilters =>
+      _emptyHistory &&
+      query.isEmpty &&
+      !failed &&
+      (filter == CallLogFilter.all || filter == CallLogFilter.planned);
 
   // Rows removed locally while their undo is still possible.
   final Set<String> _pendingHide = {};
@@ -52,8 +83,9 @@ class CallLogController extends ChangeNotifier {
       .where((e) => !_pendingHide.contains(e.requestId))
       .toList(growable: false);
 
-  bool get isEmpty =>
-      filter == CallLogFilter.planned ? plans.isEmpty : visibleEntries.isEmpty;
+  bool get isEmpty => filter == CallLogFilter.planned
+      ? matchingPlans(plans).isEmpty
+      : visibleEntries.isEmpty;
 
   void _onHistoryChanged() => unawaited(load(quiet: true));
 
@@ -61,6 +93,8 @@ class CallLogController extends ChangeNotifier {
   /// screen while it loads.
   Future<void> load({bool quiet = false}) async {
     final generation = ++_generation;
+    // This load supersedes any in-flight next page, including its cleanup.
+    loadingMore = false;
     if (!quiet || entries.isEmpty) {
       loading = true;
       failed = false;
@@ -72,15 +106,16 @@ class CallLogController extends ChangeNotifier {
         if (generation != _generation) return;
         plans = next;
         hasMore = false;
-        unawaited(loadPhotosFor(next
-            .where((p) => !p.memberUnavailable)
-            .map((p) => p.otherUserId)
-            .whereType<String>()));
+        unawaited(loadPlanPhotos(next, generation: generation));
       } else {
-        final next =
-            await _api.log(filter: filter, query: query, limit: pageSize);
+        final requestedQuery = query;
+        final next = await _api.log(
+            filter: filter, query: requestedQuery, limit: pageSize);
         if (generation != _generation) return;
         entries = next;
+        if (filter == CallLogFilter.all && requestedQuery.isEmpty) {
+          _emptyHistory = next.isEmpty;
+        }
         hasMore = next.length >= pageSize;
         unawaited(_loadPhotos(next, generation));
       }
@@ -131,6 +166,7 @@ class CallLogController extends ChangeNotifier {
 
   void setFilter(CallLogFilter next) {
     if (next == filter) return;
+    _searchDebounce?.cancel();
     filter = next;
     entries = const [];
     hasMore = true;
@@ -142,6 +178,10 @@ class CallLogController extends ChangeNotifier {
     if (trimmed == query) return;
     query = trimmed;
     _searchDebounce?.cancel();
+    if (filter == CallLogFilter.planned) {
+      _notify();
+      return;
+    }
     _searchDebounce = Timer(
         const Duration(milliseconds: 280), () => unawaited(load(quiet: true)));
   }
@@ -155,25 +195,72 @@ class CallLogController extends ChangeNotifier {
         generation: generation,
       );
 
-  /// One batched, privacy-checked photo request for members not loaded yet
-  /// (history rows, planned calls).
+  Future<void> loadPlanPhotos(Iterable<CallPlan> plans, {int? generation}) =>
+      loadPhotosFor(
+        plans
+            .where((p) => !p.memberUnavailable)
+            .map((p) => p.otherUserId)
+            .whereType<String>(),
+        generation: generation,
+      );
+
+  // An empty response is a normal outcome for a private or missing
+  // photo. Leave initials in place and retry on a future data refresh.
   Future<void> loadPhotosFor(Iterable<String> userIds,
       {int? generation}) async {
-    final ids = userIds
-        .where((id) => id.isNotEmpty && !photoUrls.containsKey(id))
-        .toSet()
-        .toList(growable: false);
-    if (ids.isEmpty) return;
-    try {
-      final urls = await _photos(ids);
-      if ((generation != null && generation != _generation) || _disposed) {
-        return;
+    if (_disposed) return;
+    final now = _now();
+    _retryPhotoAfter.removeWhere((_, until) => !until.isAfter(now));
+    final needed = userIds
+        .where((id) =>
+            id.isNotEmpty &&
+            !photoUrls.containsKey(id) &&
+            !_retryPhotoAfter.containsKey(id))
+        .toSet();
+    if (needed.isEmpty) return;
+    final fresh = needed.where((id) => !_photoLoads.containsKey(id)).toList();
+    // The signing endpoint accepts at most 50 owners in a batch.
+    for (var i = 0; i < fresh.length; i += 50) {
+      final ids = fresh.skip(i).take(50).toList(growable: false);
+      final load = Future.sync(() => _photos(ids));
+      for (final id in ids) {
+        _photoLoads[id] = load;
       }
-      photoUrls.addAll(urls);
-      _notify();
-    } catch (_) {
-      // Initials stand in for a photo that could not be loaded.
     }
+    final groups = <Future<Map<String, String>>, List<String>>{};
+    for (final id in needed) {
+      (groups[_photoLoads[id]!] ??= []).add(id);
+    }
+    await Future.wait(groups.entries
+        .map((group) => _applyPhotos(group.key, group.value, generation)));
+  }
+
+  Future<void> _applyPhotos(Future<Map<String, String>> load, List<String> ids,
+      int? generation) async {
+    Map<String, String> urls;
+    var retryAfter = const Duration(minutes: 5);
+    try {
+      urls = await load;
+    } catch (_) {
+      urls = const {};
+      retryAfter = const Duration(seconds: 30);
+    } finally {
+      for (final id in ids) {
+        if (identical(_photoLoads[id], load)) _photoLoads.remove(id);
+      }
+    }
+    if (_disposed || (generation != null && generation != _generation)) return;
+    var changed = false;
+    for (final id in ids) {
+      final url = urls[id];
+      if (url == null || url.isEmpty) {
+        _retryPhotoAfter[id] = _now().add(retryAfter);
+      } else if (photoUrls[id] != url) {
+        photoUrls[id] = url;
+        changed = true;
+      }
+    }
+    if (changed) _notify();
   }
 
   /// Removes [row] from view now; [commit] makes it final on the server.
@@ -214,6 +301,8 @@ class CallLogController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _photoLoads.clear();
+    _retryPhotoAfter.clear();
     _searchDebounce?.cancel();
     CallController.historyVersion.removeListener(_onHistoryChanged);
     super.dispose();

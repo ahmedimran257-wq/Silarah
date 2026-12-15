@@ -663,7 +663,10 @@ class _ChatScreenState extends State<ChatScreen>
         final conv = state.conversations
             .where((c) => c.id == widget.conversationId)
             .firstOrNull;
-        if (conv == null) return;
+        if (conv == null) {
+          setState(() => _conversationMissing = true);
+          return;
+        }
         final currentIds = conv.messages.map((message) => message.id).toSet();
         if (_messageSnapshotReady) {
           final incoming = currentIds.difference(_knownMessageIds);

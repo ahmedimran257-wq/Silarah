@@ -6,6 +6,12 @@ import 'digits.dart';
 
 const Map<String, Map<String, String>> callingUiCopy = {
   'ar': {
+    'Updating your call minutes…': 'جارٍ تحديث رصيد دقائق مكالماتك…',
+    'Microphone is off. Try again.': 'الميكروفون مغلق. حاول مرة أخرى.',
+    'Microphone is still on. Try again.':
+        'الميكروفون لا يزال يعمل. حاول مرة أخرى.',
+    'Audio device unavailable. Try again.':
+        'جهاز الصوت غير متاح. حاول مرة أخرى.',
     'A Silarah member': 'عضو في Silarah',
     'Add minutes': 'إضافة دقائق',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -363,6 +369,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'تُستخدم دقائق المتصل فقط، لكل دقيقة تبدأ. الرد لا يستهلك أي دقائق.',
   },
   'bn': {
+    'Updating your call minutes…': 'আপনার কলের মিনিট আপডেট করা হচ্ছে…',
+    'Microphone is off. Try again.': 'মাইক্রোফোন বন্ধ আছে। আবার চেষ্টা করুন।',
+    'Microphone is still on. Try again.':
+        'মাইক্রোফোন এখনও চালু আছে। আবার চেষ্টা করুন।',
+    'Audio device unavailable. Try again.':
+        'অডিও ডিভাইসটি পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।',
     'A Silarah member': 'একজন Silarah সদস্য',
     'Add minutes': 'মিনিট যোগ করুন',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -721,6 +733,13 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'শুধু কলারের মিনিট ব্যবহার হয়, প্রতিটি শুরু হওয়া মিনিট ধরে। কল ধরতে কোনো মিনিট লাগে না।',
   },
   'de': {
+    'Updating your call minutes…':
+        'Deine Gesprächsminuten werden aktualisiert…',
+    'Microphone is off. Try again.': 'Mikrofon aus. Versuche es erneut.',
+    'Microphone is still on. Try again.':
+        'Das Mikrofon ist noch an. Versuche es erneut.',
+    'Audio device unavailable. Try again.':
+        'Audiogerät nicht verfügbar. Versuche es erneut.',
     'A Silarah member': 'Ein Silarah-Mitglied',
     'Add minutes': 'Minuten hinzufügen',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -1091,6 +1110,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Nur die Minuten des Anrufenden werden verbraucht, pro angefangener Minute. Annehmen kostet keine Minuten.',
   },
   'fr': {
+    'Updating your call minutes…': 'Mise à jour de vos minutes d’appel…',
+    'Microphone is off. Try again.': 'Micro coupé. Réessayez.',
+    'Microphone is still on. Try again.':
+        'Le micro est toujours actif. Réessayez.',
+    'Audio device unavailable. Try again.':
+        'Périphérique audio indisponible. Réessayez.',
     'A Silarah member': 'Un membre Silarah',
     'Add minutes': 'Ajouter des minutes',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -1462,6 +1487,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Seules les minutes de l\'appelant sont utilisées, par minute entamée. Répondre n\'utilise aucune minute.',
   },
   'hi': {
+    'Updating your call minutes…': 'आपके कॉल के मिनट अपडेट हो रहे हैं…',
+    'Microphone is off. Try again.': 'माइक्रोफ़ोन बंद है। फिर कोशिश करें।',
+    'Microphone is still on. Try again.':
+        'माइक्रोफ़ोन अभी भी चालू है। फिर कोशिश करें।',
+    'Audio device unavailable. Try again.':
+        'ऑडियो डिवाइस उपलब्ध नहीं है। फिर कोशिश करें।',
     'A Silarah member': 'एक Silarah सदस्य',
     'Add minutes': 'मिनट जोड़ें',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -1819,6 +1850,11 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'सिर्फ़ कॉल करने वाले के मिनट लगते हैं, हर शुरू हुए मिनट के हिसाब से। कॉल उठाने में कोई मिनट नहीं लगता।',
   },
   'id': {
+    'Updating your call minutes…': 'Memperbarui menit panggilan Anda…',
+    'Microphone is off. Try again.': 'Mikrofon mati. Coba lagi.',
+    'Microphone is still on. Try again.': 'Mikrofon masih aktif. Coba lagi.',
+    'Audio device unavailable. Try again.':
+        'Perangkat audio tidak tersedia. Coba lagi.',
     'A Silarah member': 'Seorang anggota Silarah',
     'Add minutes': 'Tambah menit',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -2190,6 +2226,11 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Hanya menit penelepon yang dipakai, per menit yang dimulai. Menjawab tidak memakai menit.',
   },
   'ms': {
+    'Updating your call minutes…': 'Minit panggilan anda sedang dikemas kini…',
+    'Microphone is off. Try again.': 'Mikrofon dimatikan. Cuba lagi.',
+    'Microphone is still on. Try again.': 'Mikrofon masih aktif. Cuba lagi.',
+    'Audio device unavailable. Try again.':
+        'Peranti audio tidak tersedia. Cuba lagi.',
     'A Silarah member': 'Seorang ahli Silarah',
     'Add minutes': 'Tambah minit',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -2563,6 +2604,11 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Hanya minit pemanggil digunakan, bagi setiap minit yang bermula. Menjawab tidak menggunakan minit.',
   },
   'tr': {
+    'Updating your call minutes…': 'Arama dakikalarınız güncelleniyor…',
+    'Microphone is off. Try again.': 'Mikrofon kapalı. Tekrar deneyin.',
+    'Microphone is still on. Try again.': 'Mikrofon hâlâ açık. Tekrar deneyin.',
+    'Audio device unavailable. Try again.':
+        'Ses cihazı kullanılamıyor. Tekrar deneyin.',
     'A Silarah member': 'Bir Silarah üyesi',
     'Add minutes': 'Dakika ekle',
     'Allow full-screen calls for Silarah in Android settings.':
@@ -2928,6 +2974,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Yalnızca arayanın dakikaları, başlayan her dakika için kullanılır. Yanıtlamak dakika harcamaz.',
   },
   'ur': {
+    'Updating your call minutes…': 'آپ کے کال کے منٹ اپ ڈیٹ ہو رہے ہیں…',
+    'Microphone is off. Try again.': 'مائیکروفون بند ہے۔ دوبارہ کوشش کریں۔',
+    'Microphone is still on. Try again.':
+        'مائیکروفون اب بھی آن ہے۔ دوبارہ کوشش کریں۔',
+    'Audio device unavailable. Try again.':
+        'آڈیو ڈیوائس دستیاب نہیں ہے۔ دوبارہ کوشش کریں۔',
     'A Silarah member': 'ایک Silarah رکن',
     'Add minutes': 'منٹ شامل کریں',
     'Allow full-screen calls for Silarah in Android settings.':

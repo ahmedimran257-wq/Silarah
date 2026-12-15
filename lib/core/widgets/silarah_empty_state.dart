@@ -94,6 +94,8 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
   @override
   Widget build(BuildContext context) {
     return Center(
+        child: SingleChildScrollView(
+      primary: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppDimensions.space32,
@@ -101,7 +103,9 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
         ),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 620),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic,
           builder: (context, reveal, child) => Opacity(
             opacity: reveal,
@@ -167,6 +171,7 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
                     ),
                     child: UiText(
                       widget.ctaLabel!,
+                      textAlign: TextAlign.center,
                       style: AppTypography.buttonSecondary.copyWith(
                         color: AppColors.champagneLight,
                       ),
@@ -178,7 +183,7 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

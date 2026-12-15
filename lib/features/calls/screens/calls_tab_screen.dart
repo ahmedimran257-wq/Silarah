@@ -32,7 +32,12 @@ import '../widgets/chat_call_widgets.dart';
 
 class CallsTabScreen extends StatefulWidget {
   const CallsTabScreen(
-      {super.key, this.initialPeerId, this.controller, this.hub});
+      {super.key,
+      this.initialPeerId,
+      this.controller,
+      this.hub,
+      this.onOpenChats});
+  final VoidCallback? onOpenChats;
 
   /// Opens this member's call details once the history has loaded.
   final String? initialPeerId;
@@ -45,16 +50,96 @@ class CallsTabScreen extends StatefulWidget {
   State<CallsTabScreen> createState() => _CallsTabScreenState();
 }
 
-class _CallsTabScreenState extends State<CallsTabScreen> {
+class _CallsTabScreenState extends State<CallsTabScreen>
+    with WidgetsBindingObserver {
   late final CallLogController _log = widget.controller ?? CallLogController();
   late final CallsHub _hub = widget.hub ?? CallsHub.instance;
   final _search = TextEditingController();
   bool _searching = false;
   bool _peerOpened = false;
 
+  // A plan can change on the other phone without a push (for instance a
+  // withdrawn proposal). Only reconcile while an open plan is on screen.
+  Timer? _planCheck;
+  bool _visible = false;
+  bool _resumed = true;
+  bool _checkingPlans = false;
+
+  bool get _planned => _log.filter == CallLogFilter.planned;
+
+  // A rebuild may itself be caused by receiving a photo. Only request
+  // upcoming avatars when the overview changes or becomes visible.
+  void _onOverviewChanged() {
+    _schedulePlanCheck();
+    final plans = _hub.overview?.plans;
+    if (!_visible || !_resumed || _planned || plans == null) return;
+    unawaited(_log.loadPlanPhotos(plans));
+  }
+
+  void _schedulePlanCheck() {
+    final plans = _planned ? _log.plans : _hub.overview?.plans;
+    if (!_visible || !_resumed || plans == null || !plans.any((p) => p.open)) {
+      _planCheck?.cancel();
+      _planCheck = null;
+      return;
+    }
+    if (_checkingPlans) return;
+    _planCheck ??= Timer(const Duration(seconds: 20), _checkPlans);
+  }
+
+  Future<void> _checkPlans() async {
+    _planCheck = null;
+    if (!mounted || !_visible || !_resumed || _checkingPlans) return;
+    _checkingPlans = true;
+    try {
+      if (_planned) {
+        if (!_log.loading) await _log.load(quiet: true);
+      } else {
+        await _hub.refresh();
+      }
+    } finally {
+      _checkingPlans = false;
+      if (mounted) _schedulePlanCheck();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    if (_visible == visible) return;
+    _visible = visible;
+    // The Home tab refreshes the overview, but Planned uses its own endpoint.
+    if (_visible && _planned) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _visible && _resumed && _planned && !_log.loading) {
+          unawaited(_log.load(quiet: true));
+        }
+      });
+    }
+    _onOverviewChanged();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    _onOverviewChanged();
+  }
+
+  void _selectFilter(CallLogFilter next) {
+    if (_planned && next != CallLogFilter.planned) unawaited(_hub.refresh());
+    _log.setFilter(next);
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _resumed = WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    _log.addListener(_schedulePlanCheck);
+    _hub.addListener(_onOverviewChanged);
     unawaited(_log.load().then((_) => _openInitialPeer()));
     // A minute-pack payment still pending from earlier shows on the card.
     unawaited(CallPackPending.instance.load());
@@ -62,6 +147,10 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _planCheck?.cancel();
+    _log.removeListener(_schedulePlanCheck);
+    _hub.removeListener(_onOverviewChanged);
     if (widget.controller == null) _log.dispose();
     _search.dispose();
     super.dispose();
@@ -191,17 +280,10 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_log, _hub, _hub.unseenMissed]),
+      listenable: Listenable.merge([_log, _hub, _hub.rules, _hub.unseenMissed]),
       builder: (context, _) {
         final overview = _hub.overview;
-        if (overview != null) {
-          unawaited(_log.loadPhotosFor(
-            overview.plans
-                .where((p) => !p.memberUnavailable)
-                .map((p) => p.otherUserId)
-                .whereType<String>(),
-          ));
-        }
+        final upcoming = _log.matchingPlans(overview?.plans ?? const []);
         return Column(
           children: [
             _header(context),
@@ -236,8 +318,7 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                             SilarahEntrance(
                               child: CallMinutesCard(
                                 overview: overview,
-                                includedMinutes:
-                                    _hub.rules.value?.includedMinutes ?? 0,
+                                rules: _hub.rules.value,
                                 onTopUp: () async {
                                   await showCallMinutesSheet(context);
                                   unawaited(_hub.refresh());
@@ -254,12 +335,12 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                                     seconds: overview.monthTalkSeconds),
                               ),
                             ],
-                            if (overview.plans.isNotEmpty &&
+                            if (upcoming.isNotEmpty &&
                                 _log.filter != CallLogFilter.planned) ...[
                               const SizedBox(height: AppDimensions.space20),
                               CallDayHeader(
                                   label: context.uiCopy('Planned calls')),
-                              for (final plan in overview.plans) ...[
+                              for (final plan in upcoming) ...[
                                 _planCard(plan, overview),
                                 const SizedBox(height: AppDimensions.space8),
                               ],
@@ -273,8 +354,9 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
                     SliverToBoxAdapter(
                       child: CallFilterBar(
                         selected: _log.filter,
+                        compact: !_searching && _log.useCompactFilters,
                         unseenMissed: _hub.unseenMissed.value,
-                        onSelected: _log.setFilter,
+                        onSelected: _selectFilter,
                       ),
                     ),
                     const SliverToBoxAdapter(
@@ -360,21 +442,28 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
           child: SilarahEmptyState(
               visual: SilarahEmptyVisual.calls,
               title: title,
+              ctaLabel: 'Open chats',
+              onCta: !_searching &&
+                      (_log.filter == CallLogFilter.all ||
+                          _log.filter == CallLogFilter.planned)
+                  ? widget.onOpenChats
+                  : null,
               subtitle: subtitle),
         ),
       ];
     }
     if (_log.filter == CallLogFilter.planned) {
+      final visiblePlans = _log.matchingPlans(_log.plans);
       return [
         SliverPadding(
           padding: pad(),
           sliver: SliverList.separated(
-            itemCount: _log.plans.length,
+            itemCount: visiblePlans.length,
             separatorBuilder: (_, __) =>
                 const SizedBox(height: AppDimensions.space8),
             itemBuilder: (context, i) => SilarahEntrance(
               delay: Duration(milliseconds: (i.clamp(0, 6)) * 40),
-              child: _planCard(_log.plans[i], overview),
+              child: _planCard(visiblePlans[i], overview),
             ),
           ),
         ),
@@ -483,31 +572,34 @@ class _CallsTabScreenState extends State<CallsTabScreen> {
           ),
           const SizedBox(width: AppDimensions.space8),
           const CallingGuideButton(),
-          const SizedBox(width: AppDimensions.space8),
-          SilarahPressable(
-            semanticLabel:
-                context.uiCopy(_searching ? 'Close search' : 'Search calls'),
-            onTap: _toggleSearch,
-            child: AnimatedContainer(
-              duration: AppDimensions.durationTransition,
-              curve: AppCurves.transition,
-              width: AppDimensions.minTouchTarget,
-              height: AppDimensions.minTouchTarget,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceGlass,
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: _searching
-                        ? AppColors.goldBorder
-                        : AppColors.cardBorder),
-              ),
-              child: Icon(
-                _searching ? Icons.close_rounded : Icons.search_rounded,
-                color: AppColors.slateMist,
-                size: AppDimensions.iconSizeLarge,
-              ),
-            ),
-          ),
+          if (_searching || !_log.isEmpty)
+            Padding(
+                padding: const EdgeInsetsDirectional.only(
+                    start: AppDimensions.space8),
+                child: SilarahPressable(
+                  semanticLabel: context
+                      .uiCopy(_searching ? 'Close search' : 'Search calls'),
+                  onTap: _toggleSearch,
+                  child: AnimatedContainer(
+                    duration: AppDimensions.durationTransition,
+                    curve: AppCurves.transition,
+                    width: AppDimensions.minTouchTarget,
+                    height: AppDimensions.minTouchTarget,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceGlass,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: _searching
+                              ? AppColors.goldBorder
+                              : AppColors.cardBorder),
+                    ),
+                    child: Icon(
+                      _searching ? Icons.close_rounded : Icons.search_rounded,
+                      color: AppColors.slateMist,
+                      size: AppDimensions.iconSizeLarge,
+                    ),
+                  ),
+                )),
         ],
       ),
     );

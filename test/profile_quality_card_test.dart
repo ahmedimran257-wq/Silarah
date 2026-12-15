@@ -105,7 +105,8 @@ void main() {
     final calls = _Calls();
     await tester.pumpWidget(_host(_card(calls)));
     await tester.pump(const Duration(milliseconds: 120));
-    expect(find.text('83%'), findsNothing, reason: 'still counting up');
+    expect(find.text('83%'), findsOneWidget,
+        reason: 'the score stays accurate as the ring animates');
 
     await tester.pumpAndSettle();
     expect(find.text('83%'), findsOneWidget);
@@ -127,15 +128,19 @@ void main() {
     await tester.pumpWidget(_host(_card(calls)));
     await tester.pumpAndSettle();
 
+    expect(find.text('Guardian linked'), findsNothing);
+    await tester.tap(find.text('Profile tips'));
+    await tester.pumpAndSettle();
     expect(
         find.text('What helps you appear higher in Discover'), findsOneWidget);
-    expect(find.text('3/4'), findsOneWidget);
-    expect(find.text('1/4'), findsOneWidget, reason: 'only the bio is done');
+    expect(find.text('Approved photos · 3 of 4'), findsOneWidget);
+    expect(find.text('1/4'), findsNothing,
+        reason: 'tips are not a second completion score');
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('A trusted face earns more replies'), findsOneWidget);
 
     await tester.tap(find.text('Verified profile photo'));
-    await tester.tap(find.text('Up to 4 approved photos'));
+    await tester.tap(find.text('Approved photos · 3 of 4'));
     await tester.tap(find.text('A bio of a few lines'));
     await tester.tap(find.text('Guardian linked'));
     expect(
@@ -167,7 +172,9 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('Your profile is complete'), findsOneWidget);
     expect(find.textContaining('Next step'), findsNothing);
-    expect(find.text('4/4'), findsOneWidget);
+    await tester.tap(find.text('Profile tips'));
+    await tester.pumpAndSettle();
+    expect(find.text('Approved photos · 4 of 4'), findsOneWidget);
     expect(find.text('Done'), findsNWidgets(4));
     expect(tester.binding.hasScheduledFrame, isFalse,
         reason: 'the light sweep plays once, never loops');
@@ -234,7 +241,8 @@ void main() {
     expect(screen, contains('ProfileQualityCard('));
     expect(
       screen,
-      contains('step.opensPhotos ? onManagePhotos() : onEditProfile()'),
+      contains(
+          'step.opensPhotos ? onManagePhotos() : onEditProfile(step.section)'),
     );
     expect(screen, contains('onManagePhotos: _openManagePhotos'));
     expect(screen, contains('onEditProfile: _openEditProfile'));

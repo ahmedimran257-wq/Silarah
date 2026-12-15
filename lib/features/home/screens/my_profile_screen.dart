@@ -30,7 +30,7 @@ import '../../../core/services/photo_verification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/silarah_empty_state.dart';
+import '../../../core/widgets/overlays/silarah_dialog.dart';
 import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/buttons/silarah_pressable.dart';
@@ -49,15 +49,57 @@ import '../../onboarding/screens/photo_upload_screen.dart';
 import '../widgets/profile_header_action_rail.dart';
 import '../widgets/profile_quality_card.dart';
 
+extension ProfileStepTarget on ProfileQualityStep {
+  ProfileSection get section => switch (this) {
+        ProfileQualityStep.bio => ProfileSection.about,
+        ProfileQualityStep.deen => ProfileSection.faith,
+        ProfileQualityStep.education => ProfileSection.education,
+        ProfileQualityStep.family => ProfileSection.family,
+        ProfileQualityStep.partnerPreferences => ProfileSection.partner,
+        ProfileQualityStep.income => ProfileSection.income,
+        ProfileQualityStep.languages => ProfileSection.languages,
+        ProfileQualityStep.photo ||
+        ProfileQualityStep.secondPhoto =>
+          ProfileSection.basics,
+      };
+}
+
+Future<bool> confirmProfileSignOut(BuildContext context) async {
+  return await showSilarahDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          backgroundColor: AppColors.surfaceElevated,
+          title:
+              UiText('Sign out of Silarah?', style: AppTypography.screenTitle),
+          content: UiText('Signing out won’t change your visibility settings.',
+              style: AppTypography.bodyMuted),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: UiText.verbatim(
+                    AppLocalizations.of(dialog).common_button_cancel)),
+            TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: UiText('Sign Out',
+                    style: AppTypography.buttonSecondary
+                        .copyWith(color: AppColors.softCoral))),
+          ],
+        ),
+      ) ??
+      false;
+}
+
 // The score is the same server value used by the admin panel and ranking.
 ProfileQualityStep? _nextQualityStep(
   OnboardingData d, {
   required bool hasPrimaryPhoto,
   required int approvedPhotoCount,
 }) {
-  final hasBio = (d.bio?.runes.length ?? 0) >= 50;
+  final hasBio = (d.bio?.trim().runes.length ?? 0) >= 50;
   final hasIslamic = d.deenLevel != null && d.praysFiveDaily != null;
-  final hasEduPro = d.educationLabel != null && d.profession != null;
+  final hasEduPro = d.educationLabel?.trim().isNotEmpty == true &&
+      d.profession?.trim().isNotEmpty == true;
   final hasFamily = d.familyType != null && d.parentsStatus != null;
   final hasPartnerPrefs = d.preferredAgeMin != null;
   final hasSecondPhoto = approvedPhotoCount >= 2;
@@ -73,8 +115,8 @@ ProfileQualityStep? _nextQualityStep(
     (hasFamily, ProfileQualityStep.family),
     (hasPartnerPrefs, ProfileQualityStep.partnerPreferences),
     (hasSecondPhoto, ProfileQualityStep.secondPhoto),
-    (hasIncome, ProfileQualityStep.income),
     (hasLangs, ProfileQualityStep.languages),
+    (hasIncome, ProfileQualityStep.income),
   ].where((item) => !item.$1);
   return missing.isEmpty ? null : missing.first.$2;
 }
@@ -232,10 +274,11 @@ class _MyProfileScreenState extends State<MyProfileScreen>
     await Future.wait([_loadGuardian(), _loadTrustState()]);
   }
 
-  Future<void> _openEditProfile() async {
+  Future<void> _openEditProfile(
+      [ProfileSection section = ProfileSection.basics]) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => const EditProfileScreen(),
+        builder: (_) => EditProfileScreen(initialSection: section),
       ),
     );
     if (changed == true && mounted) await _refreshProfileFromDb(force: true);
@@ -268,6 +311,15 @@ class _MyProfileScreenState extends State<MyProfileScreen>
     Map<int, String> photoSlots;
     try {
       photoSlots = await ProfilePhotoService.instance.getMyPhotoSlots();
+    } on PhotoReadLimited {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+        content: UiText.verbatim(
+            AppLocalizations.of(context).photoReadTemporarilyLimited),
+      ));
+      return;
     } catch (_) {
       if (!mounted) return;
       var offline = false;
@@ -481,6 +533,8 @@ class _MyProfileScreenState extends State<MyProfileScreen>
       );
       if (!mounted || refreshedUrl == null || refreshedUrl.isEmpty) return;
       setState(() => _primaryPhotoUrl = refreshedUrl);
+    } catch (_) {
+      // Retain the avatar placeholder until the next profile refresh.
     } finally {
       _photoRefreshInFlight = false;
     }
@@ -504,30 +558,30 @@ class _MyProfileScreenState extends State<MyProfileScreen>
   }
 
   Future<void> _loadApprovedPhotoCount() async {
-    try {
-      final myUserId = await SupabaseService.currentUserIdOrRefresh();
-      if (myUserId == null) return;
-      final profile = await MyAccountSnapshot.instance.profile(myUserId);
-      final profileId = profile?['id']?.toString();
-      if (profileId == null || profileId.isEmpty) return;
-      final rows = await SupabaseService.client
-          .from('photos')
-          .select('order_index')
-          .eq('profile_id', profileId)
-          .eq('status', 'active')
-          .eq('admin_approved', true)
-          .eq('nsfw_cleared', true);
-      if (mounted) {
-        setState(() {
-          _approvedPhotoCount = rows.length;
-          _hasApprovedPrimary = rows.any((row) => row['order_index'] == 0);
-          _completenessScore =
-              (profile?['completeness_score'] as num?)?.toInt() ?? 0;
-          _photoCountKnown = true;
-        });
-      }
-    } catch (_) {
-      // Keep the last known count; an unreachable server is not zero photos.
+    // Let the shared refresh handler display Retry on a failed first read.
+    // A later failure keeps the last good count and the current actions.
+    final myUserId = await SupabaseService.currentUserIdOrRefresh();
+    if (myUserId == null) throw StateError('Missing profile session');
+    final profile = await MyAccountSnapshot.instance.profile(myUserId);
+    final profileId = profile?['id']?.toString();
+    if (profileId == null || profileId.isEmpty) {
+      throw StateError('Profile unavailable');
+    }
+    final rows = await SupabaseService.client
+        .from('photos')
+        .select('order_index')
+        .eq('profile_id', profileId)
+        .eq('status', 'active')
+        .eq('admin_approved', true)
+        .eq('nsfw_cleared', true);
+    if (mounted) {
+      setState(() {
+        _approvedPhotoCount = rows.length;
+        _hasApprovedPrimary = rows.any((row) => row['order_index'] == 0);
+        _completenessScore =
+            (profile?['completeness_score'] as num?)?.toInt() ?? 0;
+        _photoCountKnown = true;
+      });
     }
   }
 
@@ -643,6 +697,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                     score: _completenessScore,
                     nextStep: _photoCountKnown ? next : null,
                     stepsKnown: _photoCountKnown,
+                    loadingSteps: !_photoCountKnown && !_profileRefreshFailed,
                     data: data,
                     guardianManaged: guardianManaged,
                     hasVerificationBadge: _hasVerificationBadge,
@@ -673,6 +728,8 @@ class _MyProfileScreenState extends State<MyProfileScreen>
 
             const SizedBox(height: AppDimensions.space16),
 
+            const _SubscriptionCard.upgrade(),
+
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: _TrustCenterCard(
@@ -690,17 +747,6 @@ class _MyProfileScreenState extends State<MyProfileScreen>
 
             const SizedBox(height: AppDimensions.space16),
 
-            // Upgrade prompt for members without Premium.
-            const _SubscriptionCard.upgrade(),
-
-            // Boost Section
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _BoostSection(),
-            ),
-
-            const SizedBox(height: AppDimensions.space16),
-
             // Saved profiles section — always shown (empty state if none)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -712,6 +758,9 @@ class _MyProfileScreenState extends State<MyProfileScreen>
             ),
 
             const SizedBox(height: AppDimensions.space16),
+
+            // Only available and already-running boosts need a control.
+            const _BoostSection(),
 
             // Referral is intentionally below personal activity tools. It is a
             // growth action, not part of the member's primary profile workflow.
@@ -819,7 +868,12 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                   label: UiText(context.uiCopy('Sign Out'),
                       style: AppTypography.buttonSecondary
                           .copyWith(color: AppColors.softCoral)),
-                  onPressed: () => context.read<AuthCubit>().signOut(),
+                  onPressed: () async {
+                    if (await confirmProfileSignOut(context) &&
+                        context.mounted) {
+                      await context.read<AuthCubit>().signOut();
+                    }
+                  },
                 ),
               ),
             ),
@@ -1429,6 +1483,8 @@ String _profileActionError(Object error) {
 }
 
 class _BoostSection extends StatefulWidget {
+  const _BoostSection();
+
   @override
   State<_BoostSection> createState() => _BoostSectionState();
 }
@@ -1623,46 +1679,34 @@ class _BoostSectionState extends State<_BoostSection> {
         final isActive = _boostedAt != null;
         final isCoolingDown = _isCoolingDown && !isActive;
 
-        // Without Premium: locked card that opens the plans. A boost that is
-        // already running keeps showing its countdown until it ends.
-        final showAsSubscribed = subState.canBoostProfile(gender) || isActive;
-
-        return AnimatedContainer(
-          duration: AppDimensions.durationTransition,
+        // The invitation above covers free members. Never hide the countdown
+        // for a running boost, even if membership lapses.
+        final showBoost = subState.canBoostProfile(gender) || isActive;
+        if (!showBoost) {
+          return const SizedBox.shrink();
+        }
+        return Container(
+          margin: const EdgeInsets.fromLTRB(24, 0, 24, 16),
           padding: const EdgeInsets.all(AppDimensions.space16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-            gradient: showAsSubscribed
-                ? LinearGradient(
-                    colors: [
-                      AppColors.champagneGold.withValues(alpha: 0.18),
-                      AppColors.champagneGold.withValues(alpha: 0.06),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            color: showAsSubscribed ? null : AppColors.surfaceGlass,
-            border: Border.all(
-              color: showAsSubscribed
-                  ? AppColors.goldBorder
-                  : AppColors.cardBorder,
+            gradient: LinearGradient(
+              colors: [
+                AppColors.champagneGold.withValues(alpha: 0.18),
+                AppColors.champagneGold.withValues(alpha: 0.06),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
+            border: Border.all(color: AppColors.goldBorder),
           ),
-          child: showAsSubscribed
-              ? _BoostActiveOrAvailable(
-                  isActive: isActive,
-                  isCoolingDown: isCoolingDown,
-                  countdown: _countdown(),
-                  availabilityCountdown: _availabilityCountdown(),
-                  onActivate: _activate,
-                )
-              : _BoostLocked(
-                  onNavigate: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => const SubscriptionScreen()),
-                  ),
-                ),
+          child: _BoostActiveOrAvailable(
+            isActive: isActive,
+            isCoolingDown: isCoolingDown,
+            countdown: _countdown(),
+            availabilityCountdown: _availabilityCountdown(),
+            onActivate: _activate,
+          ),
         );
       },
     );
@@ -1753,40 +1797,6 @@ class _BoostActiveOrAvailable extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _BoostLocked extends StatelessWidget {
-  const _BoostLocked({required this.onNavigate});
-  final VoidCallback onNavigate;
-
-  @override
-  Widget build(BuildContext context) {
-    return SilarahPressable(
-      onTap: onNavigate,
-      child: Row(
-        children: [
-          Icon(Icons.lock_outline_rounded,
-              color: AppColors.slateMist, size: 22),
-          const SizedBox(width: AppDimensions.space12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                UiText(context.uiCopy('Profile Boost'),
-                    style: AppTypography.bodyMedium
-                        .copyWith(color: AppColors.slateMist)),
-                const SizedBox(height: AppDimensions.space4),
-                UiText(context.uiCopy('Subscribe to unlock profile boosts.'),
-                    style: AppTypography.caption),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded,
-              color: AppColors.slateMist, size: AppDimensions.iconSizeMedium),
-        ],
-      ),
     );
   }
 }
@@ -1890,9 +1900,8 @@ class _ReferralPremiumProfileBannerState
 }
 
 // Subscription Card
-/// Paid Premium status (and payment problems) sit near the top of Profile,
-/// where a member looks first; the upgrade prompt for non-members stays
-/// lower, beside the Premium features it unlocks.
+/// Renewal warnings come first. Active memberships stay by the member's
+/// identity. Free members get one invitation below their profile actions.
 enum _SubscriptionCardPlacement { status, upgrade }
 
 class _SubscriptionCard extends StatelessWidget {
@@ -2130,6 +2139,7 @@ class _ProfilePreviewCard extends StatelessWidget {
     required this.score,
     required this.nextStep,
     required this.stepsKnown,
+    required this.loadingSteps,
     required this.data,
     required this.guardianManaged,
     required this.hasVerificationBadge,
@@ -2146,13 +2156,14 @@ class _ProfilePreviewCard extends StatelessWidget {
   final int score;
   final ProfileQualityStep? nextStep;
   final bool stepsKnown;
+  final bool loadingSteps;
   final OnboardingData data;
   final bool guardianManaged;
   final bool hasVerificationBadge;
   final bool verificationLoading;
   final VoidCallback onVerify;
   final VoidCallback onManagePhotos;
-  final VoidCallback onEditProfile;
+  final ValueChanged<ProfileSection> onEditProfile;
   final VoidCallback onGuardian;
   final int approvedPhotoCount;
   final bool guardianLinked;
@@ -2180,8 +2191,9 @@ class _ProfilePreviewCard extends StatelessWidget {
       score: score,
       nextStep: nextStep,
       stepsKnown: stepsKnown,
+      loadingSteps: loadingSteps,
       onNextStep: (step) =>
-          step.opensPhotos ? onManagePhotos() : onEditProfile(),
+          step.opensPhotos ? onManagePhotos() : onEditProfile(step.section),
       avatar: _ProfileAvatar(
         primaryPhotoUrl: primaryPhotoUrl,
         onPhotoLoadFailed: onPhotoLoadFailed,
@@ -2217,11 +2229,11 @@ class _ProfilePreviewCard extends StatelessWidget {
           : ProfileRankTips(
               photoVerified: hasVerificationBadge,
               approvedPhotoCount: approvedPhotoCount,
-              bioLength: data.bio?.trim().length ?? 0,
+              bioLength: data.bio?.trim().runes.length ?? 0,
               guardianLinked: guardianLinked,
               onVerify: onVerify,
               onPhotos: onManagePhotos,
-              onBio: onEditProfile,
+              onBio: () => onEditProfile(ProfileSection.about),
               onGuardian: onGuardian,
             ),
     );
@@ -2337,18 +2349,20 @@ class _SavedProfilesSection extends StatelessWidget {
             ),
             TextButton.icon(
               onPressed: onManage,
-              icon: const Icon(Icons.lock_outline_rounded, size: 15),
+              icon: Icon(
+                  context.select((SubscriptionCubit c) =>
+                          c.state.canOrganizeShortlists)
+                      ? Icons.folder_outlined
+                      : Icons.lock_outline_rounded,
+                  size: 16),
               label: UiText(context.uiCopy('Organize')),
             ),
           ],
         ),
         const SizedBox(height: AppDimensions.space12),
         if (savedProfiles.isEmpty)
-          const SilarahEmptyState(
-            visual: SilarahEmptyVisual.savedProfiles,
-            title: 'No saved profiles yet',
-            subtitle: 'Tap the bookmark icon on any\nprofile to save it here.',
-          )
+          UiText('Tap the bookmark icon on any\nprofile to save it here.',
+              style: AppTypography.bodyMuted)
         else
           SizedBox(
             height: 120,

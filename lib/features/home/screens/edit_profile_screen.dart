@@ -9,6 +9,10 @@
 // a success SnackBar before popping.
 import 'package:silarah/l10n/ui_copy.dart';
 import 'dart:async';
+import '../../../core/data/country_languages_data.dart';
+import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
+import '../../../core/services/supabase_service.dart';
+import '../../../l10n/generated/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +25,7 @@ import '../../../core/cubits/discovery/discovery_feed_cubit.dart';
 import '../../../core/cubits/onboarding/onboarding_cubit.dart';
 import '../../../core/cubits/onboarding/onboarding_state.dart';
 import '../../../core/data/country_data.dart';
+import '../../../core/data/education_levels.dart';
 import '../../../core/models/onboarding_data.dart';
 import '../../../core/services/country_context_service.dart';
 import '../../../core/services/location_service.dart';
@@ -37,17 +42,41 @@ import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
 import '../../onboarding/screens/photo_upload_screen.dart';
 
-// City data import — reuse same list from basic_identity_screen
-// (Inline minimal wrapper to avoid cross-file private access)
+enum ProfileSection {
+  basics('Basic Info', Icons.person_outline_rounded),
+  about('About', Icons.format_quote_rounded),
+  faith('Faith & lifestyle', Icons.mosque_outlined),
+  education('Education & Career', Icons.school_outlined),
+  family('Family', Icons.family_restroom_rounded),
+  partner('Partner Preferences', Icons.favorite_border_rounded),
+  languages('Languages spoken', Icons.translate_rounded),
+  income('Annual income · optional', Icons.account_balance_wallet_outlined);
+
+  const ProfileSection(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
 
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  const EditProfileScreen(
+      {super.key, this.initialSection = ProfileSection.basics});
+  final ProfileSection initialSection;
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
+  late ProfileSection _section;
+  late final int? _originalIncome;
+  int? _income;
+  late final String _originalCountry;
+  late final List<String> _languages;
+  late final bool _hadPartnerAge;
+  late final String? _originalEducation;
+  late final String? _motherTongue;
+  bool _leaving = false;
+
   // Local mutable copies of OnboardingData fields
   late TextEditingController _firstNameCtrl;
   late TextEditingController _lastNameCtrl;
@@ -147,14 +176,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _praysFive = d.praysFiveDaily;
     _hijabStyle = d.hijabStyle;
     _beardStyle = d.beardStyle;
-    _educationLabel = d.educationLabel;
+    _section = widget.initialSection;
+    _originalCountry = _country.iso2;
+    _originalIncome = _income = d.incomeBracketId;
+    _originalEducation = _educationLabel = d.educationLabel;
+    _motherTongue = d.motherTongue;
+    _languages = List.of(d.languages ?? const <String>[]);
+    _hadPartnerAge = d.preferredAgeMin != null || d.preferredAgeMax != null;
     _familyType = d.familyType;
     _siblingCount = d.siblingCount;
     _parentsStatus = d.parentsStatus;
     _marriageTimeline = d.marriageTimeline;
     _willingToRelocate = d.willingToRelocate;
-    _partnerAgeMin = (d.preferredAgeMin ?? 22).toDouble();
-    _partnerAgeMax = (d.preferredAgeMax ?? 35).toDouble();
+    _partnerAgeMin = (d.preferredAgeMin ?? 18).clamp(18, 65).toDouble();
+    _partnerAgeMax =
+        (d.preferredAgeMax ?? 65).clamp(_partnerAgeMin, 65).toDouble();
     _openToDivorced = d.openToDivorced;
     _openToWidowed = d.openToWidowed;
     _openToHasChildren = d.openToWithChildren;
@@ -175,6 +211,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _hijabStyle,
         _beardStyle,
         _educationLabel,
+        _income,
+        (_languages.toList()..sort()).join('\u0001'),
+        if (!_hadPartnerAge) _partnerAgeEdited,
         _familyType?.name,
         _siblingCount,
         _parentsStatus,
@@ -195,11 +234,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   /// Back arrow, system back and the back gesture all come here when there
   /// are unsaved edits; saving pops directly and is never asked.
   Future<void> _confirmLeave() async {
+    if (_leaving || _isSaving) return;
+    _leaving = true;
     FocusManager.instance.primaryFocus?.unfocus();
     final discard = await showSilarahDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surfaceElevated,
+        scrollable: true,
         title: UiText(context.uiCopy('Discard changes?'),
             style: AppTypography.bodyMedium),
         content: UiText(
@@ -222,6 +264,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ],
       ),
     );
+    _leaving = false;
     if (discard == true && mounted) Navigator.pop(context);
   }
 
@@ -239,6 +282,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (country.iso2 == _country.iso2) return;
     setState(() {
       _country = country;
+      _income = country.iso2 == _originalCountry ? _originalIncome : null;
       _region = null;
       _selectedCity = null;
       _initialRegion = null;
@@ -293,30 +337,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  void _go(ProfileSection section) {
+    if (_section == section || _isSaving) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _section = section);
+  }
+
   Future<void> _saveProfile() async {
-    if (_isSaving) return;
+    if (_isSaving || !_hasUnsavedChanges) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     final firstName = _firstNameCtrl.text.trim();
     final lastName = _lastNameCtrl.text.trim();
     if (firstName.isEmpty || lastName.isEmpty) {
+      _go(ProfileSection.basics);
       _showSaveError('First and last name are required.');
       return;
     }
     // Contact details belong in chat after a match, never on the profile
     // (they would get around the messaging rules). The server refuses them
     // too (migration 318); this gives the reason before anything is sent.
-    for (final text in [
-      firstName,
-      lastName,
-      _professionCtrl.text.trim(),
-      _bioCtrl.text.trim(),
+    for (final (section, text) in [
+      (ProfileSection.basics, firstName),
+      (ProfileSection.basics, lastName),
+      (ProfileSection.education, _professionCtrl.text.trim()),
+      (ProfileSection.about, _bioCtrl.text.trim()),
     ]) {
       final problem = ContentFilter.validate(text);
       if (problem != null) {
+        _go(section);
         _showSaveError(problem);
         return;
       }
     }
     if (_locationChanged && _selectedCity == null) {
+      _go(ProfileSection.basics);
       _showSaveError('Select a city from the verified search results.');
       return;
     }
@@ -329,6 +383,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!mounted) return;
       if (!resolution.isSuccess) {
         setState(() => _isSaving = false);
+        _go(ProfileSection.basics);
         _showSaveError(
           resolution.errorMessage ??
               'We could not verify that city. Please select it again.',
@@ -350,6 +405,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       hijabStyle: _hijabStyle,
       beardStyle: _beardStyle,
       educationLabel: _educationLabel,
+      educationRank: _educationLabel != _originalEducation
+          ? educationRankFor(_educationLabel)
+          : null,
+      languages: _languages.isEmpty && cubit.currentData.languages == null
+          ? null
+          : List.of(_languages),
+      incomeBracketId: _income,
+      incomeVisibility: _income != _originalIncome ? 'hidden' : null,
       familyType: _familyType,
       siblingCount: _siblingCount,
       parentsStatus: _parentsStatus,
@@ -385,6 +448,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final saved = await cubit.updateProfile(
       updated,
       locationChanged: _locationChanged,
+      clearIncome: _income == null && _originalIncome != null,
       locationOnly: _locationChanged && _editableSnapshot() == _initialSnapshot,
     );
     if (!mounted) return;
@@ -433,9 +497,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return BlocBuilder<OnboardingCubit, OnboardingState>(
       builder: (context, state) {
         return PopScope(
-          // System back and the back gesture: leave freely when nothing
-          // changed (or while saving); otherwise ask first.
-          canPop: _isSaving || !_hasUnsavedChanges,
+          // Keep the editor mounted until the write and readback finish.
+          canPop: !_isSaving && !_hasUnsavedChanges,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
             _confirmLeave();
@@ -475,7 +538,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   border: Border(top: BorderSide(color: AppColors.cardBorder)),
                 ),
                 child: SilarahPressable(
-                  onTap: _isSaving ? null : _saveProfile,
+                  enabled: !_isSaving && _hasUnsavedChanges,
+                  onTap: _saveProfile,
                   semanticLabel: context.uiCopy('Save profile changes'),
                   child: AnimatedContainer(
                     duration: AppDimensions.durationTransition,
@@ -513,300 +577,395 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
             ),
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space24,
-                AppDimensions.space8,
-                AppDimensions.space24,
-                AppDimensions.space40,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _EditorIntro(),
-                  const SizedBox(height: AppDimensions.space24),
-                  // Photos
-                  const _SectionHeader(label: 'Photos'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _PhotoGrid(
-                    onTap: () async {
-                      final onboardingCubit = context.read<OnboardingCubit>();
-                      final saved = await Navigator.of(context).push<bool>(
-                        MaterialPageRoute<bool>(
-                          builder: (_) => const PhotoUploadScreen(
-                            returnToPreviousOnSave: true,
-                          ),
+            body: Column(children: [
+              _SectionSelector(selected: _section, onSelect: _go),
+              Expanded(
+                  child: IgnorePointer(
+                      ignoring: _isSaving,
+                      child: SingleChildScrollView(
+                        key: ValueKey(_section),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(
+                          AppDimensions.space24,
+                          AppDimensions.space8,
+                          AppDimensions.space24,
+                          AppDimensions.space40,
                         ),
-                      );
-                      if (saved == true && mounted) {
-                        try {
-                          await onboardingCubit.refreshProfileFromDb(
-                              force: true);
-                        } catch (_) {
-                          // The photos were saved; the next refresh shows them.
-                        }
-                        if (mounted) setState(() {});
-                      }
-                    },
-                  ),
-                  const SizedBox(height: AppDimensions.space28),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_section == ProfileSection.basics) ...[
+                              // Photos
+                              const _SectionHeader(label: 'Photos'),
+                              const SizedBox(height: AppDimensions.space12),
+                              _PhotoGrid(
+                                onTap: () async {
+                                  final onboardingCubit =
+                                      context.read<OnboardingCubit>();
+                                  final saved =
+                                      await Navigator.of(context).push<bool>(
+                                    MaterialPageRoute<bool>(
+                                      builder: (_) => const PhotoUploadScreen(
+                                        returnToPreviousOnSave: true,
+                                      ),
+                                    ),
+                                  );
+                                  if (saved == true && mounted) {
+                                    try {
+                                      await onboardingCubit
+                                          .refreshProfileFromDb(force: true);
+                                    } catch (_) {
+                                      // The photos were saved; the next refresh shows them.
+                                    }
+                                    if (mounted) setState(() {});
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: AppDimensions.space28),
 
-                  // Basic Info
-                  const _SectionHeader(label: 'Basic Info'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _SilarahTextField(
-                    label: 'First name',
-                    controller: _firstNameCtrl,
-                    maxLength: 40,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _SilarahTextField(
-                    label: 'Last name',
-                    controller: _lastNameCtrl,
-                    maxLength: 40,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppDimensions.space24),
-                  _LocationEditor(
-                    country: _country,
-                    region: _region,
-                    selectedCity: _selectedCity,
-                    initialRegion: _initialRegion,
-                    initialCity: _initialCity,
-                    onCountryTap: () {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => CountryPickerScreen(
-                            selected: _country,
-                            onSelected: _selectCountry,
-                          ),
+                              // Basic Info
+                              const _SectionHeader(label: 'Basic Info'),
+                              const SizedBox(height: AppDimensions.space12),
+                              _SilarahTextField(
+                                label: 'First name',
+                                controller: _firstNameCtrl,
+                                maxLength: 40,
+                                onChanged: (_) => setState(() {}),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _SilarahTextField(
+                                label: 'Last name',
+                                controller: _lastNameCtrl,
+                                maxLength: 40,
+                                onChanged: (_) => setState(() {}),
+                              ),
+                              const SizedBox(height: AppDimensions.space24),
+                              _LocationEditor(
+                                country: _country,
+                                region: _region,
+                                selectedCity: _selectedCity,
+                                initialRegion: _initialRegion,
+                                initialCity: _initialCity,
+                                onCountryTap: () {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => CountryPickerScreen(
+                                        selected: _country,
+                                        onSelected: _selectCountry,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                onRegionSelected: _selectRegion,
+                                onRegionCleared: () => setState(() {
+                                  _region = null;
+                                  _initialRegion = null;
+                                  _selectedCity = null;
+                                  _initialCity = null;
+                                  _locationChanged = true;
+                                }),
+                                onCitySelected: _selectCity,
+                                onCityCleared: _clearCity,
+                              ),
+                              const SizedBox(height: AppDimensions.space28),
+
+                              // Islamic Identity
+                            ],
+                            if (_section == ProfileSection.faith) ...[
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Sect',
+                                value: _sect == null ? null : _sectValue(_sect),
+                                options: const [
+                                  'sunni',
+                                  'shia',
+                                  'preferNotToSay',
+                                  'other'
+                                ],
+                                optionLabels: const [
+                                  'Sunni',
+                                  'Shia',
+                                  'Prefer not to say',
+                                  'Other'
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _sect = _parseSect(v)),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Deen Level',
+                                value: _deenLevel == null
+                                    ? null
+                                    : _deenLevelValue(_deenLevel),
+                                options: const [
+                                  'practicing',
+                                  'moderate',
+                                  'cultural'
+                                ],
+                                optionLabels: const [
+                                  'Practicing',
+                                  'Moderate',
+                                  'Cultural Muslim'
+                                ],
+                                onChanged: (v) => setState(
+                                    () => _deenLevel = _parseDeenLevel(v)),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _ToggleRow(
+                                label: 'Prays five times daily',
+                                value: _praysFive,
+                                onChanged: (v) =>
+                                    setState(() => _praysFive = v),
+                              ),
+                              // Female-only: hijab dropdown
+                              if (_gender == Gender.female) ...[
+                                const SizedBox(height: AppDimensions.space12),
+                                _DropdownField(
+                                  label: 'Hijab style',
+                                  value: _hijabStyle,
+                                  options: const [
+                                    'Always',
+                                    'Sometimes',
+                                    'No',
+                                    'Prefer not to say',
+                                  ],
+                                  onChanged: (v) =>
+                                      setState(() => _hijabStyle = v),
+                                ),
+                              ],
+                              // Male-only: beard toggle
+                              if (_gender == Gender.male) ...[
+                                const SizedBox(height: AppDimensions.space12),
+                                _DropdownField(
+                                  label: 'Beard',
+                                  value: _beardStyle,
+                                  options: const [
+                                    'yes',
+                                    'no',
+                                    'prefer_not_to_say'
+                                  ],
+                                  optionLabels: const [
+                                    'Yes',
+                                    'No',
+                                    'Prefer not to say'
+                                  ],
+                                  onChanged: (v) =>
+                                      setState(() => _beardStyle = v),
+                                ),
+                              ],
+                              const SizedBox(height: AppDimensions.space28),
+
+                              // About
+                            ],
+                            if (_section == ProfileSection.about) ...[
+                              const SizedBox(height: AppDimensions.space12),
+                              _SilarahTextField(
+                                label: 'Bio',
+                                hint:
+                                    'Describe yourself with honesty and dignity.',
+                                controller: _bioCtrl,
+                                maxLines: 5,
+                                maxLength: 300,
+                                onChanged: (_) => setState(() {}),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              if (_bioCtrl.text.trim().runes.length < 50)
+                                Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: UiText(
+                                        'Write at least 50 characters to complete your bio.',
+                                        style: AppTypography.caption)),
+                              _InterestChips(
+                                selected: _interests,
+                                onChanged: (v) =>
+                                    setState(() => _interests = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space28),
+
+                              // Education & Career
+                            ],
+                            if (_section == ProfileSection.education) ...[
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Education Level',
+                                value: _educationLabel,
+                                options: educationLevels,
+                                onChanged: (v) =>
+                                    setState(() => _educationLabel = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _SilarahTextField(
+                                label: 'Profession',
+                                hint: 'e.g. Software Engineer',
+                                controller: _professionCtrl,
+                                maxLength: 80,
+                                onChanged: (_) => setState(() {}),
+                              ),
+                              const SizedBox(height: AppDimensions.space28),
+
+                              // Family
+                            ],
+                            if (_section == ProfileSection.family) ...[
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Family Type',
+                                value: _familyType == null
+                                    ? null
+                                    : _familyTypeValue(_familyType),
+                                options: const ['nuclear', 'joint', 'extended'],
+                                optionLabels: const [
+                                  'Nuclear',
+                                  'Joint',
+                                  'Extended'
+                                ],
+                                onChanged: (v) => setState(
+                                    () => _familyType = _parseFamilyType(v)),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Siblings',
+                                value: _siblingCount?.toString(),
+                                options: List.generate(16, (i) => i.toString()),
+                                onChanged: (v) => setState(() =>
+                                    _siblingCount = int.tryParse(v ?? '')),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Parents\' Status',
+                                value: _parentsStatus,
+                                options: const [
+                                  'Both alive',
+                                  'Father passed away',
+                                  'Mother passed away',
+                                  'Both passed away',
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _parentsStatus = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Marriage Timeline',
+                                value: _marriageTimeline,
+                                options: const [
+                                  'asap',
+                                  '6_months',
+                                  '1_year',
+                                  '2_plus_years',
+                                  'not_sure'
+                                ],
+                                optionLabels: const [
+                                  'ASAP',
+                                  '6 Months',
+                                  '1 Year',
+                                  '2+ Years',
+                                  'Not Sure'
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _marriageTimeline = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _DropdownField(
+                                label: 'Willing to Relocate',
+                                value: _willingToRelocate,
+                                options: const [
+                                  'yes',
+                                  'no',
+                                  'open_to_discussion'
+                                ],
+                                optionLabels: const [
+                                  'Yes',
+                                  'No',
+                                  'Open to Discussion'
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _willingToRelocate = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space28),
+
+                              // Partner Preferences
+                            ],
+                            if (_section == ProfileSection.partner) ...[
+                              const SizedBox(height: AppDimensions.space12),
+                              _AgeRangeField(
+                                specified: _partnerAgeEdited || _hadPartnerAge,
+                                min: _partnerAgeMin,
+                                max: _partnerAgeMax,
+                                onChanged: (lo, hi) => setState(() {
+                                  _partnerAgeEdited = true;
+                                  _partnerAgeMin = lo;
+                                  _partnerAgeMax = hi;
+                                }),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _ToggleRow(
+                                label: 'Open to divorced',
+                                value: _openToDivorced,
+                                onChanged: (v) =>
+                                    setState(() => _openToDivorced = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _ToggleRow(
+                                label: 'Open to widowed',
+                                value: _openToWidowed,
+                                onChanged: (v) =>
+                                    setState(() => _openToWidowed = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _ToggleRow(
+                                label: 'Open to someone with children',
+                                value: _openToHasChildren,
+                                onChanged: (v) =>
+                                    setState(() => _openToHasChildren = v),
+                              ),
+                              const SizedBox(height: AppDimensions.space12),
+                              _ToggleRow(
+                                label: 'Open to members living abroad',
+                                value: _openToDiaspora,
+                                onChanged: (v) =>
+                                    setState(() => _openToDiaspora = v),
+                              ),
+                            ],
+                            if (_section == ProfileSection.income)
+                              _IncomeField(
+                                  country: _country.iso2,
+                                  selected: _income,
+                                  onChanged: (id) =>
+                                      setState(() => _income = id)),
+                            if (_section == ProfileSection.languages)
+                              _LanguagePicker(
+                                  country: _country.iso2,
+                                  motherTongue: _motherTongue,
+                                  selected: _languages,
+                                  onChanged: (s) => setState(() {
+                                        if (!_languages.remove(s)) {
+                                          _languages.add(s);
+                                        }
+                                      })),
+                            const SizedBox(height: AppDimensions.space12),
+                            if (_section.index + 1 <
+                                ProfileSection.values.length)
+                              Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: TextButton.icon(
+                                    onPressed: () => _go(ProfileSection
+                                        .values[_section.index + 1]),
+                                    icon: const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 18),
+                                    label: UiText(
+                                        ProfileSection
+                                            .values[_section.index + 1].label,
+                                        style: AppTypography.bodyMedium
+                                            .copyWith(
+                                                color:
+                                                    AppColors.champagneGold)),
+                                  )),
+                          ],
                         ),
-                      );
-                    },
-                    onRegionSelected: _selectRegion,
-                    onRegionCleared: () => setState(() {
-                      _region = null;
-                      _initialRegion = null;
-                      _selectedCity = null;
-                      _initialCity = null;
-                      _locationChanged = true;
-                    }),
-                    onCitySelected: _selectCity,
-                    onCityCleared: _clearCity,
-                  ),
-                  const SizedBox(height: AppDimensions.space28),
-
-                  // Islamic Identity
-                  const _SectionHeader(label: 'Islamic Identity'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Sect',
-                    value: _sectValue(_sect),
-                    options: const ['sunni', 'shia', 'preferNotToSay', 'other'],
-                    optionLabels: const [
-                      'Sunni',
-                      'Shia',
-                      'Prefer not to say',
-                      'Other'
-                    ],
-                    onChanged: (v) => setState(() => _sect = _parseSect(v)),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Deen Level',
-                    value: _deenLevelValue(_deenLevel),
-                    options: const ['practicing', 'moderate', 'cultural'],
-                    optionLabels: const [
-                      'Practicing',
-                      'Moderate',
-                      'Cultural Muslim'
-                    ],
-                    onChanged: (v) =>
-                        setState(() => _deenLevel = _parseDeenLevel(v)),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _ToggleRow(
-                    label: 'Prays five times daily',
-                    value: _praysFive ?? false,
-                    onChanged: (v) => setState(() => _praysFive = v),
-                  ),
-                  // Female-only: hijab dropdown
-                  if (_gender == Gender.female) ...[
-                    const SizedBox(height: AppDimensions.space12),
-                    _DropdownField(
-                      label: 'Hijab style',
-                      value: _hijabStyle ?? 'No hijab',
-                      options: const [
-                        'No hijab',
-                        'Occasionally',
-                        'Hijab',
-                        'Niqab',
-                      ],
-                      onChanged: (v) => setState(() => _hijabStyle = v),
-                    ),
-                  ],
-                  // Male-only: beard toggle
-                  if (_gender == Gender.male) ...[
-                    const SizedBox(height: AppDimensions.space12),
-                    _DropdownField(
-                      label: 'Beard',
-                      value: _beardStyle ?? 'prefer_not_to_say',
-                      options: const ['yes', 'no', 'prefer_not_to_say'],
-                      optionLabels: const ['Yes', 'No', 'Prefer not to say'],
-                      onChanged: (v) => setState(() => _beardStyle = v),
-                    ),
-                  ],
-                  const SizedBox(height: AppDimensions.space28),
-
-                  // About
-                  const _SectionHeader(label: 'About'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _SilarahTextField(
-                    label: 'Bio',
-                    hint: 'Describe yourself with honesty and dignity.',
-                    controller: _bioCtrl,
-                    maxLines: 5,
-                    maxLength: 300,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _InterestChips(
-                    selected: _interests,
-                    onChanged: (v) => setState(() => _interests = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space28),
-
-                  // Education & Career
-                  const _SectionHeader(label: 'Education & Career'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Education Level',
-                    value: _educationLabel ?? 'Bachelor\'s Degree',
-                    options: const [
-                      'Below Secondary',
-                      'Secondary / O-Level',
-                      'Higher Secondary / A-Level',
-                      'Diploma / Associate',
-                      'Bachelor\'s Degree',
-                      'Master\'s Degree',
-                      'Doctorate / PhD',
-                    ],
-                    onChanged: (v) => setState(() => _educationLabel = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _SilarahTextField(
-                    label: 'Profession',
-                    hint: 'e.g. Software Engineer',
-                    controller: _professionCtrl,
-                    maxLength: 80,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: AppDimensions.space28),
-
-                  // Family
-                  const _SectionHeader(label: 'Family'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Family Type',
-                    value: _familyTypeValue(_familyType),
-                    options: const ['nuclear', 'joint', 'extended'],
-                    optionLabels: const ['Nuclear', 'Joint', 'Extended'],
-                    onChanged: (v) =>
-                        setState(() => _familyType = _parseFamilyType(v)),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _StepperRow(
-                    label: 'Siblings',
-                    value: _siblingCount ?? 0,
-                    min: 0,
-                    max: 15,
-                    onChanged: (v) => setState(() => _siblingCount = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Parents\' Status',
-                    value: _parentsStatus ?? 'Both alive',
-                    options: const [
-                      'Both alive',
-                      'Father passed away',
-                      'Mother passed away',
-                      'Both passed away',
-                    ],
-                    onChanged: (v) => setState(() => _parentsStatus = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Marriage Timeline',
-                    value: _marriageTimeline ?? 'not_sure',
-                    options: const [
-                      'asap',
-                      '6_months',
-                      '1_year',
-                      '2_plus_years',
-                      'not_sure'
-                    ],
-                    optionLabels: const [
-                      'ASAP',
-                      '6 Months',
-                      '1 Year',
-                      '2+ Years',
-                      'Not Sure'
-                    ],
-                    onChanged: (v) => setState(() => _marriageTimeline = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _DropdownField(
-                    label: 'Willing to Relocate',
-                    value: _willingToRelocate ?? 'open_to_discussion',
-                    options: const ['yes', 'no', 'open_to_discussion'],
-                    optionLabels: const ['Yes', 'No', 'Open to Discussion'],
-                    onChanged: (v) => setState(() => _willingToRelocate = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space28),
-
-                  // Partner Preferences
-                  const _SectionHeader(label: 'Partner Preferences'),
-                  const SizedBox(height: AppDimensions.space12),
-                  _AgeRangeField(
-                    min: _partnerAgeMin,
-                    max: _partnerAgeMax,
-                    onChanged: (lo, hi) => setState(() {
-                      _partnerAgeEdited = true;
-                      _partnerAgeMin = lo;
-                      _partnerAgeMax = hi;
-                    }),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _ToggleRow(
-                    label: 'Open to divorced',
-                    value: _openToDivorced ?? false,
-                    onChanged: (v) => setState(() => _openToDivorced = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _ToggleRow(
-                    label: 'Open to widowed',
-                    value: _openToWidowed ?? false,
-                    onChanged: (v) => setState(() => _openToWidowed = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _ToggleRow(
-                    label: 'Open to someone with children',
-                    value: _openToHasChildren ?? false,
-                    onChanged: (v) => setState(() => _openToHasChildren = v),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _ToggleRow(
-                    label: 'Open to members living abroad',
-                    value: _openToDiaspora ?? false,
-                    onChanged: (v) => setState(() => _openToDiaspora = v),
-                  ),
-
-                  const SizedBox(height: AppDimensions.space40),
-                ],
-              ),
-            ),
+                      ))),
+            ]),
           ),
         );
       },
@@ -968,46 +1127,200 @@ class _PhotoGridState extends State<_PhotoGrid> {
 }
 
 // Section Header
-class _EditorIntro extends StatelessWidget {
-  const _EditorIntro();
+class _SectionSelector extends StatelessWidget {
+  const _SectionSelector({required this.selected, required this.onSelect});
+  final ProfileSection selected;
+  final ValueChanged<ProfileSection> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.midnightPlum.withValues(alpha: 0.34),
-            AppColors.champagneGold.withValues(alpha: 0.08),
-          ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 4, 22, 12),
+      child: Material(
+        color: AppColors.surfaceElevated,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: AppColors.cardBorder)),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          key: const ValueKey('profile-section-picker'),
+          leading: Icon(selected.icon, color: AppColors.champagneGold),
+          title: UiText(selected.label, style: AppTypography.bodyMedium),
+          subtitle: UiText('Choose a section', style: AppTypography.caption),
+          trailing:
+              Icon(Icons.unfold_more_rounded, color: AppColors.champagneGold),
+          onTap: () async {
+            FocusManager.instance.primaryFocus?.unfocus();
+            final chosen = await showSilarahBottomSheet<ProfileSection>(
+              context: context,
+              isScrollControlled: true,
+              builder: (sheet) => SafeArea(
+                  child: ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(sheet).height * .83),
+                child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+                    children: [
+                      Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: UiText('Profile sections',
+                              style: AppTypography.screenTitle
+                                  .copyWith(fontSize: 23))),
+                      for (final section in ProfileSection.values)
+                        ListTile(
+                          leading: Icon(section.icon,
+                              color: AppColors.champagneGold),
+                          title: UiText(section.label,
+                              style: AppTypography.bodyMedium),
+                          selected: section == selected,
+                          selectedTileColor:
+                              AppColors.champagneGold.withValues(alpha: .08),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                          trailing: section == selected
+                              ? Icon(Icons.check_rounded,
+                                  color: AppColors.champagneGold)
+                              : null,
+                          onTap: () => Navigator.pop(sheet, section),
+                        )
+                    ]),
+              )),
+            );
+            if (context.mounted && chosen != null) onSelect(chosen);
+          },
         ),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.goldBorder),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.auto_awesome_outlined,
-              color: AppColors.champagneGold, size: 22),
-          const SizedBox(width: AppDimensions.space12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                UiText(context.uiCopy('Shape your first impression'),
-                    style: AppTypography.bodyMedium),
-                const SizedBox(height: AppDimensions.space4),
-                UiText(
-                  context.uiCopy(
-                      'Changes are saved securely and reflected in discovery immediately.'),
-                  style: AppTypography.caption,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
+  }
+}
+
+class _LanguagePicker extends StatelessWidget {
+  const _LanguagePicker(
+      {required this.country,
+      required this.motherTongue,
+      required this.selected,
+      required this.onChanged});
+  final String country;
+  final String? motherTongue;
+  final List<String> selected;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final options = <String>{
+      if (motherTongue != null && motherTongue!.isNotEmpty) motherTongue!,
+      ...?kCountryLanguages[country],
+      ...?kCountryLanguages['IN'],
+      'Arabic',
+      'English',
+      'Persian',
+      'French',
+      'German',
+      'Turkish',
+      'Malay',
+      'Indonesian',
+      ...selected,
+    };
+    return Wrap(spacing: 8, runSpacing: 4, children: [
+      for (final name in options)
+        FilterChip(
+          selected: selected.contains(name),
+          label: UiText(name,
+              style: AppTypography.body.copyWith(color: AppColors.pearlWhite)),
+          selectedColor: AppColors.champagneGold.withValues(alpha: .12),
+          checkmarkColor: AppColors.champagneGold,
+          backgroundColor: AppColors.surfaceGlass,
+          side: BorderSide(
+              color: selected.contains(name)
+                  ? AppColors.goldBorder
+                  : AppColors.cardBorder),
+          onSelected: (_) => onChanged(name),
+        )
+    ]);
+  }
+}
+
+class _IncomeField extends StatefulWidget {
+  const _IncomeField(
+      {required this.country, required this.selected, required this.onChanged});
+  final String country;
+  final int? selected;
+  final ValueChanged<int?> onChanged;
+  @override
+  State<_IncomeField> createState() => _IncomeFieldState();
+}
+
+class _IncomeFieldState extends State<_IncomeField> {
+  late Future<List<Map<String, dynamic>>> _ranges = _load();
+  Future<List<Map<String, dynamic>>> _load() async {
+    return SupabaseService.client
+        .from('income_brackets')
+        .select('id,label_en')
+        .eq('country_code', widget.country)
+        .order('rank', ascending: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(Icons.lock_outline_rounded,
+            size: 18, color: AppColors.verifiedTeal),
+        const SizedBox(width: 8),
+        Expanded(
+            child: UiText('Only you can see this on your profile.',
+                style: AppTypography.bodyMuted)),
+      ]),
+      const SizedBox(height: 14),
+      FutureBuilder<List<Map<String, dynamic>>>(
+          future: _ranges,
+          builder: (context, result) {
+            if (result.hasError) {
+              return OutlinedButton.icon(
+                  onPressed: () => setState(() => _ranges = _load()),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const UiText('Try again'));
+            }
+            if (!result.hasData) {
+              return const Center(child: SilarahPulseLoader());
+            }
+            final ranges = result.data!;
+            if (ranges.isEmpty) {
+              return UiText.verbatim(l.background_income_subtitle,
+                  style: AppTypography.bodyMuted);
+            }
+            return Column(children: [
+              for (final row in ranges)
+                ListTile(
+                  selected: widget.selected == row['id'],
+                  selectedTileColor:
+                      AppColors.champagneGold.withValues(alpha: .09),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  title: UiText.verbatim(row['label_en'] as String,
+                      style: AppTypography.bodyMedium),
+                  trailing: Icon(
+                      widget.selected == row['id']
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: widget.selected == row['id']
+                          ? AppColors.champagneGold
+                          : AppColors.slateMist),
+                  onTap: () => widget.onChanged(row['id'] as int),
+                ),
+            ]);
+          }),
+      ListTile(
+          title: UiText('Prefer not to say', style: AppTypography.bodyMedium),
+          selected: widget.selected == null,
+          trailing: Icon(
+              widget.selected == null
+                  ? Icons.check_rounded
+                  : Icons.remove_circle_outline_rounded,
+              color: AppColors.champagneGold),
+          onTap: () => widget.onChanged(null)),
+    ]);
   }
 }
 
@@ -1275,7 +1588,8 @@ class _SilarahTextFieldState extends State<_SilarahTextField> {
               style: AppTypography.inputText,
               onChanged: widget.onChanged,
               decoration: InputDecoration(
-                hintText: widget.hint,
+                hintText:
+                    widget.hint == null ? null : context.uiCopy(widget.hint!),
                 hintStyle: AppTypography.inputLabel,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -1309,14 +1623,18 @@ class _DropdownField extends StatelessWidget {
     required this.onChanged,
   });
   final String label;
-  final String value;
+  final String? value;
   final List<String> options;
   final List<String>? optionLabels;
   final ValueChanged<String?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final safeValue = options.contains(value) ? value : options.first;
+    final choices = [
+      ...options,
+      if (value != null && value!.isNotEmpty && !options.contains(value)) value!
+    ];
+    final safeValue = choices.contains(value) ? value : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1334,6 +1652,9 @@ class _DropdownField extends StatelessWidget {
           ),
           child: DropdownButtonFormField<String>(
             initialValue: safeValue,
+            key: ValueKey((label, safeValue)),
+            hint: UiText('Not set', style: AppTypography.bodyMuted),
+            itemHeight: null,
             style: AppTypography.inputText,
             dropdownColor: AppColors.surfaceElevated,
             isExpanded: true,
@@ -1352,9 +1673,11 @@ class _DropdownField extends StatelessWidget {
               Icons.expand_more_rounded,
               color: AppColors.slateMist,
             ),
-            items: List.generate(options.length, (i) {
-              final val = options[i];
-              final lbl = optionLabels?[i] ?? val;
+            items: List.generate(choices.length, (i) {
+              final val = choices[i];
+              final lbl = optionLabels != null && i < optionLabels!.length
+                  ? optionLabels![i]
+                  : val;
               return DropdownMenuItem(
                 value: val,
                 child: UiText(
@@ -1381,138 +1704,44 @@ class _ToggleRow extends StatelessWidget {
     required this.onChanged,
   });
   final String label;
-  final bool value;
+  final bool? value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space12,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: UiText(label, style: AppTypography.body)),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeThumbColor: AppColors.champagneGold,
-            activeTrackColor: AppColors.champagneGold.withValues(alpha: 0.3),
-            inactiveThumbColor: AppColors.slateMist,
-            inactiveTrackColor: AppColors.surfaceGlassHover,
-          ),
-        ],
-      ),
-    );
+    final l = AppLocalizations.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      UiText(label, style: AppTypography.inputLabel),
+      const SizedBox(height: 6),
+      Wrap(spacing: 10, runSpacing: 4, children: [
+        for (final choice in [true, false])
+          ChoiceChip(
+              label: UiText.verbatim(
+                  choice ? l.family_children_yes : l.family_children_no,
+                  style: AppTypography.bodyMedium
+                      .copyWith(color: AppColors.pearlWhite)),
+              selected: value == choice,
+              checkmarkColor: AppColors.champagneGold,
+              selectedColor: AppColors.champagneGold.withValues(alpha: .12),
+              backgroundColor: AppColors.surfaceGlass,
+              side: BorderSide(
+                  color: value == choice
+                      ? AppColors.goldBorder
+                      : AppColors.cardBorder),
+              onSelected: (_) => onChanged(choice)),
+      ])
+    ]);
   }
 }
 
-// Stepper Row
-class _StepperRow extends StatelessWidget {
-  const _StepperRow({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-  });
-  final String label;
-  final int value;
-  final int min;
-  final int max;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space12,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: UiText(label, style: AppTypography.body)),
-          GestureDetector(
-            onTap: value > min ? () => onChanged(value - 1) : null,
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: value > min
-                    ? AppColors.champagneGold.withValues(alpha: 0.15)
-                    : AppColors.surfaceGlassHover,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: value > min
-                      ? AppColors.champagneGold.withValues(alpha: 0.5)
-                      : AppColors.cardBorder,
-                ),
-              ),
-              child: Icon(Icons.remove,
-                  size: 16,
-                  color: value > min
-                      ? AppColors.champagneGold
-                      : AppColors.slateMist),
-            ),
-          ),
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppDimensions.space12),
-            child: UiText(
-              '$value',
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.pearlWhite,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: value < max ? () => onChanged(value + 1) : null,
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: value < max
-                    ? AppColors.champagneGold.withValues(alpha: 0.15)
-                    : AppColors.surfaceGlassHover,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: value < max
-                      ? AppColors.champagneGold.withValues(alpha: 0.5)
-                      : AppColors.cardBorder,
-                ),
-              ),
-              child: Icon(Icons.add,
-                  size: 16,
-                  color: value < max
-                      ? AppColors.champagneGold
-                      : AppColors.slateMist),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Age Range Slider
 class _AgeRangeField extends StatelessWidget {
   const _AgeRangeField({
+    required this.specified,
     required this.min,
     required this.max,
     required this.onChanged,
   });
+  final bool specified;
   final double min;
   final double max;
   final void Function(double lo, double hi) onChanged;
@@ -1542,7 +1771,9 @@ class _AgeRangeField extends StatelessWidget {
               const SizedBox(width: AppDimensions.space8),
               Flexible(
                   child: UiText(
-                context.uiAgeRange(min.round(), max.round()),
+                specified
+                    ? context.uiAgeRange(min.round(), max.round())
+                    : context.uiCopy('No limits set'),
                 textAlign: TextAlign.end,
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColors.champagneGold,
@@ -1562,8 +1793,8 @@ class _AgeRangeField extends StatelessWidget {
             child: RangeSlider(
               values: RangeValues(min, max),
               min: 18,
-              max: 60,
-              divisions: 42,
+              max: 65,
+              divisions: 47,
               onChanged: (rv) => onChanged(rv.start, rv.end),
             ),
           ),

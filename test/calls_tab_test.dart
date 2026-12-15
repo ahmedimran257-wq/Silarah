@@ -161,6 +161,207 @@ void main() {
     });
   });
 
+  test('a late page cannot strand pagination after a filter change', () async {
+    final page = Completer<Object?>();
+    var requests = 0;
+    final controller = CallLogController(
+      pageSize: 1,
+      photos: (_) async => const {},
+      api: CallApi(
+        invoke: (_) async => const {},
+        rpc: (_, params) async {
+          requests++;
+          if (requests == 2) return page.future;
+          return [_row('row-$requests', DateTime(2026, 11, 22))];
+        },
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    final latePage = controller.loadMore();
+    expect(controller.loadingMore, isTrue);
+    controller.setFilter(CallLogFilter.incoming);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.loadingMore, isFalse);
+    page.complete([_row('old', DateTime(2026, 11, 21))]);
+    await latePage;
+    await controller.loadMore();
+    expect(controller.entries.map((e) => e.requestId), ['row-3', 'row-4']);
+    expect(controller.useCompactFilters, isFalse);
+  });
+
+  testWidgets('compact filters never hide a missed alert or selected filter',
+      (tester) async {
+    for (final selected in [CallLogFilter.all, CallLogFilter.incoming]) {
+      await tester.pumpWidget(_app(CallFilterBar(
+        selected: selected,
+        compact: true,
+        unseenMissed: selected == CallLogFilter.all ? 2 : 0,
+        onSelected: (_) {},
+      )));
+      expect(find.text('Missed'), findsOneWidget);
+      expect(find.text('Incoming'), findsOneWidget);
+      expect(find.text('Planned'), findsOneWidget);
+    }
+  });
+
+  test(
+      'planned history distinguishes a failed read and filters by visible name locally',
+      () async {
+    int requests = 0;
+    final controller = CallLogController(
+      api: CallApi(
+          invoke: (_) async => const {},
+          rpc: (_, params) async {
+            if (++requests == 1) throw StateError('offline');
+            return [
+              for (final name in ['Sana', 'Hina', 'Hidden'])
+                {
+                  'id': name,
+                  'other_first_name': name,
+                  'member_unavailable': name == 'Hidden',
+                  'planned_for': '2026-12-12T10:00:00Z',
+                },
+            ];
+          }),
+      photos: (_) async => const {},
+    )..filter = CallLogFilter.planned;
+    addTearDown(controller.dispose);
+    await controller.load();
+    expect(controller.failed, isTrue);
+    await controller.load();
+    expect(controller.failed, isFalse);
+    controller.setQuery('  SAN ');
+    expect(controller.matchingPlans(controller.plans).single.id, 'Sana');
+    controller.setQuery('Hidden');
+    expect(controller.isEmpty, isTrue);
+    controller.setQuery('');
+    expect(controller.matchingPlans(controller.plans), hasLength(3));
+    expect(requests, 2);
+  });
+
+  testWidgets('an unavailable plan photo cannot start a rebuild loop',
+      (tester) async {
+    final api = CallApi(
+      invoke: (_) async => const {},
+      rpc: (_, __) async => const [],
+    );
+    final requests = <List<String>>[];
+    final controller = CallLogController(
+        api: api,
+        photos: (ids) async {
+          requests.add(ids);
+          await Future<void>.delayed(const Duration(milliseconds: 90));
+          return const {};
+        });
+    addTearDown(controller.dispose);
+    final hub = CallsHub(api: api)..rules.value = _rules();
+    addTearDown(hub.dispose);
+    CallOverview overview(String peer) => CallOverview.fromJson({
+          'premium': true,
+          'plans': [
+            {
+              'id': 'fixture',
+              'other_user_id': peer,
+              'other_first_name': 'Test',
+              'planned_for': DateTime.now()
+                  .add(const Duration(hours: 1))
+                  .toUtc()
+                  .toIso8601String(),
+              'open': true,
+              'status': 'accepted',
+            }
+          ],
+        });
+    hub.overview = overview('missing');
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await tester.pumpWidget(_app(ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (_, selected, child) =>
+          TickerMode(enabled: selected, child: child!),
+      child: CallsTabScreen(controller: controller, hub: hub),
+    )));
+    for (int i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(requests, hasLength(1),
+        reason: 'ten seconds of frames with no photo must cost one lookup');
+    expect(requests.single, ['missing']);
+    expect(controller.photoUrls, isEmpty);
+    visible.value = false;
+    await tester.pump();
+    hub.overview = overview('new');
+    hub.notifyListeners();
+    await tester.pump(const Duration(seconds: 1));
+    expect(requests, hasLength(1), reason: 'no offstage overview reads');
+    visible.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(requests.last, ['new']);
+    expect(requests, hasLength(2));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Planned reconciles missed pushes only while open and visible',
+      (tester) async {
+    var reads = 0;
+    var closed = false;
+    final api = CallApi(
+      invoke: (_) async => const {},
+      rpc: (name, _) async {
+        if (name != 'get_my_call_plans') return const [];
+        reads++;
+        return [
+          {
+            'id': 'fixture',
+            'other_first_name': 'Test',
+            'planned_for': DateTime.now()
+                .add(const Duration(hours: 2))
+                .toUtc()
+                .toIso8601String(),
+            'status': closed ? 'cancelled' : 'accepted',
+            'open': !closed,
+          },
+        ];
+      },
+    );
+    final controller =
+        CallLogController(api: api, photos: (_) async => const {});
+    addTearDown(controller.dispose);
+    final hub = CallsHub(api: api)..rules.value = _rules();
+    hub.overview = CallOverview.fromJson(const {'premium': true, 'plans': []});
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await tester.pumpWidget(_app(ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (_, selected, child) =>
+          TickerMode(enabled: selected, child: child!),
+      child: CallsTabScreen(controller: controller, hub: hub),
+    )));
+    await tester.pump(const Duration(seconds: 1));
+    controller.setFilter(CallLogFilter.planned);
+    await tester.pump();
+    expect(reads, 1);
+    expect(controller.plans.single.open, isTrue);
+    visible.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 45));
+    expect(reads, 1, reason: 'no offstage polling');
+    visible.value = true;
+    await tester.pump();
+    await tester.pump();
+    expect(reads, 2, reason: 'tab re-entry refreshes plan history');
+    closed = true;
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pump();
+    expect(controller.plans.single.status, 'cancelled');
+    expect(reads, 3);
+    await tester.pump(const Duration(minutes: 2));
+    expect(reads, 3, reason: 'closed plan history needs no polling');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   group('history grouping (12.5.5)', () {
     final now = DateTime(2026, 11, 22, 18);
     List<CallLogEntry> entries(List<Map<String, Object?>> rows) =>
@@ -281,7 +482,11 @@ void main() {
       addTearDown(() => CallsHub.instance.rules.value = null);
       await tester.pumpWidget(_app(const CallingGuideButton()));
       await tester.tap(find.byType(CallingGuideButton));
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('4 times without an answer'), findsNothing);
+      await tester.ensureVisible(find.text('Protection from unwanted calls'));
+      await tester.tap(find.text('Protection from unwanted calls'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('4 times without an answer'), findsOneWidget);
       expect(
           find.textContaining('45 call minutes every 30 days'), findsOneWidget);
@@ -486,6 +691,15 @@ void main() {
     testWidgets('empty history explains itself', (tester) async {
       await pump(tester, const []);
       expect(find.text('Your calls will appear here'), findsOneWidget);
+      expect(find.text('All'), findsOneWidget);
+      expect(find.text('Missed'), findsNothing);
+      expect(find.text('Outgoing'), findsNothing);
+      await tester.tap(find.text('Planned'));
+      await tester.pumpAndSettle();
+      expect(find.text('No planned calls'), findsOneWidget);
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your calls will appear here'), findsOneWidget);
     });
 
     // Gate 13: the largest system font (Android's 200%) at 360 dp, in every
@@ -674,15 +888,65 @@ void main() {
   });
 
   group('minutes card copy uses the server numbers', () {
+    testWidgets('a held balance never prompts a purchase in any language',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Widget card(String locale, {required bool settling, int left = 0}) =>
+          _app(
+            CallMinutesCard(
+              overview: CallOverview.fromJson({
+                'premium': true,
+                'can_buy_packs': true,
+                'included_granted': 30,
+                'included_minutes': left,
+                'available_minutes': left,
+                'settling': settling,
+              }),
+              rules: _rules(),
+              onTopUp: () {},
+              onPremium: () {},
+            ),
+            locale: locale,
+            textScale: 1.5,
+          );
+      const message = 'Updating your call minutes…';
+      for (final locale in _locales) {
+        await tester.pumpWidget(card(locale, settling: true));
+        await tester.pumpAndSettle();
+        final context = tester.element(find.byType(CallMinutesCard));
+        final status = context.uiCopy(message);
+        if (locale != 'en') expect(status, isNot(message), reason: locale);
+        expect(find.text(status), findsOneWidget);
+        expect(find.text(context.uiCopy('Top up')), findsNothing);
+        expect(find.text('0'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(card('en', settling: false, left: 28));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsNothing);
+      expect(find.text('28 of 30 included minutes left'), findsOneWidget);
+      expect(find.text('Top up'), findsOneWidget);
+      // A genuine depleted allowance must still be visible.
+      await tester.pumpWidget(card('en', settling: false));
+      await tester.pumpAndSettle();
+      expect(find.text('0 of 30 included minutes left'), findsOneWidget);
+      expect(find.text('Top up'), findsOneWidget);
+    });
+
     testWidgets('free member: included minutes from the rules', (tester) async {
       await tester.pumpWidget(_app(CallMinutesCard(
         overview: CallOverview.fromJson(
             const {'premium': false, 'female': true, 'plans': []}),
-        includedMinutes: 45,
+        rules: _rules(included: 45),
         onTopUp: () {},
         onPremium: () {},
       )));
-      expect(find.textContaining('45 minutes every month'), findsOneWidget);
+      expect(
+          find.textContaining('45 call minutes every 30 days'), findsOneWidget);
+      expect(find.textContaining('Unused minutes do not carry over.'),
+          findsOneWidget);
     });
   });
 }

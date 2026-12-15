@@ -3021,4 +3021,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get search_duplicate => 'Nama sudah digunakan';
+
+  @override
+  String get photoReadTemporarilyLimited =>
+      'Permintaan foto dibatasi sementara. Silakan coba lagi nanti.';
+
+  @override
+  String get rulesReminderPurpose =>
+      'Gunakan Silarah hanya untuk mencari pasangan hidup dengan niat menikah. Isi profil dengan jujur.';
+
+  @override
+  String get rulesReminderSafety =>
+      'Pelecehan, penipuan, konten seksual, tindakan yang membahayakan anak, dan permintaan uang dilarang.';
+
+  @override
+  String get rulesReminderEnforcement =>
+      'Kami dapat menghapus konten, menangguhkan akun, dan melaporkan tindakan melanggar hukum.';
+
+  @override
+  String profileApprovedPhotosProgress(int count, int total) {
+    return 'Foto disetujui · $count dari $total';
+  }
 }

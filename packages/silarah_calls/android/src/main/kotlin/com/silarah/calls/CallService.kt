@@ -53,12 +53,12 @@ class CallService : Service() {
             telecom == null && state.requestId.isNotEmpty()
         ) {
             val link = CallTelecom(applicationContext, scope) { event, data ->
-                SilarahCallsPlugin.emit(event, data)
+                if (current === this) SilarahCallsPlugin.emit(event, data)
             }
             telecom = link
             link.start(state.name, state.requestId, state.outgoing) {
                 // Telecom has the call: now it may run as a phone-call service.
-                startInForeground(telecomActive = true)
+                if (current === this) startInForeground(telecomActive = true)
             }
         }
         return START_NOT_STICKY
@@ -205,8 +205,10 @@ class CallService : Service() {
             context.stopService(Intent(context, CallService::class.java))
         }
 
-        fun requestRoute(route: String): Boolean =
-            (current?.telecom as? CallTelecom)?.requestRoute(route) == true
+        fun requestRoute(route: String, complete: (Boolean) -> Unit) {
+            val link = current?.telecom as? CallTelecom ?: return complete(false)
+            link.requestRoute(route, complete)
+        }
 
         /** The other member answered an outgoing call. */
         fun markConnected() {

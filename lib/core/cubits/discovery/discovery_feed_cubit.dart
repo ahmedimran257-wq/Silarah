@@ -13,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../../models/discovery_profile.dart';
+import '../../data/education_levels.dart';
 import '../../services/my_account_snapshot.dart';
 import '../../services/supabase_service.dart';
 import '../../utils/perf_log.dart';
@@ -65,6 +66,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   DateTime? _lastRevisionCheckAt;
   String? _lastInventoryFingerprint;
   DateTime? _lastInventorySyncAt;
+  final _deferredPhotos = <String>{};
   static const _viewerReadinessFreshness = Duration(minutes: 10);
   bool _feedPageAvailable = true;
   static const _revisionCheckFreshness = Duration(seconds: 90);
@@ -211,8 +213,9 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     if (_loadedRevisionToken == serverToken) {
       if (state.status == FeedStatus.error) {
         await loadInitial(force: true);
-      } else if (state.failureKind != null) {
-        emit(state.copyWith(clearFailure: true));
+      } else {
+        if (state.failureKind != null) emit(state.copyWith(clearFailure: true));
+        await recoverPublicPhotos();
       }
       return;
     }
@@ -222,6 +225,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         state.profiles.isNotEmpty &&
         _catalogRevisionOf(loadedToken) == _catalogRevisionOf(serverToken)) {
       await _refreshRelationshipContext(serverToken);
+      await recoverPublicPhotos();
       return;
     }
 
@@ -480,6 +484,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   void _resetCursors() {
     _backendCursorScore = null;
     _backendCursorId = null;
+    _deferredPhotos.clear();
   }
 
   int _nextRequestVersion() => ++_requestVersion;
@@ -557,8 +562,8 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
       // must remain inclusive; the member's partner preference influences
       // ranking and compatibility rather than silently removing every
       // divorced/widowed profile from inventory.
-      if (_educationRank(f.educationMin) != null)
-        'education_min': _educationRank(f.educationMin),
+      if (educationRankFor(f.educationMin) != null)
+        'education_min': educationRankFor(f.educationMin),
       if (f.motherTongue != null && f.motherTongue != 'Any')
         'mother_tongue': f.motherTongue,
       if (f.community != null && f.community != 'Any') 'community': f.community,
@@ -910,16 +915,73 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   Future<Map<String, String>> _loadPublicPhotoUrls(
     List<String> ownerUserIds,
   ) async {
+    final version = _requestVersion;
     try {
-      return await ProfilePhotoService.instance.getAuthorizedPhotoUrls(
-        ownerUserIds: ownerUserIds,
-      );
+      return await signFeedPhotos(ownerUserIds, (missing) {
+        if (_isCurrentRequest(version)) deferPhotoReads(missing);
+      });
     } catch (error) {
       // Profiles remain browsable with a privacy-safe placeholder while a
       // transient signing service failure recovers.
+      if (_isCurrentRequest(version)) deferPhotoReads(ownerUserIds);
       debugPrint('DiscoveryFeedCubit: failed to batch sign photo URLs: $error');
       return const {};
     }
+  }
+
+  @protected
+  Future<Map<String, String>> signFeedPhotos(
+    List<String> ids,
+    void Function(List<String>) onBatchUnavailable,
+  ) =>
+      ProfilePhotoService.instance.getAuthorizedPhotoUrls(
+        ownerUserIds: ids,
+        onBatchUnavailable: onBatchUnavailable,
+      );
+
+  @protected
+  void deferPhotoReads(Iterable<String> ids) => _deferredPhotos.addAll(ids);
+
+  // A photo service error doesn't change the feed revision. Retry only
+  // failed public cards on the next revision check or return from detail.
+  // The latter normally reuses the main slot just signed for the gallery.
+  Future<void> recoverPublicPhotos({String? openedId}) async {
+    if (isClosed ||
+        _deferredPhotos.isEmpty ||
+        state.status != FeedStatus.loaded) {
+      return;
+    }
+    bool eligible(DiscoveryProfile profile) =>
+        profile.photoUrl == null &&
+        profile.photoCount > 0 &&
+        profile.effectivePhotoPrivacy == 'public' &&
+        (openedId == null || profile.id == openedId);
+    final ids = state.profiles
+        .map((entry) => entry.profile)
+        .where(eligible)
+        .map((profile) => profile.id)
+        .where(_deferredPhotos.contains)
+        .take(50)
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    final version = _requestVersion;
+    // Claim the work before awaiting. An authorized empty result is final.
+    _deferredPhotos.removeAll(ids);
+    final urls = await _loadPublicPhotoUrls(ids);
+    if (!_isCurrentRequest(version) || urls.isEmpty) return;
+    emit(state.copyWith(profiles: [
+      for (final entry in state.profiles)
+        if (eligible(entry.profile) &&
+            ids.contains(entry.profile.id) &&
+            (urls[entry.profile.id]?.isNotEmpty ?? false))
+          FeedProfile(
+            profile: entry.profile.copyWith(photoUrl: urls[entry.profile.id]),
+            isWildCard: entry.isWildCard,
+            lastActiveAt: entry.lastActiveAt,
+          )
+        else
+          entry,
+    ]));
   }
 
   /// Reconciles only relationship metadata for cards already in memory. This
@@ -1055,27 +1117,6 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           'No internet connection. Saved profiles remain available and reconnection is automatic.',
       failureKind: DiscoveryFailureKind.offline,
     ));
-  }
-
-  int? _educationRank(String? label) {
-    switch (label) {
-      case 'Matric':
-        return 1;
-      case 'Intermediate':
-        return 2;
-      case "Bachelor's":
-        return 3;
-      case "Master's":
-        return 4;
-      case 'PhD':
-        return 5;
-      case 'Professional Degree':
-        return 6;
-      case 'Other':
-        return 7;
-      default:
-        return null;
-    }
   }
 }
 

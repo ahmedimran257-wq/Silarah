@@ -59,6 +59,14 @@ class CallingRules {
     );
   }
 
+  /// A missing allowance is not a promise of zero minutes.
+  bool get hasAllowance =>
+      callsEnabled && includedMinutes > 0 && includedPeriodDays > 0;
+
+  /// The same localized statement appears in the guide and before purchase.
+  static const allowanceCopy =
+      'Premium includes {included} call minutes every {period_days} days. Unused minutes do not carry over.';
+
   /// Placeholders for copy: `{limit}`, `{included}`, `{max_call}`, ...
   Map<String, Object> get copyValues => {
         'limit': unansweredCallLimit,

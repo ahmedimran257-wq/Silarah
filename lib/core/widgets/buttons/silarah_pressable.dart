@@ -29,26 +29,35 @@ class SilarahPressable extends StatefulWidget {
 }
 
 class _SilarahPressableState extends State<SilarahPressable> {
+  bool get _interactive =>
+      widget.enabled && (widget.onTap != null || widget.onLongPress != null);
+
+  @override
+  void didUpdateWidget(covariant SilarahPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_interactive) _pressed = false;
+  }
+
   bool _pressed = false;
   bool _hovered = false;
 
   void _handleTapDown(TapDownDetails _) {
-    if (!widget.enabled) return;
+    if (!_interactive) return;
     setState(() => _pressed = true);
   }
 
   void _handleTapUp(TapUpDetails _) {
-    if (!widget.enabled) return;
+    if (!_interactive) return;
     setState(() => _pressed = false);
   }
 
   void _handleTapCancel() {
-    if (!widget.enabled) return;
+    if (!_interactive) return;
     setState(() => _pressed = false);
   }
 
   void _handleTap() {
-    if (!widget.enabled) return;
+    if (!_interactive) return;
     if (widget.haptic) HapticFeedback.selectionClick();
     widget.onTap?.call();
   }
@@ -59,25 +68,24 @@ class _SilarahPressableState extends State<SilarahPressable> {
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Semantics(
       button: true,
-      enabled: widget.enabled,
+      enabled: _interactive,
       label: widget.semanticLabel == null
           ? null
           : context.uiCopy(widget.semanticLabel!),
       child: MouseRegion(
-        cursor: widget.enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
+        cursor:
+            _interactive ? SystemMouseCursors.click : SystemMouseCursors.basic,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
         child: GestureDetector(
-          onTapDown: widget.enabled ? _handleTapDown : null,
-          onTapUp: widget.enabled ? _handleTapUp : null,
-          onTapCancel: widget.enabled ? _handleTapCancel : null,
-          onTap: widget.enabled ? _handleTap : null,
-          onLongPress: widget.enabled ? widget.onLongPress : null,
+          onTapDown: _interactive ? _handleTapDown : null,
+          onTapUp: _interactive ? _handleTapUp : null,
+          onTapCancel: _interactive ? _handleTapCancel : null,
+          onTap: _interactive && widget.onTap != null ? _handleTap : null,
+          onLongPress: _interactive ? widget.onLongPress : null,
           behavior: HitTestBehavior.opaque,
           child: AnimatedScale(
-            scale: _pressed ? widget.pressedScale : 1,
+            scale: _pressed && !reduceMotion ? widget.pressedScale : 1,
             duration: reduceMotion
                 ? Duration.zero
                 : _pressed
@@ -89,7 +97,8 @@ class _SilarahPressableState extends State<SilarahPressable> {
                   ? Duration.zero
                   : AppDimensions.durationTransition,
               curve: AppCurves.reveal,
-              offset: Offset(0, _hovered && widget.enabled ? -0.015 : 0),
+              offset: Offset(
+                  0, !reduceMotion && _hovered && _interactive ? -0.015 : 0),
               child: AnimatedOpacity(
                 duration: reduceMotion
                     ? Duration.zero

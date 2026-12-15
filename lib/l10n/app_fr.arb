@@ -1718,5 +1718,10 @@
   "search_free": "Tous les filtres sont gratuits",
   "search_remove": "Supprimer la recherche enregistrée",
   "search_saved": "Recherches enregistrées",
-  "search_duplicate": "Nom déjà utilisé"
+  "search_duplicate": "Nom déjà utilisé",
+  "photoReadTemporarilyLimited": "La limite temporaire de demandes de photos est atteinte. Veuillez réessayer plus tard.",
+  "rulesReminderPurpose": "Utilisez Silarah uniquement en vue du mariage. Restez honnête dans votre profil.",
+  "rulesReminderSafety": "Harcèlement, arnaques, contenus sexuels, atteintes aux enfants et demandes d’argent sont interdits.",
+  "rulesReminderEnforcement": "Nous pouvons retirer des contenus, suspendre des comptes et signaler les actes illégaux.",
+  "profileApprovedPhotosProgress": "Photos approuvées · {count} sur {total}"
 }

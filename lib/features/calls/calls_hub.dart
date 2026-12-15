@@ -92,10 +92,14 @@ class CallsHub extends ChangeNotifier with WidgetsBindingObserver {
     rules.value = null;
     unseenMissed.value = 0;
     tabVisible.value = false;
+    _cancelSettlementChecks();
+    notifyListeners();
+  }
+
+  void _cancelSettlementChecks() {
     _settleTimer?.cancel();
     _settleTimer = null;
     _wasSettling = false;
-    notifyListeners();
   }
 
   void _followSettlement(bool settling) {
@@ -153,7 +157,12 @@ class CallsHub extends ChangeNotifier with WidgetsBindingObserver {
           _followSettlement(next.settling);
         } else if (nextRules != null && !on) {
           overview = null;
+          _cancelSettlementChecks();
           unseenMissed.value = 0;
+        } else if (_wasSettling && _settleTimer?.isActive != true) {
+          // A failed overview read must not strand the provisional balance.
+          // Keep the same bounded retry budget as a pending settlement.
+          _followSettlement(true);
         }
         if (nextRules != null) {
           final visible = _member && on;

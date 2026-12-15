@@ -10,7 +10,7 @@ void main() {
 
   test('system back and the back gesture ask before dropping edits', () {
     expect(source, contains('PopScope('));
-    expect(source, contains('canPop: _isSaving || !_hasUnsavedChanges'));
+    expect(source, contains('canPop: !_isSaving && !_hasUnsavedChanges'));
     expect(source, contains('_confirmLeave();'));
   });
 

@@ -1718,5 +1718,10 @@
   "search_free": "Alle Filter sind kostenlos",
   "search_remove": "Gespeicherte Suche löschen",
   "search_saved": "Gespeicherte Suchen",
-  "search_duplicate": "Name bereits vergeben"
+  "search_duplicate": "Name bereits vergeben",
+  "photoReadTemporarilyLimited": "Das vorübergehende Limit für Fotoanfragen ist erreicht. Bitte versuche es später erneut.",
+  "rulesReminderPurpose": "Nutze Silarah nur für die Ehepartnersuche. Sei ehrlich in deinem Profil.",
+  "rulesReminderSafety": "Belästigung, Betrug, sexuelle Inhalte, Kindesgefährdung und Geldforderungen sind verboten.",
+  "rulesReminderEnforcement": "Wir können Inhalte entfernen, Konten sperren und rechtswidriges Verhalten melden.",
+  "profileApprovedPhotosProgress": "Freigegebene Fotos · {count} von {total}"
 }

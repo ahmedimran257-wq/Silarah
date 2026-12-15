@@ -243,14 +243,12 @@ void main() {
       final hold =
           controller.substring(controller.indexOf('void _onInterrupted('));
       expect(
-          hold,
-          contains(
-              'call.setMicrophoneEnabled(enabled: !interrupted && !muted)'));
+          hold, contains('_switchMic(call, enabled: !interrupted && !muted)'));
       expect(hold, contains('_setOtherMemberAudio(call, heard: !interrupted)'));
       expect(
           controller,
           contains(
-              'if (onHold && held != null) _setOtherMemberAudio(held, heard: false)'),
+              'if (_interrupted && held != null) _setOtherMemberAudio(held, heard: false)'),
           reason: 'a track rebuilt during the hold stays silent');
     });
 

@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The live call as a self-managed Telecom call (Jetpack Core-Telecom,
@@ -121,11 +122,23 @@ internal class CallTelecom(
     }
 
     /** speaker | earpiece | bluetooth | wired. False when Telecom cannot do it. */
-    fun requestRoute(route: String): Boolean {
-        val scopeControl = control ?: return false
-        val target = endpoints.firstOrNull { routeName(it.type) == route } ?: return false
-        scope.launch { scopeControl.requestEndpointChange(target) }
-        return true
+    fun requestRoute(route: String, complete: (Boolean) -> Unit) {
+        val scopeControl = control ?: return complete(false)
+        val target = endpoints.firstOrNull { routeName(it.type) == route } ?: return complete(false)
+        // Scheduling the coroutine is not confirmation. Always settle the
+        // method-channel reply, including cancellation during hang-up.
+        var accepted = false
+        scope.launch {
+            accepted = try {
+                withTimeoutOrNull(3_000) {
+                    scopeControl.requestEndpointChange(target) is CallControlResult.Success
+                } == true
+            } catch (_: Exception) {
+                false
+            }
+        }.invokeOnCompletion { error ->
+            complete(error == null && accepted && control === scopeControl)
+        }
     }
 
     private var connectedEarly = false

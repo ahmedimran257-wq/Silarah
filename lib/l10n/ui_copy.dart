@@ -20,6 +20,7 @@ import 'package:silarah/l10n/email_delivery_ui_copy.dart';
 import 'package:silarah/l10n/email_guardian_ui_copy.dart';
 import 'package:silarah/l10n/guardian_ui_copy.dart';
 import 'package:silarah/l10n/google_sign_in_ui_copy.dart';
+import 'package:silarah/l10n/member_journey_copy.dart';
 import 'package:silarah/l10n/ui_copy_supplement.dart';
 
 final AppLocalizations _englishUiCopy = AppLocalizationsEn();
@@ -33,7 +34,8 @@ class UiCopy {
 
   static String localize(BuildContext context, String source) {
     final languageCode = Localizations.localeOf(context).languageCode;
-    return privacyRequestsUiCopy[languageCode]?[source] ??
+    return memberJourneyCopy[languageCode]?[source] ??
+        privacyRequestsUiCopy[languageCode]?[source] ??
         billingLegalUiCopy[languageCode]?[source] ??
         legalAccessUiCopy[languageCode]?[source] ??
         photoGuideUiCopy[languageCode]?[source] ??
@@ -58,6 +60,7 @@ class UiCopy {
 
   static bool hasTranslation(String languageCode, String source) =>
       languageCode == 'en' ||
+      memberJourneyCopy[languageCode]?.containsKey(source) == true ||
       privacyRequestsUiCopy[languageCode]?.containsKey(source) == true ||
       billingLegalUiCopy[languageCode]?.containsKey(source) == true ||
       legalAccessUiCopy[languageCode]?.containsKey(source) == true ||

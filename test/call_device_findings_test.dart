@@ -124,6 +124,37 @@ void main() {
     settledAfter = 0;
   });
 
+  testWidgets('a dropped settlement response does not strand a held balance',
+      (tester) async {
+    var reads = 0;
+    final hub = CallsHub(
+        api: CallApi(
+      invoke: (_) async => const {},
+      rpc: (name, _) async {
+        if (name == 'get_calling_rules') return _rules();
+        if (name != 'get_my_call_overview') return null;
+        reads++;
+        if (reads == 2) return null;
+        return {
+          'calls_enabled': true,
+          'premium': true,
+          'settling': reads == 1,
+          'included_minutes': reads == 1 ? 0 : 28,
+        };
+      },
+    ));
+    await hub.start();
+    addTearDown(hub.stop);
+    await tester.pump(CallsHub.settleCheckEvery);
+    expect(hub.overview?.settling, isTrue);
+    await tester.pump(CallsHub.settleCheckEvery);
+    expect(hub.overview?.settling, isFalse);
+    expect(hub.overview?.includedMinutes, 28);
+    final settledReads = reads;
+    await tester.pump(CallsHub.settleCheckEvery * 3);
+    expect(reads, settledReads);
+  });
+
   test('a never-settling call stops being checked after a minute', () {
     expect(CallsHub.settleCheckEvery * CallsHub.settleChecks,
         const Duration(seconds: 60));

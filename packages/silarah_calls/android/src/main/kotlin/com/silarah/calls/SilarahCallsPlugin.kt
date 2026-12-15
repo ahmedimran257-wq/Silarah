@@ -179,10 +179,16 @@ class SilarahCallsPlugin :
             "canRing" -> result.success(CallNotifier.canRing(context))
             "showIncoming" -> {
                 CallNotifier.showIncoming(context, args)
+                // The activity can resume while the background engine is
+                // posting the ring, after its initial pendingRing lookup.
+                if (activity == null) emit("ringAvailable", emptyMap())
                 result.success(null)
             }
+            "pendingRing" -> result.success(CallNotifier.pendingRing())
             "cancelIncoming" -> {
-                CallNotifier.cancelIncoming(context, args["requestId"] as? String ?: "")
+                val id = args["requestId"] as? String ?: ""
+                CallNotifier.cancelIncoming(context, id)
+                if (activity == null) emit("ringCancelled", mapOf("requestId" to id))
                 result.success(null)
             }
             "showMissed" -> {
@@ -236,7 +242,9 @@ class SilarahCallsPlugin :
                 CallTones.stop()
                 result.success(null)
             }
-            "setAudioRoute" -> result.success(CallService.requestRoute(args["route"] as? String ?: ""))
+            "setAudioRoute" -> CallService.requestRoute(args["route"] as? String ?: "") {
+                result.success(it)
+            }
             "resumeAfterPhoneCall" -> {
                 CallService.resumeAfterPhoneCall()
                 result.success(null)
@@ -284,13 +292,15 @@ class SilarahCallsPlugin :
 
     // -------------------------------------------------------------- microphone
 
-    private fun microphoneStatus(): String {
+    private fun microphoneStatus(deniedNow: Boolean = false): String {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         ) return "granted"
         val current = activity ?: return "denied"
-        val asked = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ASKED, false)
-        return if (asked &&
+        // Android also returns false for the rationale before the first
+        // request and after a one-time permission expires. Only a denial
+        // of this specific microphone request can justify opening Settings.
+        return if (deniedNow &&
             !ActivityCompat.shouldShowRequestPermissionRationale(current, Manifest.permission.RECORD_AUDIO)
         ) "permanentlyDenied" else "denied"
     }
@@ -307,7 +317,6 @@ class SilarahCallsPlugin :
         }
         pendingPermission?.success(microphoneStatus())
         pendingPermission = result
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
         val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
         // Android 12+ needs this to route the call to a Bluetooth headset.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) wanted.add(Manifest.permission.BLUETOOTH_CONNECT)
@@ -325,7 +334,9 @@ class SilarahCallsPlugin :
         grantResults: IntArray,
     ): Boolean {
         if (requestCode != REQUEST_CODE) return false
-        pendingPermission?.success(microphoneStatus())
+        val mic = permissions.indexOf(Manifest.permission.RECORD_AUDIO)
+        val denied = grantResults.getOrNull(mic) == PackageManager.PERMISSION_DENIED
+        pendingPermission?.success(microphoneStatus(deniedNow = denied))
         pendingPermission = null
         return true
     }
@@ -393,8 +404,6 @@ class SilarahCallsPlugin :
     companion object {
         private const val CHANNEL = "com.silarah.calls"
         private const val REQUEST_CODE = 41_010
-        private const val PREFS = "silarah_call_permissions"
-        private const val KEY_ASKED = "microphone_asked"
         private const val LAUNCH_PREFS = "silarah_call_launches"
         private const val KEY_LAST_LAUNCH = "last_launch"
         private val LAUNCH_ACTIONS = setOf(

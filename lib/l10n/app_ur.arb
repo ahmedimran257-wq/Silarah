@@ -1718,5 +1718,10 @@
   "search_free": "تمام فلٹرز مفت ہیں",
   "search_remove": "محفوظ تلاش حذف کریں",
   "search_saved": "محفوظ تلاشیں",
-  "search_duplicate": "یہ نام پہلے سے استعمال میں ہے"
+  "search_duplicate": "یہ نام پہلے سے استعمال میں ہے",
+  "photoReadTemporarilyLimited": "فی الحال تصاویر دیکھنے کی حد پوری ہو گئی ہے۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔",
+  "rulesReminderPurpose": "Silarah صرف شادی کے لیے استعمال کریں۔ پروفائل میں درست معلومات دیں۔",
+  "rulesReminderSafety": "ہراسانی، دھوکا دہی، جنسی مواد، بچوں کو نقصان پہنچانا اور رقم مانگنا منع ہے۔",
+  "rulesReminderEnforcement": "ہم مواد ہٹا سکتے ہیں، اکاؤنٹ معطل کر سکتے ہیں اور غیر قانونی سرگرمی کی اطلاع دے سکتے ہیں۔",
+  "profileApprovedPhotosProgress": "منظور شدہ تصاویر · {total} میں سے {count}"
 }

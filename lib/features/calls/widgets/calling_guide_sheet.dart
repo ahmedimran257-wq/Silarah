@@ -40,7 +40,7 @@ const List<CallingGuideSection> callingGuideSections = [
     icon: Icons.timer_outlined,
     title: 'Call minutes',
     lines: [
-      'Premium includes {included} call minutes every {period_days} days. Unused minutes do not carry over.',
+      CallingRules.allowanceCopy,
       'Pack minutes have no scheduled expiry and need active Premium. Deleting your account forfeits unused minutes.',
       'Only the caller\'s minutes are used, per started minute. A call lasts up to {max_call} minutes at a time.',
       'Minute packs are non-refundable, except as set out in the Refund Policy.',
@@ -92,10 +92,11 @@ Future<bool> showCallingGuide(BuildContext context,
   final shown = await showSilarahBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _CallingGuideSheet(continueLabel: continueLabel),
   );
-  unawaited(_markSeen());
+  if (shown == true) unawaited(_markSeen());
   return shown ?? false;
 }
 
@@ -128,11 +129,21 @@ class _CallingGuideSheet extends StatefulWidget {
 }
 
 class _CallingGuideSheetState extends State<_CallingGuideSheet> {
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
-    if (CallsHub.instance.rules.value == null) {
-      unawaited(CallsHub.instance.refresh());
+    if (CallsHub.instance.rules.value == null) unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      await CallsHub.instance.refresh();
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -141,24 +152,44 @@ class _CallingGuideSheetState extends State<_CallingGuideSheet> {
     return ValueListenableBuilder<CallingRules?>(
       valueListenable: CallsHub.instance.rules,
       builder: (context, rules, _) {
-        return SilarahBottomSheet(
-          title: context.uiCopy('How calling works'),
-          primaryAction: BottomSheetAction(
-            label: context.uiCopy(widget.continueLabel ?? 'Got it'),
-            onTap: () => Navigator.of(context).pop(true),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .62),
-            child: rules == null
-                ? const _GuidePlaceholder()
-                : ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final section in callingGuideSections)
-                        _GuideSection(section: section, rules: rules),
-                    ],
-                  ),
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .89),
+          child: SilarahBottomSheet(
+            scrollable: true,
+            primaryAction: rules != null
+                ? BottomSheetAction(
+                    label: context.uiCopy(widget.continueLabel ?? 'Got it'),
+                    onTap: () => Navigator.of(context).pop(true),
+                  )
+                : _loading
+                    ? null
+                    : BottomSheetAction(
+                        label: context.uiCopy('Try again'),
+                        onTap: _load,
+                      ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 16),
+                Semantics(
+                    header: true,
+                    child: UiText('How calling works',
+                        style: AppTypography.userName)),
+                const SizedBox(height: 8),
+                if (rules != null)
+                  for (final (index, section) in callingGuideSections.indexed)
+                    _GuideSection(
+                        section: section, rules: rules, open: index == 0)
+                else if (_loading)
+                  const _GuidePlaceholder()
+                else
+                  UiText(
+                      'Minutes could not be loaded. Check your connection and try again.',
+                      style: AppTypography.bodyMuted),
+              ],
+            ),
           ),
         );
       },
@@ -240,50 +271,48 @@ class _GuidePlaceholder extends StatelessWidget {
 }
 
 class _GuideSection extends StatelessWidget {
-  const _GuideSection({required this.section, required this.rules});
+  const _GuideSection(
+      {required this.section, required this.rules, required this.open});
 
   final CallingGuideSection section;
   final CallingRules rules;
+  final bool open;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.space16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-                shape: BoxShape.circle, color: AppColors.goldGlow),
-            child: Icon(section.icon, color: AppColors.champagneGold, size: 18),
-          ),
-          const SizedBox(width: AppDimensions.space12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: UiText(section.title, style: AppTypography.bodyMedium),
-                ),
-                const SizedBox(height: AppDimensions.space4),
-                for (final line in section.lines)
-                  Padding(
-                    padding:
-                        const EdgeInsets.only(bottom: AppDimensions.space4),
-                    child: UiText.verbatim(
-                      guideLine(context, line, rules),
-                      style: AppTypography.caption
-                          .copyWith(height: 1.45, color: AppColors.pearlWhite),
-                    ),
-                  ),
-              ],
+    // The allowance and expiry stay visible even with the details collapsed.
+    final showAllowance = section.lines.first == CallingRules.allowanceCopy;
+    final border = Border(bottom: BorderSide(color: AppColors.divider));
+    return ExpansionTile(
+      initiallyExpanded: open,
+      expansionAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      shape: border,
+      collapsedShape: border,
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      leading: Icon(section.icon, size: 21, color: AppColors.champagneGold),
+      iconColor: AppColors.champagneGold,
+      collapsedIconColor: AppColors.slateMist,
+      title: UiText(section.title, style: AppTypography.bodyMedium),
+      subtitle: showAllowance && rules.hasAllowance
+          ? UiText.verbatim(
+              guideLine(context, section.lines.first, rules),
+              style: AppTypography.caption.copyWith(height: 1.4),
+            )
+          : null,
+      children: [
+        for (final line in section.lines.skip(showAllowance ? 1 : 0))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: UiText.verbatim(
+              guideLine(context, line, rules),
+              style: AppTypography.body.copyWith(fontSize: 14, height: 1.45),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

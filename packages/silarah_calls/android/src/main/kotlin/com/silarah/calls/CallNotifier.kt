@@ -178,6 +178,15 @@ internal object CallNotifier {
     @Volatile
     private var ringingUntil = 0L
 
+    // MainActivity and the background FCM engine share this process. Opening
+    // the launcher does not carry the notification's intent. Reuse the live
+    // ring without persisting its decline credential or starting a new timer.
+    fun pendingRing(): String? {
+        val current = ringing ?: return null
+        if (System.currentTimeMillis() >= ringingUntil) return null
+        return current["payload"] as? String
+    }
+
     /**
      * A volume key during the ring silences it, like a phone call; the ring
      * stays on screen. False when nothing is ringing.

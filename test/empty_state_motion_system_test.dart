@@ -109,6 +109,10 @@ void main() {
     expect(interests, contains('SilarahEmptyVisual.interests'));
     expect(interests, contains('SilarahEmptyVisual.sentInterests'));
     expect(chat, contains('SilarahEmptyVisual.conversations'));
-    expect(profile, contains('SilarahEmptyVisual.savedProfiles'));
+    final saved = File('lib/features/home/screens/shortlist_screen.dart')
+        .readAsStringSync();
+    expect(profile, contains('_SavedProfilesSection('));
+    expect(saved, contains('SilarahEmptyVisual.savedProfiles'));
+    expect(saved, contains('Explore profiles'));
   });
 }

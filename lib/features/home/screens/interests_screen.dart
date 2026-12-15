@@ -81,7 +81,8 @@ Future<void> openChatForProfile(
 }
 
 class InterestsScreen extends StatefulWidget {
-  const InterestsScreen({super.key});
+  const InterestsScreen({super.key, this.onExplore});
+  final VoidCallback? onExplore;
 
   @override
   State<InterestsScreen> createState() => _InterestsScreenState();
@@ -397,7 +398,9 @@ class _InterestsScreenState extends State<InterestsScreen>
                 children: [
                   // Received tab
                   state.displayReceived.isEmpty
-                      ? const SilarahEmptyState(
+                      ? SilarahEmptyState(
+                          ctaLabel: 'Explore profiles',
+                          onCta: widget.onExplore,
                           visual: SilarahEmptyVisual.interests,
                           title: 'No interests yet',
                           subtitle:
@@ -419,7 +422,9 @@ class _InterestsScreenState extends State<InterestsScreen>
 
                       Expanded(
                         child: state.sent.isEmpty
-                            ? const SilarahEmptyState(
+                            ? SilarahEmptyState(
+                                ctaLabel: 'Explore profiles',
+                                onCta: widget.onExplore,
                                 visual: SilarahEmptyVisual.sentInterests,
                                 title: "You haven't sent any interests",
                                 subtitle:

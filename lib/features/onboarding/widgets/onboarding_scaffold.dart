@@ -129,77 +129,95 @@ class OnboardingScaffold extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDimensions.space24,
-                      AppDimensions.space16,
-                      AppDimensions.space24,
-                      AppDimensions.space32,
-                    ),
-                    child: SilarahEntrance(
-                      key: ValueKey('onboarding-actions-$resolvedStep'),
-                      delay: const Duration(milliseconds: 70),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (saveError != null) ...[
-                            _SaveErrorNotice(message: saveError.message),
-                            const SizedBox(height: AppDimensions.space12),
-                          ],
-                          if (!isCtaEnabled && onCtaDisabledTap != null)
-                            GestureDetector(
-                              onTap: () {
-                                FocusManager.instance.primaryFocus?.unfocus();
-                                onCtaDisabledTap!();
-                              },
-                              behavior: HitTestBehavior.opaque,
-                              child: IgnorePointer(
-                                child: SilarahPrimaryButton(
+                  ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxHeight: ((MediaQuery.sizeOf(context).height -
+                                      MediaQuery.viewInsetsOf(context).bottom) *
+                                  .44)
+                              .clamp(84.0, 360.0)),
+                      child: SingleChildScrollView(
+                        primary: false,
+                        padding: EdgeInsets.fromLTRB(
+                          AppDimensions.space24,
+                          AppDimensions.space12,
+                          AppDimensions.space24,
+                          MediaQuery.viewInsetsOf(context).bottom > 0
+                              ? 8
+                              : AppDimensions.space24,
+                        ),
+                        child: SilarahEntrance(
+                          key: ValueKey('onboarding-actions-$resolvedStep'),
+                          delay: const Duration(milliseconds: 70),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (saveError != null) ...[
+                                _SaveErrorNotice(message: saveError.message),
+                                const SizedBox(height: AppDimensions.space12),
+                              ],
+                              if (!isCtaEnabled &&
+                                  !isCtaLoading &&
+                                  onCtaDisabledTap != null)
+                                Semantics(
+                                    button: true,
+                                    label: ctaLabel,
+                                    excludeSemantics: true,
+                                    onTap: onCtaDisabledTap,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
+                                        onCtaDisabledTap!();
+                                      },
+                                      behavior: HitTestBehavior.opaque,
+                                      child: IgnorePointer(
+                                        child: SilarahPrimaryButton(
+                                          label: ctaLabel,
+                                          onTap: null,
+                                          isLoading: isCtaLoading,
+                                        ),
+                                      ),
+                                    ))
+                              else
+                                SilarahPrimaryButton(
                                   label: ctaLabel,
-                                  onTap: null,
+                                  onTap: isCtaEnabled && onCta != null
+                                      ? () {
+                                          FocusManager.instance.primaryFocus
+                                              ?.unfocus();
+                                          onCta!();
+                                        }
+                                      : null,
                                   isLoading: isCtaLoading,
                                 ),
-                              ),
-                            )
-                          else
-                            SilarahPrimaryButton(
-                              label: ctaLabel,
-                              onTap: isCtaEnabled && onCta != null
-                                  ? () {
-                                      FocusManager.instance.primaryFocus
-                                          ?.unfocus();
-                                      onCta!();
-                                    }
-                                  : null,
-                              isLoading: isCtaLoading,
-                            ),
-                          if (skipLabel != null && onSkip != null) ...[
-                            const SizedBox(height: AppDimensions.space12),
-                            SilarahPressable(
-                              onTap: () {
-                                FocusManager.instance.primaryFocus?.unfocus();
-                                onSkip!();
-                              },
-                              haptic: false,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: AppDimensions.space8,
-                                  horizontal: AppDimensions.space12,
-                                ),
-                                child: UiText(
-                                  skipLabel!,
-                                  style: AppTypography.buttonGhost.copyWith(
-                                    color: AppColors.slateMist,
-                                    fontSize: 14,
+                              if (skipLabel != null && onSkip != null) ...[
+                                const SizedBox(height: AppDimensions.space12),
+                                SilarahPressable(
+                                  onTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    onSkip!();
+                                  },
+                                  haptic: false,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: AppDimensions.space14,
+                                      horizontal: AppDimensions.space12,
+                                    ),
+                                    child: UiText(
+                                      skipLabel!,
+                                      style: AppTypography.buttonGhost.copyWith(
+                                        color: AppColors.slateMist,
+                                        fontSize: 14,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      )),
                 ],
               ),
             ],

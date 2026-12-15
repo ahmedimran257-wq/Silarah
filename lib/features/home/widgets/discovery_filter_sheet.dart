@@ -32,6 +32,7 @@ import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/inputs/city_search_field.dart';
 import '../../../core/widgets/inputs/region_search_field.dart';
 import '../../../core/data/country_data.dart';
+import '../../../core/data/education_levels.dart';
 
 // Sheet entry point (called from DiscoveryFilterBar)
 Future<void> showDiscoveryFilterSheet(
@@ -241,7 +242,9 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
     final ctx = key.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(ctx,
-          duration: const Duration(milliseconds: 400),
+          duration: MediaQuery.disableAnimationsOf(ctx)
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic);
     }
   }
@@ -443,25 +446,14 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   }
 
   List<String> _educationOptions() {
-    final values = _options.educationRanks
-        .map(_educationLabel)
-        .whereType<String>()
-        .toList();
-    if (_draft.educationMin case final selected?) values.add(selected);
-    return _withAny(values, selected: _draft.educationMin);
-  }
-
-  String? _educationLabel(int rank) {
-    return switch (rank) {
-      1 => 'Matric',
-      2 => 'Intermediate',
-      3 => "Bachelor's",
-      4 => "Master's",
-      5 => 'PhD',
-      6 => 'Professional Degree',
-      7 => 'Other',
-      _ => null,
-    };
+    // Use the same order and labels as the editor, including when no
+    // matching profile has been indexed for a given level yet.
+    final selected = _draft.educationMin;
+    return [
+      'Any',
+      ...educationLevels,
+      if (selected != null && !educationLevels.contains(selected)) selected
+    ];
   }
 
   String _facetLabel(String value) => discoveryFacetLabel(value);
@@ -477,6 +469,19 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
     final l = AppLocalizations.of(context);
     final bottomPad = MediaQuery.of(context).viewInsets.bottom +
         MediaQuery.of(context).padding.bottom;
+    final saveLabel = _showSaveField ? l.common_button_cancel : l.search_save;
+    final saveIcon =
+        Icon(_showSaveField ? Icons.close : Icons.bookmark_add_outlined);
+    void toggleSave() {
+      if (!_showSaveField &&
+          _presets.length >= FilterPresetService.maxPresets) {
+        _feedback(l.search_full);
+        return;
+      }
+      setState(() => _showSaveField = !_showSaveField);
+    }
+
+    final saveAction = _saving || _loadingPresets ? null : toggleSave;
     final genderOptions = <String?>[
       null,
       ..._withAny(_options.genders, selected: _draft.genderPref).skip(1),
@@ -620,21 +625,20 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: l.search_save,
-                      onPressed: _saving || _loadingPresets
-                          ? null
-                          : () {
-                              if (_presets.length >=
-                                  FilterPresetService.maxPresets) {
-                                _feedback(l.search_full);
-                                return;
-                              }
-                              setState(() => _showSaveField = !_showSaveField);
-                            },
-                      icon: Icon(Icons.bookmark_add_outlined,
-                          color: AppColors.champagneGold),
-                    ),
+                    if (MediaQuery.sizeOf(context).width >= 390 &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 16)
+                      ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 140),
+                          child: TextButton.icon(
+                              icon: saveIcon,
+                              label: UiText.verbatim(saveLabel,
+                                  textAlign: TextAlign.center),
+                              onPressed: saveAction))
+                    else
+                      IconButton(
+                          tooltip: saveLabel,
+                          icon: saveIcon,
+                          onPressed: saveAction),
                   ],
                 ),
               ),
@@ -1075,28 +1079,43 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                         _draft.maritalStatus,
                         _draft.hasChildren
                       ], [
-// GENDER PREFERENCE
-                        _SectionLabel(
-                            key: _genderKey, label: 'GENDER PREFERENCE'),
-                        const SizedBox(height: 8),
-                        _RadioGroup<String?>(
-                          options: genderOptions,
-                          labels: genderLabels,
-                          value: _draft.genderPref,
-                          onChanged: (v) => setState(() => _draft =
-                              _draft.copyWith(
-                                  genderPref: v, clearGenderPref: v == null)),
-                        ),
-                        const SizedBox(height: 20),
-
+                        if (genderOptions.length > 2 ||
+                            _draft.genderPref != null) ...[
+                          _SectionLabel(
+                              key: _genderKey, label: 'GENDER PREFERENCE'),
+                          const SizedBox(height: 8),
+                          _RadioGroup<String?>(
+                            options: genderOptions,
+                            labels: genderLabels,
+                            value: _draft.genderPref,
+                            onChanged: (v) => setState(() => _draft =
+                                _draft.copyWith(
+                                    genderPref: v, clearGenderPref: v == null)),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
 // AGE RANGE
-                        _SectionLabel(key: _ageKey, label: 'AGE RANGE'),
+                        Row(children: [
+                          Expanded(
+                              child: _SectionLabel(
+                                  key: _ageKey, label: 'AGE RANGE')),
+                          Flexible(
+                              child: TextButton(
+                                  onPressed: _draft.ageMin == null &&
+                                          _draft.ageMax == null
+                                      ? null
+                                      : () => setState(() => _draft =
+                                          _draft.copyWith(clearAgeRange: true)),
+                                  child: const UiText('Any age',
+                                      textAlign: TextAlign.end))),
+                        ]),
                         const SizedBox(height: 8),
                         _AgeRangeField(
-                          min: (_draft.ageMin ?? 22).toDouble(),
-                          max: (_draft.ageMax ?? 35).toDouble(),
+                          min: (_draft.ageMin ?? 18).toDouble(),
+                          max: (_draft.ageMax ?? 65).toDouble(),
                           onChanged: (lo, hi) =>
                               setState(() => _draft = _draft.copyWith(
+                                    clearAgeRange: lo == 18 && hi == 65,
                                     ageMin: lo.round(),
                                     ageMax: hi.round(),
                                   )),

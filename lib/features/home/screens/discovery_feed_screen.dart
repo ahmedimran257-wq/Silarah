@@ -45,6 +45,7 @@ import '../widgets/notification_bell_button.dart';
 import 'paywall_gate_screen.dart';
 import '../widgets/viewed_profiles_button.dart';
 import 'profile_detail_screen.dart';
+import 'shortlist_screen.dart';
 import 'interests_screen.dart' show openChatForProfile;
 import 'viewed_profiles_screen.dart';
 import '../../../core/router/home_tab.dart';
@@ -278,7 +279,8 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
       return;
     }
 
-    Navigator.of(context).push(
+    final feed = context.read<DiscoveryFeedCubit>();
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ProfileDetailScreen(
           profile: fp.profile,
@@ -286,6 +288,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
         ),
       ),
     );
+    if (mounted) await feed.recoverPublicPhotos(openedId: fp.profile.id);
   }
 
   Future<ProfileViewResult> _recordVisibleProfileView(
@@ -450,7 +453,11 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
                 ),
 
                 // Filter bar
-                const SliverToBoxAdapter(child: DiscoveryFilterBar()),
+                SliverToBoxAdapter(child: DiscoveryFilterBar(onSaved: () async {
+                  await Navigator.of(context).push<void>(MaterialPageRoute(
+                      builder: (_) => const ShortlistScreen.saved()));
+                  if (mounted) await _loadBookmarks();
+                })),
                 const SliverToBoxAdapter(
                     child: SizedBox(height: AppDimensions.space16)),
 
@@ -881,7 +888,11 @@ class _FreeTierCounter extends StatelessWidget {
     // phone) instead of ellipsizing its text away inside an empty pill.
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: _counterPill(context, l10n),
+      child: Tooltip(
+          message: l10n.discovery_remaining_profiles(remaining.toString()),
+          triggerMode: TooltipTriggerMode.tap,
+          excludeFromSemantics: true,
+          child: _counterPill(context, l10n)),
     );
   }
 

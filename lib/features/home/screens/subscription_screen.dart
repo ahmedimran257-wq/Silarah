@@ -81,6 +81,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   Future<void> _loadPricing() async {
     // Get pricing from RevenueCat via SubscriptionService
     final service = SubscriptionService.instance;
+    _pricingSub = service.pricingStream.listen((updated) {
+      if (mounted) setState(() => _pricing = updated);
+    });
     final pricing = service.currentPricing;
 
     if (pricing != null && mounted) {
@@ -90,11 +93,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
       // instead of showing the loading card until the app is reopened.
       unawaited(service.retryPricing());
     }
-
-    // Listen for pricing updates (e.g., retry succeeds)
-    _pricingSub = service.pricingStream.listen((updated) {
-      if (mounted) setState(() => _pricing = updated);
-    });
   }
 
   Future<void> _retryPricing() async {
@@ -120,8 +118,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     final double screenHeight = MediaQuery.of(context).size.height;
     final bool isSmallScreen = screenHeight < 750;
 
-    final double spaceLarge = isSmallScreen ? 16 : 36;
-    final double spaceMedium = isSmallScreen ? 12 : 28;
+    final double spaceLarge = isSmallScreen ? 16 : 20;
+    final double spaceMedium = isSmallScreen ? 12 : 16;
 
     return BlocConsumer<SubscriptionCubit, SubscriptionState>(
       listener: (context, state) {
@@ -226,7 +224,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                               ),
                               textAlign: TextAlign.center,
                               style: AppTypography.caption.copyWith(
-                                fontSize: isSmallScreen ? 10 : 11,
+                                fontSize: 12,
                                 height: 1.4,
                               ),
                             ),
@@ -268,7 +266,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       onRetry: _retryPricing,
                     )
                   else
-                    _PlanCards(
+                    PremiumPlanCards(
                       pricing: _pricing,
                       selectedPlan: _selectedPlan,
                       onSelect: (plan) => setState(() => _selectedPlan = plan),
@@ -846,33 +844,29 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Gold crown icon
-        Container(
-          width: isSmallScreen ? 44 : 56,
-          height: isSmallScreen ? 44 : 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.goldGlow,
-            border: Border.all(color: AppColors.goldBorder, width: 1.5),
-          ),
-          child: Icon(Icons.workspace_premium_rounded,
-              color: AppColors.champagneGold, size: isSmallScreen ? 22 : 28),
+        Row(
+          children: [
+            Icon(Icons.workspace_premium_rounded,
+                color: AppColors.champagneGold, size: 26),
+            const SizedBox(width: 10),
+            Expanded(
+              child: UiText(
+                isFemale ? 'Unlock Premium' : 'Unlock Silarah',
+                style: AppTypography.screenTitle.copyWith(
+                  fontSize: isSmallScreen ? 22 : 26,
+                ),
+              ),
+            ),
+          ],
         ),
-        SizedBox(height: isSmallScreen ? 12 : 20),
-        UiText(
-          isFemale ? 'Unlock Premium' : 'Unlock Silarah',
-          style: AppTypography.screenTitle.copyWith(
-            fontSize: isSmallScreen ? 22 : 28,
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         UiText(
           isFemale
               ? 'You already message free.\nUnlock advanced features.'
               : 'Women message free.\nMen subscribe to connect.',
           style: AppTypography.bodyMuted.copyWith(
-            height: 1.6,
-            fontSize: isSmallScreen ? 13 : 15,
+            height: 1.4,
+            fontSize: 14,
           ),
         ),
       ],
@@ -944,20 +938,19 @@ class _PricingStatusCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  UiText(
-                    isLoading
-                        ? 'Getting secure pricing from the store…'
-                        : 'Check your connection, then try again.',
-                    style: AppTypography.caption.copyWith(height: 1.4),
-                  ),
+                  if (isLoading) ...[
+                    const SizedBox(height: 3),
+                    UiText('Getting secure pricing from the store…',
+                        style: AppTypography.caption.copyWith(height: 1.4)),
+                  ],
                 ],
               ),
             ),
             if (!isLoading)
-              TextButton(
+              IconButton(
+                tooltip: context.uiCopy('Try again'),
                 onPressed: onRetry,
-                child: UiText(context.uiCopy('Try again')),
+                icon: const Icon(Icons.refresh_rounded),
               ),
           ],
         ),
@@ -966,13 +959,14 @@ class _PricingStatusCard extends StatelessWidget {
   }
 }
 
-class _PlanCards extends StatelessWidget {
+class PremiumPlanCards extends StatelessWidget {
   final DisplayPricing pricing;
   final String selectedPlan;
   final void Function(String) onSelect;
   final bool isSmallScreen;
 
-  const _PlanCards({
+  const PremiumPlanCards({
+    super.key,
     required this.pricing,
     required this.selectedPlan,
     required this.onSelect,
@@ -981,39 +975,47 @@ class _PlanCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _PlanCard(
-            planId: 'monthly',
-            label: 'Monthly',
-            price: pricing.monthlyPrice,
-            period: 'per month',
-            billing: 'Billed monthly',
-            isBest: false,
-            savings: null,
-            isSelected: selectedPlan == 'monthly',
-            isSmallScreen: isSmallScreen,
-            onTap: () => onSelect('monthly'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _PlanCard(
-            planId: 'threeMonth',
-            label: '3 Months',
-            price: pricing.threeMonthPrice,
-            period: 'for 3 months',
-            billing: 'Billed every 3 months',
-            isBest: true,
-            savings: pricing.savingsPercent,
-            isSelected: selectedPlan == 'threeMonth',
-            isSmallScreen: isSmallScreen,
-            onTap: () => onSelect('threeMonth'),
-          ),
-        ),
-      ],
+    final monthly = _PlanCard(
+      planId: 'monthly',
+      label: 'Monthly',
+      price: pricing.monthlyPrice,
+      period: 'per month',
+      billing: 'Billed monthly',
+      savings: null,
+      isSelected: selectedPlan == 'monthly',
+      isSmallScreen: isSmallScreen,
+      onTap: () => onSelect('monthly'),
     );
+    final quarterly = _PlanCard(
+      planId: 'threeMonth',
+      label: '3 Months',
+      price: pricing.threeMonthPrice,
+      period: 'for 3 months',
+      billing: 'Billed every 3 months',
+      savings: pricing.savingsPercent,
+      isSelected: selectedPlan == 'threeMonth',
+      isSmallScreen: isSmallScreen,
+      onTap: () => onSelect('threeMonth'),
+    );
+    return LayoutBuilder(builder: (context, bounds) {
+      if (bounds.maxWidth < 320 ||
+          MediaQuery.textScalerOf(context).scale(14) > 18) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [monthly, const SizedBox(height: 10), quarterly],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: monthly),
+            const SizedBox(width: 12),
+            Expanded(child: quarterly),
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -1023,7 +1025,6 @@ class _PlanCard extends StatelessWidget {
   final String price;
   final String period;
   final String billing;
-  final bool isBest;
   final int? savings;
   final bool isSelected;
   final bool isSmallScreen;
@@ -1035,7 +1036,6 @@ class _PlanCard extends StatelessWidget {
     required this.price,
     required this.period,
     required this.billing,
-    required this.isBest,
     required this.savings,
     required this.isSelected,
     required this.onTap,
@@ -1047,100 +1047,83 @@ class _PlanCard extends StatelessWidget {
     final borderColor =
         isSelected ? AppColors.champagneGold : AppColors.cardBorder;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: isSelected ? AppColors.goldGlow : AppColors.surfaceGlass,
-          border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1),
-        ),
-        padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Best Value badge with dynamic savings %
-            if (isBest) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  color: AppColors.champagneGold,
-                ),
-                child: UiText(
-                  savings != null && savings! > 0
-                      ? context
-                          .uiCopyWith('SAVE {percent}%', {'percent': savings!})
-                      : 'BEST VALUE',
-                  style: AppTypography.sectionLabel.copyWith(
-                    color: AppColors.obsidianNight,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 8,
-                    letterSpacing: 1,
+    return Semantics(
+        key: ValueKey('premium-plan-$planId'),
+        button: true,
+        selected: isSelected,
+        inMutuallyExclusiveGroup: true,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: isSelected ? AppColors.goldGlow : AppColors.surfaceGlass,
+              border:
+                  Border.all(color: borderColor, width: isSelected ? 1.5 : 1),
+            ),
+            padding: EdgeInsets.all(isSmallScreen ? 12 : 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Expanded(
+                    child: UiText(label,
+                        style: AppTypography.bodyMedium.copyWith(fontSize: 14)),
                   ),
-                ),
-              ),
-              SizedBox(height: isSmallScreen ? 6 : 10),
-            ] else
-              SizedBox(height: isSmallScreen ? 20 : 23), // align with badge row
-
-            UiText(label,
-                style: AppTypography.captionMedium.copyWith(
-                    color: AppColors.slateMist,
-                    fontSize: isSmallScreen ? 12 : 14)),
-            const SizedBox(height: 6),
-            UiText(
-              price,
-              style: AppTypography.screenTitle.copyWith(
-                fontSize: isSmallScreen ? 18 : 22,
-                color:
-                    isSelected ? AppColors.champagneGold : AppColors.pearlWhite,
-              ),
-            ),
-            const SizedBox(height: 2),
-            UiText(period, style: AppTypography.caption.copyWith(fontSize: 10)),
-            const SizedBox(height: 4),
-            // Billing note (monthly / every three months)
-            UiText(
-              billing,
-              style: AppTypography.caption.copyWith(
-                fontSize: 9,
-                color: AppColors.slateMist.withValues(alpha: 0.7),
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-
-            SizedBox(height: isSmallScreen ? 8 : 12),
-
-            // Selection indicator
-            Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.champagneGold
-                        : AppColors.cardBorder,
-                    width: isSelected ? 0 : 1.5,
+                  const SizedBox(width: 4),
+                  Icon(
+                      isSelected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 20,
+                      color: isSelected
+                          ? AppColors.champagneGold
+                          : AppColors.slateMist),
+                ]),
+                const SizedBox(height: 6),
+                UiText.verbatim(price,
+                    style: AppTypography.screenTitle.copyWith(
+                      fontSize: isSmallScreen ? 21 : 24,
+                      color: isSelected
+                          ? AppColors.champagneGold
+                          : AppColors.pearlWhite,
+                    )),
+                const SizedBox(height: 2),
+                UiText(period,
+                    style: AppTypography.captionMedium.copyWith(fontSize: 13)),
+                const SizedBox(height: 4),
+                UiText(billing,
+                    style: AppTypography.caption
+                        .copyWith(fontSize: 12, height: 1.35)),
+                if (savings != null && savings! > 0) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      color: AppColors.champagneGold,
+                    ),
+                    child: UiText.verbatim(
+                      context
+                          .uiCopyWith('SAVE {percent}%', {'percent': savings!}),
+                      style: AppTypography.sectionLabel.copyWith(
+                        color: AppColors.readableOn(AppColors.champagneGold),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
                   ),
-                  color:
-                      isSelected ? AppColors.champagneGold : Colors.transparent,
-                ),
-                child: isSelected
-                    ? Icon(Icons.check_rounded,
-                        size: 10, color: AppColors.obsidianNight)
-                    : null,
-              ),
+                ],
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
 }
 
@@ -1180,19 +1163,17 @@ class PremiumIncludedFeatures extends StatelessWidget {
   List<(IconData, String)> _features(
       BuildContext context, CallingRules? rules) {
     final base = isFemale ? _femaleFeatures : _maleFeatures;
-    if (rules?.callsEnabled != true) return base;
+    if (rules == null || !rules.hasAllowance) return base;
+    final allowance =
+        context.uiCopyWith(CallingRules.allowanceCopy, rules.copyValues);
     final calls = (
       Icons.call_outlined,
-      context.uiCopyWith(
-        isFemale
-            ? 'Call your matches privately · {included} minutes every month. Answering is always free.'
-            : 'Private voice calls with your matches · {included} minutes every month included',
-        {'included': rules!.includedMinutes},
-      ),
+      isFemale
+          ? "$allowance ${context.uiCopy('Women answer calls free, without Premium.')}"
+          : allowance,
     );
-    // Men: right after messaging. Women: first, it is new for them.
-    final at = isFemale ? 0 : 3;
-    return [...base.take(at), calls, ...base.skip(at)];
+    // Keep the expiry and reset period visible near the plan prices.
+    return [calls, ...base];
   }
 
   @override
@@ -1288,34 +1269,41 @@ class _CtaButton extends StatelessWidget {
         ? l10n.subscription_button_three_month(pricing.threeMonthPrice)
         : l10n.subscription_button_monthly(pricing.monthlyPrice);
 
-    return GestureDetector(
-      onTap: isLoading ? null : onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        height: isSmallScreen ? 48 : 56,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: isLoading
-              ? AppColors.champagneGold.withValues(alpha: 0.5)
-              : AppColors.champagneGold,
-        ),
-        alignment: Alignment.center,
-        child: isLoading
-            ? SilarahPulseLoader(
-                size: 26,
-                accentColor: AppColors.obsidianNight,
-                highlightColor: AppColors.obsidianDeep,
-                markColor: AppColors.champagneLight,
-                coreGradientColors: [
-                  AppColors.obsidianNight,
-                  AppColors.obsidianDeep,
-                ],
-              )
-            : UiText(label,
-                style: AppTypography.button
-                    .copyWith(fontSize: isSmallScreen ? 14 : 16)),
-      ),
-    );
+    return Semantics(
+        button: true,
+        enabled: !isLoading,
+        child: GestureDetector(
+          onTap: isLoading ? null : onTap,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 150),
+            constraints: BoxConstraints(minHeight: isSmallScreen ? 48 : 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: isLoading
+                  ? AppColors.champagneGold.withValues(alpha: 0.5)
+                  : AppColors.champagneGold,
+            ),
+            alignment: Alignment.center,
+            child: isLoading
+                ? SilarahPulseLoader(
+                    size: 26,
+                    accentColor: AppColors.obsidianNight,
+                    highlightColor: AppColors.obsidianDeep,
+                    markColor: AppColors.champagneLight,
+                    coreGradientColors: [
+                      AppColors.obsidianNight,
+                      AppColors.obsidianDeep,
+                    ],
+                  )
+                : UiText(label,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.button
+                        .copyWith(fontSize: isSmallScreen ? 14 : 16)),
+          ),
+        ));
   }
 }
 
@@ -1342,8 +1330,7 @@ class _SecondaryLinks extends StatelessWidget {
         horizontal: 8,
         vertical: isSmallScreen ? 4 : 8,
       ),
-      minimumSize: Size.zero,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      minimumSize: const Size(48, 48),
     );
     return Column(
       children: [
@@ -1425,8 +1412,7 @@ class _SecondaryLinks extends StatelessWidget {
           context.uiCopy(
             'Auto-renews at the displayed price and billing period unless cancelled in Google Play before the renewal date shown there.\nCancellation normally keeps access through the paid period and does not automatically refund it. Statutory rights apply.',
           ),
-          style: AppTypography.caption
-              .copyWith(fontSize: isSmallScreen ? 10 : 11, height: 1.5),
+          style: AppTypography.caption.copyWith(fontSize: 12, height: 1.5),
           textAlign: TextAlign.center,
         ),
       ],

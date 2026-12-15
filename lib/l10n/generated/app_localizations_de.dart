@@ -3028,4 +3028,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get search_duplicate => 'Name bereits vergeben';
+
+  @override
+  String get photoReadTemporarilyLimited =>
+      'Das vorübergehende Limit für Fotoanfragen ist erreicht. Bitte versuche es später erneut.';
+
+  @override
+  String get rulesReminderPurpose =>
+      'Nutze Silarah nur für die Ehepartnersuche. Sei ehrlich in deinem Profil.';
+
+  @override
+  String get rulesReminderSafety =>
+      'Belästigung, Betrug, sexuelle Inhalte, Kindesgefährdung und Geldforderungen sind verboten.';
+
+  @override
+  String get rulesReminderEnforcement =>
+      'Wir können Inhalte entfernen, Konten sperren und rechtswidriges Verhalten melden.';
+
+  @override
+  String profileApprovedPhotosProgress(int count, int total) {
+    return 'Freigegebene Fotos · $count von $total';
+  }
 }

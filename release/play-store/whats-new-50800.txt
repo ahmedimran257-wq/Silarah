@@ -1,0 +1,9 @@
+<en-US>
+Photos load more reliably in Discover and your gallery. Edit Profile now lets you select multiple languages and add a private income range. We’ve improved call controls, planned call updates and the way remaining minutes are shown. Silarah is still growing. Some searches may show few or no profiles. Please browse for free and wait for more members to join before buying Premium.
+</en-US>
+<hi-IN>
+अब खोज और गैलरी में फ़ोटो बेहतर ढंग से लोड होती हैं। प्रोफ़ाइल में कई भाषाएँ चुनें और अपनी आय की सीमा जोड़ें। यह सीमा सिर्फ़ आपको दिखेगी। कॉल के बटन, तय कॉल की जानकारी और बचे हुए मिनटों का हिसाब अब ज़्यादा स्पष्ट हैं। अभी कुछ खोजों में बहुत कम या कोई भी प्रोफ़ाइल नहीं दिख सकती। पहले मुफ़्त में देखें और प्रीमियम खरीदने से पहले और लोगों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+اب تلاش اور گیلری میں تصاویر زیادہ آسانی سے کھلتی ہیں۔ پروفائل میں کئی زبانیں منتخب کریں اور اپنی آمدنی کی حد درج کریں۔ یہ حد صرف آپ کو نظر آئے گی۔ کال کے بٹن، طے شدہ کالوں کی تفصیل اور باقی منٹ اب زیادہ واضح ہیں۔ فی الحال کچھ تلاشوں میں بہت کم پروفائلز نظر آ سکتی ہیں یا کوئی بھی نہیں۔ پہلے مفت میں دیکھیں اور پریمیم خریدنے سے پہلے مزید لوگوں کے شامل ہونے کا انتظار کریں۔
+</ur>

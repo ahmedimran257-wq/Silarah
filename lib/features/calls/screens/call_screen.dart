@@ -356,6 +356,15 @@ class _CallScreenState extends State<CallScreen> {
                               : AppColors.pearlWhite)),
                 ),
               ],
+              if (_call.audioError != null &&
+                  !_call.onHold &&
+                  phase == CallPhase.active) ...[
+                const SizedBox(height: AppDimensions.space12),
+                UiText(_call.audioError!,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption
+                        .copyWith(color: AppColors.expiryAmber)),
+              ],
               if (_call.onHold) ...[
                 const SizedBox(height: AppDimensions.space12),
                 UiText(
@@ -368,6 +377,7 @@ class _CallScreenState extends State<CallScreen> {
               if (phase == CallPhase.active || phase == CallPhase.connecting)
                 _LiveControls(
                   muted: _call.muted,
+                  mutePending: _call.mutePending,
                   route: _call.route,
                   routeLabel: _routeLabel(_call.route),
                   routeIcon: _routeIcon(_call.route),
@@ -449,6 +459,7 @@ class _Avatar extends StatelessWidget {
 class _LiveControls extends StatelessWidget {
   const _LiveControls({
     required this.muted,
+    required this.mutePending,
     required this.route,
     required this.routeLabel,
     required this.routeIcon,
@@ -462,6 +473,7 @@ class _LiveControls extends StatelessWidget {
   });
 
   final bool muted;
+  final bool mutePending;
   final CallAudioRoute route;
   final String routeLabel;
   final IconData routeIcon;
@@ -484,6 +496,7 @@ class _LiveControls extends StatelessWidget {
           icon: muted ? Icons.mic_off_rounded : Icons.mic_none_rounded,
           label: muted ? 'Unmute' : 'Mute',
           active: muted,
+          busy: mutePending,
           onTap: onMute,
         ),
         _SmallAction(

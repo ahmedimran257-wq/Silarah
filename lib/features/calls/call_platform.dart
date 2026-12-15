@@ -22,6 +22,8 @@ class CallPlatform {
   /// The call notification that opened Silarah from closed, once.
   Future<CallEvent?> takeLaunchAction() => _native.takeLaunchAction();
 
+  Future<String?> pendingRing() => _native.pendingRing();
+
   /// What opened Silarah, without taking it (start-up decides with it).
   Future<String?> peekLaunchAction() => _native.peekLaunchAction();
 

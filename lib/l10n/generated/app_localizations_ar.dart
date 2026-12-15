@@ -2972,4 +2972,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get search_duplicate => 'الاسم مستخدم بالفعل';
+
+  @override
+  String get photoReadTemporarilyLimited =>
+      'تم بلوغ الحد المؤقت لطلبات الصور. يُرجى المحاولة لاحقًا.';
+
+  @override
+  String get rulesReminderPurpose =>
+      'استخدم Silarah للزواج فقط، وكن صادقًا في ملفك الشخصي.';
+
+  @override
+  String get rulesReminderSafety =>
+      'يُحظر التحرش والاحتيال والمحتوى الجنسي وإيذاء الأطفال وطلب المال.';
+
+  @override
+  String get rulesReminderEnforcement =>
+      'قد نزيل المحتوى ونعلّق الحسابات ونبلّغ عن الأفعال غير القانونية.';
+
+  @override
+  String profileApprovedPhotosProgress(int count, int total) {
+    return 'الصور المعتمدة · $count من $total';
+  }
 }

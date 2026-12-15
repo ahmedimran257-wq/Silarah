@@ -22,6 +22,7 @@ import '../call_api.dart';
 import '../call_models.dart';
 import '../call_pack_pending.dart';
 import '../calls_hub.dart';
+import '../calling_rules.dart';
 import 'calling_guide_sheet.dart';
 import 'calls_tab_widgets.dart';
 
@@ -41,6 +42,19 @@ Future<bool> callPackBuyerConfirmed(
 /// Returns true when minutes were added during the sheet.
 Future<bool> showCallMinutesSheet(BuildContext context,
     {bool duringCall = false}) async {
+  // Settings and a retry from chat can open the sheet too. A held
+  // balance is not a reason to buy a pack. In-call extensions stay available.
+  final hub = CallsHub.instance;
+  if (!duringCall && hub.overview?.settling == true) {
+    await hub.refresh();
+    if (!context.mounted) return false;
+    if (hub.overview?.settling == true) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: UiText('Updating your call minutes…')),
+      );
+      return false;
+    }
+  }
   final result = await showSilarahBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -278,17 +292,19 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                         style: AppTypography.body
                             .copyWith(color: AppColors.slateMist))
                   else if (!wallet.premium) ...[
-                    UiText.verbatim(
-                        context.uiCopyWith(
-                            'Calls are part of Premium. Premium includes {included} call minutes every month.',
-                            {
-                              'included': CallsHub
-                                      .instance.rules.value?.includedMinutes ??
-                                  0
-                            }),
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body
-                            .copyWith(color: AppColors.slateMist)),
+                    ValueListenableBuilder<CallingRules?>(
+                      valueListenable: CallsHub.instance.rules,
+                      builder: (context, rules, _) => rules != null &&
+                              rules.hasAllowance
+                          ? UiText.verbatim(
+                              context.uiCopyWith(
+                                  CallingRules.allowanceCopy, rules.copyValues),
+                              textAlign: TextAlign.center,
+                              style: AppTypography.body
+                                  .copyWith(color: AppColors.slateMist),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     if (wallet.terms.packsSavedWhileLapsed) ...[
                       const SizedBox(height: AppDimensions.space8),
                       UiText.verbatim(

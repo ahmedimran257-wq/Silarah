@@ -2999,4 +2999,25 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get search_duplicate => 'یہ نام پہلے سے استعمال میں ہے';
+
+  @override
+  String get photoReadTemporarilyLimited =>
+      'فی الحال تصاویر دیکھنے کی حد پوری ہو گئی ہے۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔';
+
+  @override
+  String get rulesReminderPurpose =>
+      'Silarah صرف شادی کے لیے استعمال کریں۔ پروفائل میں درست معلومات دیں۔';
+
+  @override
+  String get rulesReminderSafety =>
+      'ہراسانی، دھوکا دہی، جنسی مواد، بچوں کو نقصان پہنچانا اور رقم مانگنا منع ہے۔';
+
+  @override
+  String get rulesReminderEnforcement =>
+      'ہم مواد ہٹا سکتے ہیں، اکاؤنٹ معطل کر سکتے ہیں اور غیر قانونی سرگرمی کی اطلاع دے سکتے ہیں۔';
+
+  @override
+  String profileApprovedPhotosProgress(int count, int total) {
+    return 'منظور شدہ تصاویر · $total میں سے $count';
+  }
 }

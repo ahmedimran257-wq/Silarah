@@ -91,6 +91,18 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
 
   static final CallController instance = CallController();
 
+  @visibleForTesting
+  CallController.withMedia(sv.Call call,
+      {required CallPlatform platform,
+      required Future<List<sv.RtcMediaDevice>> Function() outputs})
+      : _api = CallApi.instance,
+        _platform = platform {
+    _call = call;
+    _outputs = outputs;
+    phase = CallPhase.active;
+    _platformEvents = _platform.events.listen(_onPlatformEvent);
+  }
+
   /// Chats refresh their call history when this changes (a call ended, or a
   /// missed-call note arrived while Silarah is open).
   static final ValueNotifier<int> historyVersion = ValueNotifier<int>(0);
@@ -116,6 +128,12 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
   bool isCaller = false;
   String endedCopy = CallEndCopy.ended;
   bool muted = false;
+  bool mutePending = false;
+  String? audioError;
+  bool _interrupted = false;
+  Future<void> _micQueue = Future.value();
+  Future<void> _routeQueue = Future.value();
+  Future<List<sv.RtcMediaDevice>> Function() _outputs = _readOutputs;
   bool onHold = false;
   bool reconnecting = false;
   CallAudioRoute route = CallAudioRoute.earpiece;
@@ -153,6 +171,7 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
   int _streamLimitSeen = 0;
   bool _serviceWanted = false;
   bool _serviceRunning = false;
+  Future<void> _serviceQueue = Future.value();
   bool _observing = false;
   // Telecom holds the call (Android 8+): routes and hold go through it.
   bool _telecom = false;
@@ -400,6 +419,41 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
   // Incoming
   // ---------------------------------------------------------------------------
 
+  /// The launcher carries no notification action. Check both the native ring
+  /// and the account again after polling, in case of a decline or sign-out.
+  Future<void> restoreIncomingRing(
+      {required String? Function() currentUser}) async {
+    if (busy) return;
+    final attempt = _attempt;
+    try {
+      final payload = await _platform.pendingRing();
+      final push = IncomingCallPush.fromPayload(payload);
+      if (push == null ||
+          !shouldRing(push,
+              signedInUserId: currentUser(), now: DateTime.now()) ||
+          !await CallNotifications.isForSignedInUser(push)) {
+        return;
+      }
+      final status = await _api
+          .status(push.requestId)
+          .timeout(const Duration(seconds: 2), onTimeout: () => 'unknown');
+      if (status != 'ringing' && status != 'unknown') return;
+      if (!await CallNotifications.isForSignedInUser(push) ||
+          await _platform.pendingRing() != payload ||
+          !_current(attempt) ||
+          busy ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          (phase == CallPhase.ended && requestId == push.requestId) ||
+          !shouldRing(push,
+              signedInUserId: currentUser(), now: DateTime.now())) {
+        return;
+      }
+      presentIncoming(push);
+    } catch (_) {
+      debugPrint('[calls] could not check the incoming ring');
+    }
+  }
+
   /// A ring arrived (push while open, or a tap on the notification) and the
   /// call screen shows it. A repeated ring never resets a call already under
   /// way: for the same call it brings the screen up (and answers when the
@@ -503,6 +557,7 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _answer(int attempt, String id) async {
     await CallNotifications.cancel(id);
+    if (!_current(attempt)) return;
     unawaited(_platform.setCallWindow(true));
     // Lets the server stop the ring on this member's other phones. Optional:
     // answering never depends on it.
@@ -556,6 +611,7 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     await _platform.startPhoneCallWatch();
+    if (!_current(attempt)) return;
     _wantService(true);
     try {
       await sv.StreamVideo.reset(disconnect: true);
@@ -606,7 +662,9 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
         connectOptions: sv.CallConnectOptions(
           camera: sv.TrackOption.disabled(),
           screenShare: sv.TrackOption.disabled(),
-          microphone: sv.TrackOption.enabled(),
+          microphone: _interrupted
+              ? sv.TrackOption.disabled()
+              : sv.TrackOption.enabled(),
         ),
       );
       if (!_current(attempt)) {
@@ -626,11 +684,11 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
       if (_telecom) {
         // Telecom routed the ringing call already; decide once from both
         // (a headset wins) and apply it to Telecom and the engine.
-        route = nextAudioRoute(
+        final initial = nextAudioRoute(
             current: engineRoute ?? route,
             before: const {},
             now: availableRoutes);
-        await setRoute(route, quiet: true);
+        await setRoute(initial, quiet: true);
       } else {
         route = engineRoute ?? route;
         await _refreshRoutes();
@@ -668,7 +726,7 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     }
     // Held: an audio track the connection rebuilt meanwhile stays silent.
     final held = _call;
-    if (onHold && held != null) _setOtherMemberAudio(held, heard: false);
+    if (_interrupted && held != null) _setOtherMemberAudio(held, heard: false);
     final otherHere = state.callParticipants.any((p) => !p.isLocal);
     if (otherHere) {
       _otherGoneTimer?.cancel();
@@ -773,6 +831,7 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
   /// Notification buttons, Telecom and the phone-call watcher
   /// (packages/silarah_calls). Only acts on the call that is on now.
   void _onPlatformEvent(CallEvent event) {
+    if (!busy) return;
     switch (event.type) {
       case 'hangUp':
         if (busy) unawaited(hangUp());
@@ -825,18 +884,39 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
       };
 
   void _onInterrupted(bool interrupted) {
+    if (interrupted == _interrupted) return;
+    _interrupted = interrupted;
     final call = _call;
-    if (call == null || interrupted == onHold) return;
-    onHold = interrupted;
+    if (call == null) {
+      onHold = interrupted;
+      return;
+    }
     // A regular phone call took the audio: the call is held both ways, like
     // a held phone call. The other member does not hear it (microphone off)
     // and is not heard over it (their audio off); both come back when it
     // is over (the microphone only if the member had not muted it).
-    unawaited(call.setMicrophoneEnabled(enabled: !interrupted && !muted));
     _setOtherMemberAudio(call, heard: !interrupted);
-    // Telecom put the call on hold; it is ours again once the phone call ends.
-    if (!interrupted && _telecom) unawaited(_platform.resumeAfterPhoneCall());
-    notifyListeners();
+    _micQueue = _micQueue.then((_) async {
+      if (!identical(call, _call)) return;
+      final ok = await _switchMic(call, enabled: !interrupted && !muted);
+      if (!identical(call, _call)) return;
+      if (!ok && interrupted) {
+        // Never continue a private phone conversation with an open mic.
+        await hangUp(copy: CallEndCopy.failed);
+        return;
+      }
+      if (!ok && !muted) {
+        // The previous successful hold left the mic off.
+        muted = true;
+        audioError = 'Microphone is off. Try again.';
+        unawaited(_platform.updateCall(muted: true));
+      }
+      onHold = interrupted;
+      if (!interrupted && !_interrupted && _telecom) {
+        unawaited(_platform.resumeAfterPhoneCall());
+      }
+      notifyListeners();
+    });
   }
 
   /// Plays or silences the other member's audio on this phone.
@@ -854,13 +934,36 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  Future<bool> _switchMic(sv.Call call, {required bool enabled}) async {
+    try {
+      return (await call.setMicrophoneEnabled(enabled: enabled)).isSuccess;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> toggleMute() async {
     final call = _call;
-    if (call == null) return;
-    muted = !muted;
+    if (call == null || mutePending || _interrupted || onHold) return;
+    mutePending = true;
     notifyListeners();
-    unawaited(_platform.updateCall(muted: muted));
-    await call.setMicrophoneEnabled(enabled: !muted && !onHold);
+    await (_micQueue = _micQueue.then((_) async {
+      if (!identical(call, _call)) return;
+      final next = !muted;
+      final ok = await _switchMic(call, enabled: !next);
+      if (!identical(call, _call)) return;
+      mutePending = false;
+      if (ok) {
+        muted = next;
+        audioError = null;
+        unawaited(_platform.updateCall(muted: muted));
+      } else {
+        audioError = muted
+            ? 'Microphone is off. Try again.'
+            : 'Microphone is still on. Try again.';
+      }
+      notifyListeners();
+    }));
   }
 
   // ---------------------------------------------------------------------------
@@ -870,6 +973,10 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _wantService(bool wanted) {
     _serviceWanted = wanted;
+    if (!wanted) {
+      _serviceRunning = false;
+      _telecom = false;
+    }
     if (wanted && !_observing) {
       WidgetsBinding.instance.addObserver(this);
       _observing = true;
@@ -877,15 +984,37 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_syncService());
   }
 
-  Future<void> _syncService() async {
+  // Preserve edges: even a start still in flight must be followed by the
+  // stop for that call before the next call is allowed to start a service.
+  Future<void> _syncService() {
+    final wanted = _serviceWanted;
+    final attempt = _attempt;
+    return _serviceQueue = _serviceQueue.then((_) async {
+      if (!wanted) {
+        await _platform.stopCall();
+      } else if (_current(attempt) && _serviceWanted && !_serviceRunning) {
+        await _startService(attempt);
+      }
+    }).catchError((Object _) {
+      debugPrint('[calls] could not change the Android call service');
+    });
+  }
+
+  Future<void> _startService(int attempt) async {
     final id = requestId;
     if (_serviceWanted && !_serviceRunning && id != null) {
       if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
       }
       final code = await CallNotifications.languageCode();
+      if (!_current(attempt) ||
+          !_serviceWanted ||
+          !busy ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
       _shownMinutesLeft = _minutesLeftForNotice();
-      _serviceRunning = await _platform.startCall(
+      final started = await _platform.startCall(
         requestId: id,
         name: otherName.isEmpty
             ? callingCopyFor(code, 'A Silarah member')
@@ -897,10 +1026,9 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
         connectedAt: connectedAt,
         muted: muted,
       );
-    } else if (!_serviceWanted) {
-      _serviceRunning = false;
-      _telecom = false;
-      await _platform.stopCall();
+      if (_current(attempt) && _serviceWanted && busy) {
+        _serviceRunning = started;
+      }
     }
   }
 
@@ -931,7 +1059,9 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     final minutes = _minutesLeftForNotice();
     if (!connected && !textChanged && minutes == _shownMinutesLeft) return;
     _shownMinutesLeft = minutes;
+    final attempt = _attempt;
     final code = await CallNotifications.languageCode();
+    if (!_current(attempt) || !_serviceRunning) return;
     await _platform.updateCall(
       text: _ongoingText(code),
       connectedAt: connected ? connectedAt : null,
@@ -940,7 +1070,9 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_syncService());
+    if (state == AppLifecycleState.resumed && _serviceWanted) {
+      unawaited(_syncService());
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -949,10 +1081,11 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _refreshRoutes() async {
     // With Telecom, its endpoint list is the truth ('routes' events).
-    if (_telecom) return;
-    final result = await sv.RtcMediaDeviceNotifier.instance.audioOutputs();
-    final devices = result.getDataOrNull() ?? const <sv.RtcMediaDevice>[];
-    final routes = <CallAudioRoute>{CallAudioRoute.speaker};
+    final call = _call;
+    if (_telecom || call == null) return;
+    final devices = await _outputs();
+    if (_telecom || !identical(call, _call) || devices.isEmpty) return;
+    final routes = <CallAudioRoute>{};
     final names = <CallAudioRoute, String>{};
     for (final device in devices) {
       final r = _routeOf(device);
@@ -963,15 +1096,22 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
         }
       }
     }
-    if (!routes.contains(CallAudioRoute.wired)) {
-      routes.add(CallAudioRoute.earpiece);
-    }
+    if (routes.isEmpty) return;
     final before = availableRoutes;
     availableRoutes = routes;
     routeNames = names;
     final next = nextAudioRoute(current: route, before: before, now: routes);
     if (next != route) await setRoute(next, quiet: true);
-    notifyListeners();
+    if (identical(call, _call)) notifyListeners();
+  }
+
+  static Future<List<sv.RtcMediaDevice>> _readOutputs() async {
+    try {
+      final result = await sv.RtcMediaDeviceNotifier.instance.audioOutputs();
+      return result.getDataOrNull() ?? const [];
+    } catch (_) {
+      return const [];
+    }
   }
 
   static CallAudioRoute? _routeOf(sv.RtcMediaDevice? device) {
@@ -1001,15 +1141,56 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
       if (telecomChose) route = next;
       return;
     }
-    if (_telecom && !telecomChose) await _platform.setAudioRoute(next.name);
-    final result = await sv.RtcMediaDeviceNotifier.instance.audioOutputs();
-    final devices = result.getDataOrNull() ?? const <sv.RtcMediaDevice>[];
-    final device = devices.where((d) => _routeOf(d) == next).firstOrNull;
-    if (device != null) await call.setAudioOutputDevice(device);
-    route = next;
-    // Screen off at the ear only when the phone itself is the speaker.
-    await _platform.setProximity(next == CallAudioRoute.earpiece);
-    if (!quiet) notifyListeners();
+    await (_routeQueue = _routeQueue.then((_) async {
+      if (!identical(call, _call)) return;
+      final switched = await _selectOutput(call, next, telecomChose);
+      if (!identical(call, _call)) return;
+      if (switched) {
+        route = next;
+        if (audioError == _routeError) audioError = null;
+        await _platform.setProximity(next == CallAudioRoute.earpiece);
+      } else if (!quiet && !telecomChose && audioError == null) {
+        audioError = _routeError;
+      }
+      if (identical(call, _call)) notifyListeners();
+    }));
+  }
+
+  static const _routeError = 'Audio device unavailable. Try again.';
+
+  Future<bool> _selectOutput(
+      sv.Call call, CallAudioRoute next, bool telecomChose) async {
+    var moved = telecomChose;
+    try {
+      final devices = await _outputs();
+      if (!identical(call, _call)) return false;
+      final device = devices.where((d) => _routeOf(d) == next).firstOrNull;
+      if (device != null) {
+        if (_telecom && !telecomChose) {
+          if (!availableRoutes.contains(next) ||
+              !await _platform.setAudioRoute(next.name)) {
+            return false;
+          }
+          moved = true;
+        }
+        if (!identical(call, _call)) return false;
+        if ((await call.setAudioOutputDevice(device)).isSuccess) return true;
+      }
+    } catch (_) {
+      debugPrint('[calls] could not select audio output');
+    }
+    // If the device vanished between the two operations, ask Android to
+    // return to the last working route. Its endpoint event reconciles it.
+    if (moved &&
+        _telecom &&
+        identical(call, _call) &&
+        next != route &&
+        availableRoutes.contains(route)) {
+      try {
+        await _platform.setAudioRoute(route.name);
+      } catch (_) {}
+    }
+    return false;
   }
 
   /// "Still talking?" or after a top-up: hold more minutes (caller only).
@@ -1060,7 +1241,10 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
         await call.leave();
       } catch (_) {}
     }
-    if (client != null) {
+    // A delayed leave must never reset the SDK of the next call.
+    if (client != null &&
+        sv.StreamVideo.isInitialized() &&
+        identical(client, sv.StreamVideo.instance)) {
       try {
         await sv.StreamVideo.reset(disconnect: true);
       } catch (_) {}
@@ -1075,7 +1259,9 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     endedCopy = copy;
     onHold = false;
     reconnecting = false;
-    _clearTimers();
+    final cleanup = _begin();
+    final id = requestId;
+    _wantService(false);
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
@@ -1093,25 +1279,27 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     await _platform.stopTone();
     // While the call's audio is still up, so the tone takes the call's route.
-    if (tone != null) await _platform.playTone(tone);
+    if (tone != null && _current(cleanup)) await _platform.playTone(tone);
     if (leave) {
       await _leave(call, client);
     } else if (client != null) {
       await _leave(null, client);
     }
-    final id = requestId;
     if (id != null) await CallNotifications.cancel(id);
-    _wantService(false);
+    historyChanged();
+    if (!_current(cleanup)) return;
     _shownMinutesLeft = -1;
     await _platform.setProximity(false);
+    if (!_current(cleanup)) return;
     await _platform.stopPhoneCallWatch();
+    if (!_current(cleanup)) return;
     await _platform.setCallWindow(false);
-    historyChanged();
+    if (!_current(cleanup)) return;
     // "Call ended" shows for a moment, then the screen goes. A call that
     // brought Silarah up from another app or from closed, watched to the end
     // on its screen, hands the phone back to where the member was.
     _resetTimer = Timer(const Duration(seconds: 2), () {
-      if (_current(attempt) && phase == CallPhase.ended) {
+      if (_current(cleanup) && phase == CallPhase.ended) {
         final handBack = _returnWhenDone && screenShown;
         _resetFields();
         notifyListeners();
@@ -1138,6 +1326,11 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     otherName = '';
     isCaller = false;
     muted = false;
+    mutePending = false;
+    _interrupted = false;
+    audioError = null;
+    _micQueue = Future.value();
+    _routeQueue = Future.value();
     onHold = false;
     reconnecting = false;
     route = CallAudioRoute.earpiece;
@@ -1173,6 +1366,8 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     // Stop ring polling and invalidate any status request already in flight.
     _begin();
+    _call = null;
+    if (_serviceWanted) _wantService(false);
     if (_observing) {
       WidgetsBinding.instance.removeObserver(this);
       _observing = false;
@@ -1188,6 +1383,7 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
   /// Sign-out: end any call of the departing account at once.
   Future<void> onSignedOut() async {
     if (busy) await hangUp();
+    await _serviceQueue;
     _begin();
     _resetFields();
     notifyListeners();

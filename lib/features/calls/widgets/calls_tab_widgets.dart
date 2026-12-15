@@ -17,6 +17,7 @@ import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../call_log.dart';
 import '../call_models.dart';
 import '../call_pack_pending.dart';
+import '../calling_rules.dart';
 
 String _locale(BuildContext context) =>
     Localizations.localeOf(context).toLanguageTag();
@@ -172,21 +173,48 @@ class CallMinutesCard extends StatelessWidget {
   const CallMinutesCard({
     super.key,
     required this.overview,
-    required this.includedMinutes,
+    required this.rules,
     required this.onTopUp,
     required this.onPremium,
   });
 
   final CallOverview overview;
 
-  /// Included minutes per Premium month, from the server's rules.
-  final int includedMinutes;
+  final CallingRules? rules;
   final VoidCallback onTopUp;
   final VoidCallback onPremium;
 
   @override
   Widget build(BuildContext context) {
-    return overview.premium ? _premium(context) : _free(context);
+    if (!overview.premium) return _free(context);
+    // Until settlement, the server holds the caller's allowance. The
+    // provisional balance can be zero even after a few seconds of talk.
+    if (overview.settling) {
+      return _frame(
+        accent: true,
+        child: Semantics(
+          liveRegion: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 108),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  child: Icon(Icons.hourglass_top_rounded,
+                      size: 30, color: AppColors.champagneGold),
+                ),
+                const SizedBox(width: AppDimensions.space16),
+                Expanded(
+                  child: UiText('Updating your call minutes…',
+                      style: AppTypography.bodyMedium),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return _premium(context);
   }
 
   Widget _frame({required Widget child, bool accent = false}) => Container(
@@ -357,6 +385,7 @@ class CallMinutesCard extends StatelessWidget {
 
   Widget _free(BuildContext context) {
     final female = overview.female;
+    final offer = rules;
     return _frame(
       child: Row(
         children: [
@@ -382,20 +411,14 @@ class CallMinutesCard extends StatelessWidget {
                       : 'Talk with your matches',
                   style: AppTypography.bodyMedium,
                 ),
-                const SizedBox(height: AppDimensions.space4),
-                UiText.verbatim(
-                  context.uiCopyWith(
-                    female
-                        ? 'Premium lets you call your matches too, with {included} minutes every month.'
-                        : 'Calls are part of Premium. Premium includes {included} call minutes every month.',
-                    {
-                      'included': overview.includedGranted > 0
-                          ? overview.includedGranted
-                          : includedMinutes
-                    },
+                if (offer != null && offer.hasAllowance) ...[
+                  const SizedBox(height: AppDimensions.space4),
+                  UiText.verbatim(
+                    context.uiCopyWith(
+                        CallingRules.allowanceCopy, offer.copyValues),
+                    style: AppTypography.caption,
                   ),
-                  style: AppTypography.caption,
-                ),
+                ],
                 if (overview.terms.packsSavedWhileLapsed) ...[
                   const SizedBox(height: AppDimensions.space4),
                   UiText.verbatim(
@@ -869,9 +892,11 @@ class CallFilterBar extends StatelessWidget {
       {super.key,
       required this.selected,
       required this.onSelected,
+      this.compact = false,
       required this.unseenMissed});
 
   final CallLogFilter selected;
+  final bool compact;
   final ValueChanged<CallLogFilter> onSelected;
   final int unseenMissed;
 
@@ -885,14 +910,19 @@ class CallFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final filters = compact &&
+            unseenMissed == 0 &&
+            (selected == CallLogFilter.all || selected == CallLogFilter.planned)
+        ? const [CallLogFilter.all, CallLogFilter.planned]
+        : CallLogFilter.values;
     return SizedBox(
-      height: 40,
+      height: 48,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.horizontalMargin),
         children: [
-          for (final filter in CallLogFilter.values) ...[
+          for (final filter in filters) ...[
             _FilterChip(
               label: _labels[filter]!,
               selected: filter == selected,

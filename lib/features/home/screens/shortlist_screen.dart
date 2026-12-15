@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 
 import '../../../core/cubits/subscription/subscription_cubit.dart';
+import '../../../core/widgets/silarah_empty_state.dart';
 import '../../../core/models/discovery_profile.dart';
 import '../../../core/services/authorized_profile_service.dart';
 import '../../../core/services/bookmark_service.dart';
@@ -46,7 +47,9 @@ Future<ShortlistDetail?> showShortlistEditor(
 }
 
 class ShortlistScreen extends StatefulWidget {
-  const ShortlistScreen({super.key});
+  const ShortlistScreen({super.key}) : savedOnly = false;
+  const ShortlistScreen.saved({super.key}) : savedOnly = true;
+  final bool savedOnly;
 
   @override
   State<ShortlistScreen> createState() => _ShortlistScreenState();
@@ -66,7 +69,8 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
   }
 
   Future<void> _load({bool force = false}) async {
-    if (!context.read<SubscriptionCubit>().state.canOrganizeShortlists) {
+    if (!widget.savedOnly &&
+        !context.read<SubscriptionCubit>().state.canOrganizeShortlists) {
       if (mounted) setState(() => _loading = false);
       return;
     }
@@ -77,10 +81,12 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
     try {
       final results = await Future.wait<dynamic>([
         BookmarkService.load(force: force),
-        ShortlistService.instance.load(force: force),
+        if (!widget.savedOnly) ShortlistService.instance.load(force: force),
       ]);
       final ids = results[0] as Set<String>;
-      final details = results[1] as Map<String, ShortlistDetail>;
+      final details = widget.savedOnly
+          ? const <String, ShortlistDetail>{}
+          : results[1] as Map<String, ShortlistDetail>;
       final profiles =
           await AuthorizedProfileService.loadDiscoveryProfiles(ids.take(50));
       if (!mounted) return;
@@ -115,7 +121,8 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
     final subscription = context.watch<SubscriptionCubit>().state;
     return Scaffold(
       appBar: AppBar(
-        title: UiText(context.uiCopy('Private shortlist')),
+        title: UiText(context
+            .uiCopy(widget.savedOnly ? 'Saved profiles' : 'Private shortlist')),
         actions: [
           IconButton(
             tooltip: context.uiCopy('Refresh'),
@@ -124,7 +131,7 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
           ),
         ],
       ),
-      body: !subscription.canOrganizeShortlists
+      body: !widget.savedOnly && !subscription.canOrganizeShortlists
           ? _LockedShortlist(onUpgrade: () async {
               await Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
@@ -179,67 +186,83 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [
-                    AppColors.champagneGold.withValues(alpha: 0.16),
-                    AppColors.verifiedTeal.withValues(alpha: 0.08),
-                  ]),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-                  border: Border.all(color: AppColors.goldBorder),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.lock_person_outlined,
-                        color: AppColors.champagneGold),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          UiText(context.uiCopy('Only you can see this'),
-                              style: AppTypography.bodyMedium),
-                          const SizedBox(height: 3),
-                          UiText(
-                            context.uiCopy(
-                                'Categories, family notes and reminders are private and are never shown to the saved member.'),
-                            style: AppTypography.caption.copyWith(height: 1.4),
-                          ),
-                        ],
+          if (!widget.savedOnly) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [
+                      AppColors.champagneGold.withValues(alpha: 0.16),
+                      AppColors.verifiedTeal.withValues(alpha: 0.08),
+                    ]),
+                    borderRadius:
+                        BorderRadius.circular(AppDimensions.radiusCard),
+                    border: Border.all(color: AppColors.goldBorder),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.lock_person_outlined,
+                          color: AppColors.champagneGold),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            UiText(context.uiCopy('Only you can see this'),
+                                style: AppTypography.bodyMedium),
+                            const SizedBox(height: 3),
+                            UiText(
+                              context.uiCopy(
+                                  'Categories, family notes and reminders are private and are never shown to the saved member.'),
+                              style:
+                                  AppTypography.caption.copyWith(height: 1.4),
+                            ),
+                          ],
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 54,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _FilterChip(
+                      label: context.uiCopy('All saved'),
+                      selected: _filter == null,
+                      onTap: () => setState(() => _filter = null),
                     ),
+                    ...ShortlistCategory.values.map((category) => _FilterChip(
+                          label:
+                              context.uiCopy(shortlistCategoryLabel(category)),
+                          selected: _filter == category,
+                          onTap: () => setState(() => _filter = category),
+                        )),
                   ],
                 ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 54,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _FilterChip(
-                    label: context.uiCopy('All saved'),
-                    selected: _filter == null,
-                    onTap: () => setState(() => _filter = null),
-                  ),
-                  ...ShortlistCategory.values.map((category) => _FilterChip(
-                        label: context.uiCopy(shortlistCategoryLabel(category)),
-                        selected: _filter == category,
-                        onTap: () => setState(() => _filter = category),
-                      )),
-                ],
+          ],
+          if (widget.savedOnly && visible.isEmpty)
+            SliverFillRemaining(
+              child: SilarahEmptyState(
+                visual: SilarahEmptyVisual.savedProfiles,
+                title: 'No saved profiles yet',
+                subtitle:
+                    'Tap the bookmark icon on any\nprofile to save it here.',
+                ctaLabel: 'Explore profiles',
+                onCta: () => Navigator.maybePop(context),
               ),
-            ),
-          ),
-          if (visible.isEmpty)
+            )
+          else if (visible.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -265,7 +288,7 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
                   return _ShortlistProfileCard(
                     profile: profile,
                     detail: _details[profile.id],
-                    onEdit: () => _edit(profile),
+                    onEdit: widget.savedOnly ? null : () => _edit(profile),
                     onOpen: () async {
                       await Navigator.of(context).push<void>(
                         MaterialPageRoute<void>(
@@ -366,7 +389,7 @@ class _ShortlistProfileCard extends StatelessWidget {
   final DiscoveryProfile profile;
   final ShortlistDetail? detail;
   final VoidCallback onOpen;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -402,42 +425,46 @@ class _ShortlistProfileCard extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                UiText(profile.firstName, style: AppTypography.bodyMedium),
-                const SizedBox(height: 3),
-                UiText('${profile.age} · ${profile.cityName}',
-                    style: AppTypography.caption),
-                const SizedBox(height: 8),
-                UiText(context.uiCopy(shortlistCategoryLabel(category)),
-                    style: AppTypography.captionMedium.copyWith(
-                      color: AppColors.champagneGold,
-                    )),
-                if (detail?.privateNote != null) ...[
-                  const SizedBox(height: 5),
-                  UiText(detail!.privateNote!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption),
-                ],
-                if (detail?.hasPendingReminder == true) ...[
-                  const SizedBox(height: 5),
-                  UiText(
-                    '${context.uiCopy('Reminder')} · ${DateFormat.MMMd().add_jm().format(detail!.remindAt!)}',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.verifiedTeal,
-                    ),
-                  ),
-                ],
-              ],
+            child: SilarahPressable(
+                onTap: onOpen,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    UiText.verbatim(profile.firstName,
+                        style: AppTypography.bodyMedium),
+                    const SizedBox(height: 3),
+                    UiText('${profile.age} · ${profile.cityName}',
+                        style: AppTypography.caption),
+                    const SizedBox(height: 8),
+                    UiText(context.uiCopy(shortlistCategoryLabel(category)),
+                        style: AppTypography.captionMedium.copyWith(
+                          color: AppColors.champagneGold,
+                        )),
+                    if (detail?.privateNote != null) ...[
+                      const SizedBox(height: 5),
+                      UiText(detail!.privateNote!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.caption),
+                    ],
+                    if (detail?.hasPendingReminder == true) ...[
+                      const SizedBox(height: 5),
+                      UiText(
+                        '${context.uiCopy('Reminder')} · ${DateFormat.MMMd().add_jm().format(detail!.remindAt!)}',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.verifiedTeal,
+                        ),
+                      ),
+                    ],
+                  ],
+                )),
+          ),
+          if (onEdit != null)
+            IconButton(
+              tooltip: context.uiCopy('Edit private note'),
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_note_rounded),
             ),
-          ),
-          IconButton(
-            tooltip: context.uiCopy('Edit private note'),
-            onPressed: onEdit,
-            icon: const Icon(Icons.edit_note_rounded),
-          ),
         ],
       ),
     );

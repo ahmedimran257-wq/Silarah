@@ -260,14 +260,9 @@ class CallApi {
         .toList(growable: false);
   }
 
-  Future<List<CallPlan>> plans() async {
-    try {
-      return CallPlan.listFrom(await _rpc('get_my_call_plans', const {}));
-    } catch (error) {
-      debugPrint('[CallApi] plans failed: $error');
-      return const [];
-    }
-  }
+  /// Like the regular call log, a failed read must reach the retry state.
+  Future<List<CallPlan>> plans() async =>
+      CallPlan.listFrom(await _rpc('get_my_call_plans', const {}));
 
   /// Clears the badge here and on the member's other phones.
   Future<bool> markSeen() async {

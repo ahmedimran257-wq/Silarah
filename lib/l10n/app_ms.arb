@@ -1718,5 +1718,10 @@
   "search_free": "Semua penapis percuma",
   "search_remove": "Padam carian tersimpan",
   "search_saved": "Carian tersimpan",
-  "search_duplicate": "Nama sudah digunakan"
+  "search_duplicate": "Nama sudah digunakan",
+  "photoReadTemporarilyLimited": "Permintaan foto dihadkan buat sementara waktu. Sila cuba lagi nanti.",
+  "rulesReminderPurpose": "Gunakan Silarah hanya untuk tujuan perkahwinan. Isi profil dengan jujur.",
+  "rulesReminderSafety": "Gangguan, penipuan, kandungan seksual, perbuatan yang membahayakan kanak-kanak dan permintaan wang dilarang.",
+  "rulesReminderEnforcement": "Kami boleh memadamkan kandungan, menggantung akaun dan melaporkan perbuatan yang menyalahi undang-undang.",
+  "profileApprovedPhotosProgress": "Foto diluluskan · {count} daripada {total}"
 }

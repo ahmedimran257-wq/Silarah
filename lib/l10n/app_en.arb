@@ -1781,5 +1781,21 @@
   "search_free": "All filters are free",
   "search_remove": "Remove saved search",
   "search_saved": "Saved searches",
-  "search_duplicate": "Name already in use"
+  "search_duplicate": "Name already in use",
+  "photoReadTemporarilyLimited": "Photo requests are temporarily limited. Please try again later.",
+  "rulesReminderPurpose": "Use Silarah only for marriage. Keep your profile honest.",
+  "rulesReminderSafety": "No harassment, scams, sexual content, harm to children or requests for money.",
+  "rulesReminderEnforcement": "We may remove content, suspend accounts and report unlawful conduct.",
+  "profileApprovedPhotosProgress": "Approved photos · {count} of {total}",
+  "@profileApprovedPhotosProgress": {
+    "description": "Approved profile photos counted towards visibility in Discover",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

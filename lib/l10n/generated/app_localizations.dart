@@ -5441,6 +5441,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name already in use'**
   String get search_duplicate;
+
+  /// No description provided for @photoReadTemporarilyLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo requests are temporarily limited. Please try again later.'**
+  String get photoReadTemporarilyLimited;
+
+  /// No description provided for @rulesReminderPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Silarah only for marriage. Keep your profile honest.'**
+  String get rulesReminderPurpose;
+
+  /// No description provided for @rulesReminderSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'No harassment, scams, sexual content, harm to children or requests for money.'**
+  String get rulesReminderSafety;
+
+  /// No description provided for @rulesReminderEnforcement.
+  ///
+  /// In en, this message translates to:
+  /// **'We may remove content, suspend accounts and report unlawful conduct.'**
+  String get rulesReminderEnforcement;
+
+  /// Approved profile photos counted towards visibility in Discover
+  ///
+  /// In en, this message translates to:
+  /// **'Approved photos · {count} of {total}'**
+  String profileApprovedPhotosProgress(int count, int total);
 }
 
 class _AppLocalizationsDelegate

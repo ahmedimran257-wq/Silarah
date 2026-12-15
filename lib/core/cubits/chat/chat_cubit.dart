@@ -53,6 +53,7 @@ class ChatCubit extends Cubit<ChatState> {
   Completer<void>? _inboxLoadCompletion;
   DateTime? _lastInboxLoadedAt;
   static const _inboxFreshness = Duration(minutes: 2);
+  static const _inboxLimit = 50;
   static const _revisionCheckFreshness = Duration(seconds: 90);
   String? _loadedRelationshipRevision;
   DateTime? _lastRelationshipRevisionCheckAt;
@@ -174,11 +175,15 @@ class ChatCubit extends Cubit<ChatState> {
 
       // The suspension date is display-only here: chat RPCs enforce it on
       // the server, so the shared account snapshot is fresh enough.
+      // Ask for one row beyond what we have when the original page was
+      // full. A deletion and a new match can otherwise cancel each other
+      // out at the page boundary. The RPC caps responses at 100.
+      final limit = (state.conversations.length + 1).clamp(_inboxLimit, 100);
       final results = await Future.wait<dynamic>([
         MyAccountSnapshot.instance.user(me),
         SupabaseService.client.rpc(
           'get_chat_inbox',
-          params: {'p_limit': 50},
+          params: {'p_limit': limit},
         ),
         RelationshipRevisionService.readToken(),
       ]);
@@ -188,7 +193,13 @@ class ChatCubit extends Cubit<ChatState> {
       }
 
       final userRow = results[0] as Map<String, dynamic>?;
-      final inboxRows = _asRows(results[1]);
+      // Only a valid list can establish that a chat has disappeared. Never
+      // interpret a malformed response as an authoritative empty inbox.
+      final inboxRows = (results[1] as List).cast<Map<String, dynamic>>();
+      if (inboxRows
+          .any((row) => (row['match_id'] as String?)?.isNotEmpty != true)) {
+        throw const FormatException('Invalid chat inbox row');
+      }
       final suspendedUntil = _parseDate(userRow?['messaging_suspended_until']);
       final photoUrls = await _loadConversationPhotoUrls(inboxRows);
       if (!_isCurrentLoad(loadVersion) || SupabaseService.currentUserId != me) {
@@ -198,8 +209,14 @@ class ChatCubit extends Cubit<ChatState> {
           .map((row) => _conversationFromInbox(row, me, photoUrls))
           .toList();
 
+      final conversations =
+          mergeInbox(state.conversations, loaded, limit: limit);
+      final active = _activeConversationId;
+      if (active != null && !conversations.any((c) => c.id == active)) {
+        _disposeRealtime();
+      }
       emit(state.copyWith(
-        conversations: _mergeLoadedConversations(state.conversations, loaded),
+        conversations: conversations,
         isLoading: false,
         messagingSuspendedUntil: suspendedUntil,
         // A suspension lifted early comes back as null. No account row means
@@ -1130,27 +1147,32 @@ class ChatCubit extends Cubit<ChatState> {
   ) =>
       mergeChatMessagesById(current, incoming);
 
-  List<Conversation> _mergeLoadedConversations(
+  /// A shorter page represents the whole inbox. Only a full first page
+  /// can omit a valid older chat. Never keep a removed peer indefinitely.
+  static List<Conversation> mergeInbox(
     List<Conversation> current,
-    List<Conversation> loaded,
-  ) {
+    List<Conversation> loaded, {
+    int limit = _inboxLimit,
+  }) {
     final currentById = {for (final c in current) c.id: c};
     final loadedIds = loaded.map((c) => c.id).toSet();
     return [
       for (final fresh in loaded)
         _mergeConversation(currentById[fresh.id], fresh),
-      for (final existing in current)
-        if (!loadedIds.contains(existing.id)) existing,
+      if (loaded.length >= limit)
+        for (final existing in current)
+          if (!loadedIds.contains(existing.id)) existing,
     ];
   }
 
-  Conversation _mergeConversation(Conversation? current, Conversation loaded) {
+  static Conversation _mergeConversation(
+      Conversation? current, Conversation loaded) {
     if (current == null) return loaded;
     if (loaded.contentLocked) {
       return loaded.copyWith(messages: const <ChatMessage>[]);
     }
     return loaded.copyWith(
-      messages: _mergeMessagesById(current.messages, loaded.messages),
+      messages: mergeChatMessagesById(current.messages, loaded.messages),
       unreadCount: loaded.unreadCount,
       isMatchClosed: loaded.isMatchClosed,
       closureMessage: loaded.closureMessage,

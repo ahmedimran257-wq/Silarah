@@ -1718,5 +1718,10 @@
   "search_free": "Semua filter gratis",
   "search_remove": "Hapus pencarian tersimpan",
   "search_saved": "Pencarian tersimpan",
-  "search_duplicate": "Nama sudah digunakan"
+  "search_duplicate": "Nama sudah digunakan",
+  "photoReadTemporarilyLimited": "Permintaan foto dibatasi sementara. Silakan coba lagi nanti.",
+  "rulesReminderPurpose": "Gunakan Silarah hanya untuk mencari pasangan hidup dengan niat menikah. Isi profil dengan jujur.",
+  "rulesReminderSafety": "Pelecehan, penipuan, konten seksual, tindakan yang membahayakan anak, dan permintaan uang dilarang.",
+  "rulesReminderEnforcement": "Kami dapat menghapus konten, menangguhkan akun, dan melaporkan tindakan melanggar hukum.",
+  "profileApprovedPhotosProgress": "Foto disetujui · {count} dari {total}"
 }

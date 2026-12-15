@@ -1,8 +1,4 @@
-// Primary Button — "The Action"
-// BG: Champagne Gold | Text: Obsidian Night
-// Radius: 12px | Height: 56px
-// Effect: Subtle scale down (0.97) on press. No ripple.
-// NO Gradients in buttons. Solid Champagne Gold only.
+// The minimum height stays consistent. Large translations can grow vertically.
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
@@ -33,17 +29,20 @@ class SilarahPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isActive = enabled && !isLoading;
+    final isActive = enabled && onTap != null && !isLoading;
 
     return SilarahPressable(
       onTap: isActive ? onTap : null,
       enabled: isActive,
       haptic: haptic,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         width: width ?? double.infinity,
-        height: AppDimensions.buttonHeight,
+        constraints:
+            const BoxConstraints(minHeight: AppDimensions.buttonHeight),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
           gradient: LinearGradient(
@@ -82,7 +81,7 @@ class SilarahPrimaryButton extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
-          fit: StackFit.expand,
+          fit: StackFit.passthrough,
           children: [
             Positioned(
               left: 1,
@@ -106,6 +105,7 @@ class SilarahPrimaryButton extends StatelessWidget {
               ),
             ),
             Center(
+              heightFactor: 1,
               child: isLoading
                   ? SilarahPulseLoader(
                       size: 26,
@@ -118,7 +118,8 @@ class SilarahPrimaryButton extends StatelessWidget {
                       ],
                     )
                   : Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -133,8 +134,6 @@ class SilarahPrimaryButton extends StatelessWidget {
                           Flexible(
                             child: UiText(
                               label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: AppTypography.button.copyWith(
                                 color: AppColors.obsidianNight,

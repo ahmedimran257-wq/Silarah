@@ -21,6 +21,7 @@ import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
 import 'subscription_screen.dart';
 import '../../calls/calls_hub.dart';
+import '../../calls/calling_rules.dart';
 
 /// Why the Premium sheet is being shown.
 enum PremiumGate {
@@ -68,7 +69,10 @@ class PaywallGateSheet {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _PaywallGateContent(gate: gate),
+      useSafeArea: true,
+      builder: (_) => SingleChildScrollView(
+        child: _PaywallGateContent(gate: gate),
+      ),
     );
     _activeSheet = sheet;
     return sheet.whenComplete(() {
@@ -161,13 +165,22 @@ class _PaywallGateContent extends StatelessWidget {
           const SizedBox(height: 14),
 
           if (forCalls) ...[
-            _PremiumProofRow(
-              icon: Icons.call_outlined,
-              label: context.uiCopyWith('{included} call minutes every month', {
-                'included': CallsHub.instance.rules.value?.includedMinutes ?? 0
-              }),
+            ValueListenableBuilder<CallingRules?>(
+              valueListenable: CallsHub.instance.rules,
+              builder: (context, rules, _) {
+                if (rules == null || !rules.hasAllowance) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: _PremiumProofRow(
+                    icon: Icons.call_outlined,
+                    label: context.uiCopyWith(
+                        CallingRules.allowanceCopy, rules.copyValues),
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 7),
             const _PremiumProofRow(
               icon: Icons.lock_outline_rounded,
               label: 'Private calls, never recorded',

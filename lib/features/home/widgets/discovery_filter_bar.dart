@@ -13,7 +13,8 @@ import '../../../l10n/generated/app_localizations.dart';
 import 'discovery_filter_sheet.dart';
 
 class DiscoveryFilterBar extends StatelessWidget {
-  const DiscoveryFilterBar({super.key});
+  const DiscoveryFilterBar({super.key, this.onSaved});
+  final VoidCallback? onSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -56,11 +57,20 @@ class DiscoveryFilterBar extends StatelessWidget {
                     initial: f, scrollToSection: 'all_india'),
               ),
               const SizedBox(width: AppDimensions.space8),
+              if (onSaved != null) ...[
+                _Chip(
+                    icon: Icons.bookmark_outline_rounded,
+                    accentSlot: 1,
+                    label: context.uiCopy('Saved profiles'),
+                    isActive: false,
+                    onTap: onSaved!),
+                const SizedBox(width: AppDimensions.space8),
+              ],
               _Chip(
                 icon: Icons.cake_outlined,
                 accentSlot: 1,
                 label: (f.ageMin != null || f.ageMax != null)
-                    ? '${f.ageMin ?? 18}–${f.ageMax ?? 60}'
+                    ? '${f.ageMin ?? 18}–${f.ageMax ?? 65}'
                     : 'Age Range',
                 isActive: f.ageMin != null || f.ageMax != null,
                 onTap: () => _showAgeFilter(context, f),
@@ -225,202 +235,6 @@ class _Chip extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-// FILTER BOTTOM SHEETS
-
-/// Shared sheet chrome
-class _SheetBase extends StatelessWidget {
-  const _SheetBase({
-    required this.title,
-    required this.children,
-    this.onReset,
-    this.onApply,
-  });
-
-  final String title;
-  final List<Widget> children;
-  final VoidCallback? onReset;
-  final VoidCallback? onApply;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppDimensions.space16, 0,
-          AppDimensions.space16, AppDimensions.space16),
-      padding: const EdgeInsets.all(AppDimensions.space24),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Handle
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.cardBorder,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space20),
-
-          // Header row
-          Row(
-            children: [
-              UiText(title,
-                  style: AppTypography.screenTitle.copyWith(fontSize: 20)),
-              const Spacer(),
-              if (onReset != null)
-                GestureDetector(
-                  onTap: () {
-                    onReset!();
-                    Navigator.pop(context);
-                  },
-                  child: UiText(context.uiCopy('Reset'),
-                      style: AppTypography.caption
-                          .copyWith(color: AppColors.champagneGold)),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space20),
-
-          ...children,
-
-          const SizedBox(height: AppDimensions.space20),
-          if (onApply != null)
-            SizedBox(
-              width: double.infinity,
-              height: AppDimensions.buttonHeight,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.champagneGold,
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusButton),
-                  ),
-                ),
-                onPressed: () {
-                  onApply!();
-                  Navigator.pop(context);
-                },
-                child: UiText(context.uiCopy('Apply'),
-                    style: AppTypography.button),
-              ),
-            ),
-          const SizedBox(height: AppDimensions.space8),
-        ],
-      ),
-    );
-  }
-}
-
-// Age Range Sheet
-class _AgeRangeSheet extends StatefulWidget {
-  const _AgeRangeSheet({required this.initial});
-  final DiscoveryFilter initial;
-
-  @override
-  State<_AgeRangeSheet> createState() => _AgeRangeSheetState();
-}
-
-class _AgeRangeSheetState extends State<_AgeRangeSheet> {
-  late RangeValues _values;
-
-  @override
-  void initState() {
-    super.initState();
-    _values = RangeValues(
-      (widget.initial.ageMin ?? 18).toDouble(),
-      (widget.initial.ageMax ?? 50).toDouble(),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _SheetBase(
-      title: 'Age Range',
-      onReset: () => context.read<DiscoveryFeedCubit>().applyFilter(
-            widget.initial.copyWith(clearAgeRange: true),
-          ),
-      onApply: () => context.read<DiscoveryFeedCubit>().applyFilter(
-            widget.initial.copyWith(
-              ageMin: _values.start.round(),
-              ageMax: _values.end.round(),
-            ),
-          ),
-      children: [
-        // Visual min/max labels
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _AgeLabel(age: _values.start.round()),
-            _AgeLabel(age: _values.end.round()),
-          ],
-        ),
-        const SizedBox(height: AppDimensions.space8),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: AppColors.champagneGold,
-            inactiveTrackColor: AppColors.surfaceGlassHover,
-            thumbColor: AppColors.champagneGold,
-            overlayColor: AppColors.champagneGold.withValues(alpha: 0.12),
-            rangeThumbShape:
-                const RoundRangeSliderThumbShape(enabledThumbRadius: 10),
-            trackHeight: 3,
-          ),
-          child: RangeSlider(
-            values: _values,
-            min: 18,
-            max: 60,
-            divisions: 42,
-            labels: RangeLabels(
-              '${_values.start.round()}',
-              '${_values.end.round()}',
-            ),
-            onChanged: (v) => setState(() => _values = v),
-          ),
-        ),
-        const SizedBox(height: AppDimensions.space4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            UiText('18', style: AppTypography.caption),
-            UiText('60', style: AppTypography.caption),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _AgeLabel extends StatelessWidget {
-  const _AgeLabel({required this.age});
-  final int age;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space16, vertical: AppDimensions.space8),
-      decoration: BoxDecoration(
-        color: AppColors.champagneGold.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-        border: Border.all(color: AppColors.goldBorder),
-      ),
-      child: UiText(
-        context.uiAgeYears(age),
-        style:
-            AppTypography.bodyMedium.copyWith(color: AppColors.champagneGold),
       ),
     );
   }

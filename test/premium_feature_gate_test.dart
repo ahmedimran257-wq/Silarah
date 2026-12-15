@@ -207,8 +207,12 @@ void main() {
         'lib/features/home/screens/interests_screen.dart',
         'lib/features/home/screens/profile_detail_screen.dart',
       ]) {
-        expect(read(path),
-            contains('ChatAccessReason.guardianApprovalRequired =>'),
+        expect(
+            read(path),
+            matches(RegExp(
+              r"ChatAccessReason\s*\.guardianApprovalRequired\s*=>\s*"
+              r"'An active Guardian must approve this match before messaging opens\.",
+            )),
             reason: path);
       }
     });

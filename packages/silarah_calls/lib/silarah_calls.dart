@@ -254,6 +254,8 @@ class SilarahCalls {
   /// What opened Silarah (`answer`, `ring`, ...), without taking it.
   Future<String?> peekLaunchAction() => _invoke<String>('peekLaunchAction');
 
+  Future<String?> pendingRing() => _invoke<String>('pendingRing');
+
   Future<CallEvent?> takeLaunchAction() async {
     final map = await _invoke<Map<Object?, Object?>>('takeLaunchAction');
     if (map == null) return null;

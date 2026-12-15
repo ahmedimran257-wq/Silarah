@@ -49,6 +49,40 @@ class PhotoSyncProgress {
 
 typedef PhotoSyncProgressCallback = void Function(PhotoSyncProgress progress);
 
+class PhotoReadLimited implements Exception {
+  const PhotoReadLimited(this.retryAt);
+  final DateTime retryAt;
+}
+
+/// Gallery, individual and batched reads share the server's per-viewer
+/// allowance. This SDK only exposes the status and body on errors, so
+/// suppress retries briefly after a 429. No timer starts a new request.
+class PhotoReadGate {
+  PhotoReadGate({DateTime Function()? now}) : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
+  final Map<String, DateTime> _pausedUntil = {};
+
+  Future<FunctionResponse> run(
+    String viewerId,
+    Future<FunctionResponse> Function() request,
+  ) async {
+    final now = _now();
+    _pausedUntil.removeWhere((_, until) => !until.isAfter(now));
+    final until = _pausedUntil[viewerId];
+    if (until != null) throw PhotoReadLimited(until);
+    try {
+      final response = await request();
+      if (response.status != 429) return response;
+    } on FunctionException catch (error) {
+      if (error.status != 429) rethrow;
+    }
+    final retryAt = _now().add(const Duration(minutes: 1));
+    _pausedUntil[viewerId] = retryAt;
+    throw PhotoReadLimited(retryAt);
+  }
+}
+
 class ProfilePhotoService {
   ProfilePhotoService._();
 
@@ -58,6 +92,20 @@ class ProfilePhotoService {
   static const _maxCachedUrls = 200;
   final Map<String, _CachedPhotoUrl> _readUrlCache = {};
   final Map<String, Future<String?>> _readUrlLoads = {};
+  final _readGate = PhotoReadGate();
+
+  Future<FunctionResponse> _readPhotos(
+    String viewerId,
+    Map<String, Object> body,
+  ) =>
+      _readGate.run(
+        viewerId,
+        () => SupabaseService.client.functions.invoke(
+          'get-signed-url',
+          region: SupabaseService.functionsRegion,
+          body: body,
+        ),
+      );
 
   void invalidateAllPhotoUrls() {
     _readUrlCache.clear();
@@ -232,14 +280,10 @@ class ProfilePhotoService {
       throw StateError('Please sign in again to view profile photos.');
     }
 
-    final response = await SupabaseService.client.functions.invoke(
-      'get-signed-url',
-      region: SupabaseService.functionsRegion,
-      body: {
-        'purpose': 'read_profile_gallery',
-        'owner_user_id': ownerUserId,
-      },
-    );
+    final response = await _readPhotos(viewerId, {
+      'purpose': 'read_profile_gallery',
+      'owner_user_id': ownerUserId,
+    });
     if (response.status != 200 || response.data is! Map) {
       throw StateError('Your photos could not be loaded securely. Try again.');
     }
@@ -310,13 +354,14 @@ class ProfilePhotoService {
     if (!forceRefresh) {
       final cached = _readUrlCache[cacheKey];
       if (cached != null && cached.isUsable) return cached.url;
-      final activeLoad = _readUrlLoads[cacheKey];
-      if (activeLoad != null) return activeLoad;
     } else {
       _readUrlCache.remove(cacheKey);
     }
+    final activeLoad = _readUrlLoads[cacheKey];
+    if (activeLoad != null) return activeLoad;
 
     final load = _loadAuthorizedPhotoUrl(
+      viewerId: viewerId,
       cacheKey: cacheKey,
       ownerUserId: ownerUserId,
       orderIndex: orderIndex,
@@ -332,19 +377,16 @@ class ProfilePhotoService {
   }
 
   Future<String?> _loadAuthorizedPhotoUrl({
+    required String viewerId,
     required String cacheKey,
     required String ownerUserId,
     required int orderIndex,
   }) async {
-    final response = await SupabaseService.client.functions.invoke(
-      'get-signed-url',
-      region: SupabaseService.functionsRegion,
-      body: {
-        'purpose': 'read_profile_photo',
-        'owner_user_id': ownerUserId,
-        'order_index': orderIndex,
-      },
-    );
+    final response = await _readPhotos(viewerId, {
+      'purpose': 'read_profile_photo',
+      'owner_user_id': ownerUserId,
+      'order_index': orderIndex,
+    });
     if (response.status != 200 || response.data is! Map) return null;
     final payload = Map<String, dynamic>.from(response.data as Map);
     final url = payload['signed_url'] as String?;
@@ -360,6 +402,7 @@ class ProfilePhotoService {
   Future<Map<String, String>> getAuthorizedPhotoUrls({
     required List<String> ownerUserIds,
     int orderIndex = 0,
+    void Function(List<String>)? onBatchUnavailable,
   }) async {
     if (!SupabaseService.isInitialized || ownerUserIds.isEmpty) {
       return const {};
@@ -387,15 +430,20 @@ class ProfilePhotoService {
     }
     if (missingOwnerIds.isEmpty) return result;
 
-    final response = await SupabaseService.client.functions.invoke(
-      'get-signed-url',
-      region: SupabaseService.functionsRegion,
-      body: {
+    final FunctionResponse response;
+    try {
+      response = await _readPhotos(viewerId, {
         'purpose': 'read_profile_photos',
         'owner_user_ids': missingOwnerIds,
         'order_index': orderIndex,
-      },
-    );
+      });
+    } catch (_) {
+      // The SDK throws for non-2xx responses. A failed batch must not
+      // drop still-valid entries belonging to this viewer.
+      if (result.isEmpty) rethrow;
+      onBatchUnavailable?.call(missingOwnerIds);
+      return result;
+    }
     // Keep already-cached URLs usable when a partial batch refresh fails.
     // Returning an empty map here used to blank every card, including owners
     // whose signed URLs were still valid in the local cache.

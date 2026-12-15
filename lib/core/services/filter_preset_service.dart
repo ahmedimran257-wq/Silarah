@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../cubits/discovery/discovery_filter.dart';
 import 'supabase_service.dart';
+import '../data/education_levels.dart';
 
 class FilterPreset {
   const FilterPreset({required this.name, required this.filter});
@@ -66,7 +67,7 @@ class FilterPreset {
         genderPref: j['genderPref'] as String?,
         maritalStatus: j['maritalStatus'] as String?,
         hasChildren: j['hasChildren'] as String?,
-        educationMin: j['educationMin'] as String?,
+        educationMin: canonicalEducationLabel(j['educationMin'] as String?),
         distanceLabel: j['distanceLabel'] as String?,
         stateName: j['stateName'] as String?,
         cityId: j['cityId'] as String?,

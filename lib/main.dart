@@ -709,14 +709,36 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
 
   Future<void> _wireCallNotifications() async {
     try {
-      _callEvents = CallPlatform.instance.events
-          .where((event) => event.type == 'launch')
-          .listen(_onCallLaunch);
+      _callEvents = CallPlatform.instance.events.listen((event) {
+        switch (event.type) {
+          case 'launch':
+            _onCallLaunch(event);
+          case 'ringAvailable':
+            _restoreIncomingRing();
+          case 'ringCancelled':
+            CallController.instance.onRingCancelled(event.requestId ?? '');
+        }
+      });
       final launch = await CallPlatform.instance.takeLaunchAction();
-      if (launch != null) _onCallLaunch(launch);
+      if (launch != null) {
+        _onCallLaunch(launch);
+      } else {
+        _restoreIncomingRing();
+      }
     } catch (error) {
       debugPrint('[main] call notifications unavailable: $error');
     }
+  }
+
+  void _restoreIncomingRing() {
+    if (!mounted ||
+        _callEvents == null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    unawaited(CallController.instance.restoreIncomingRing(
+      currentUser: () => mounted ? SupabaseService.currentUserId : null,
+    ));
   }
 
   /// A call push while Silarah is open.
@@ -956,6 +978,7 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
     _chatCubit.setForeground(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed &&
         SupabaseService.currentUserId != null) {
+      _restoreIncomingRing();
       unawaited(_accountStandingCubit.refresh());
       unawaited(_notificationsCubit.loadNotifications());
       final identity = _authCubit.state;

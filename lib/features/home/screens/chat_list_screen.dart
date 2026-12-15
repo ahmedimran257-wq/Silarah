@@ -24,7 +24,8 @@ import 'chat_screen.dart';
 import 'paywall_gate_screen.dart';
 
 class ChatListScreen extends StatefulWidget {
-  const ChatListScreen({super.key});
+  const ChatListScreen({super.key, this.onViewInterests});
+  final VoidCallback? onViewInterests;
 
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
@@ -189,7 +190,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
                                 child: UiText(
-                                  context.uiCopy('Messages'),
+                                  context.uiCopy('Chat'),
                                   style: AppTypography.screenTitle,
                                   maxLines: 1,
                                 ),
@@ -218,116 +219,136 @@ class _ChatListScreenState extends State<ChatListScreen>
                         style: AppTypography.badge.copyWith(fontSize: 11),
                       ),
                     ),
-                  SilarahPressable(
-                    semanticLabel:
-                        _isSearching ? 'Close search' : 'Search messages',
-                    onTap: () {
-                      setState(() {
-                        if (_isSearching) _searchQuery = '';
-                        _isSearching = !_isSearching;
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: AppDimensions.durationTransition,
-                      curve: AppCurves.transition,
-                      width: AppDimensions.minTouchTarget,
-                      height: AppDimensions.minTouchTarget,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceGlass,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _isSearching
-                              ? AppColors.goldBorder
-                              : AppColors.cardBorder,
+                  if (_isSearching || state.sortedConversations.isNotEmpty)
+                    SilarahPressable(
+                      semanticLabel:
+                          _isSearching ? 'Close search' : 'Search messages',
+                      onTap: () {
+                        setState(() {
+                          if (_isSearching) _searchQuery = '';
+                          _isSearching = !_isSearching;
+                        });
+                      },
+                      child: AnimatedContainer(
+                        duration: AppDimensions.durationTransition,
+                        curve: AppCurves.transition,
+                        width: AppDimensions.minTouchTarget,
+                        height: AppDimensions.minTouchTarget,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceGlass,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _isSearching
+                                ? AppColors.goldBorder
+                                : AppColors.cardBorder,
+                          ),
+                        ),
+                        child: Icon(
+                          _isSearching
+                              ? Icons.close_rounded
+                              : Icons.search_rounded,
+                          color: AppColors.slateMist,
+                          size: AppDimensions.iconSizeLarge,
                         ),
                       ),
-                      child: Icon(
-                        _isSearching
-                            ? Icons.close_rounded
-                            : Icons.search_rounded,
-                        color: AppColors.slateMist,
-                        size: AppDimensions.iconSizeLarge,
-                      ),
                     ),
-                  ),
                 ],
               ),
             ),
 
             Expanded(
-              child: conversations.isEmpty
-                  ? _ChatEmptyState(hasSearchQuery: query.isNotEmpty)
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.space24,
-                        vertical: AppDimensions.space4,
-                      ),
-                      itemCount: conversations.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: AppDimensions.space8),
-                      itemBuilder: (_, i) {
-                        final conv = conversations[i];
-                        final shouldReveal =
-                            _revealedConversationIds.add(conv.id);
-                        return _ConversationEntrance(
-                          key: ValueKey('conversation_${conv.id}'),
-                          animate: shouldReveal,
-                          delay: Duration(milliseconds: (i.clamp(0, 5)) * 45),
-                          child: _ConversationTile(
-                            conversation: conv,
-                            messagingSuspended: state.isSuspended,
-                            onDelete: conv.isMatchClosed
-                                ? () => _confirmDeleteConversation(conv)
-                                : null,
-                            onTap: () async {
-                              if (!_openingConversationIds.add(conv.id)) {
-                                return;
-                              }
-                              final navigator = Navigator.of(context);
-                              final chatCubit = context.read<ChatCubit>();
-                              try {
-                                final access =
-                                    await chatCubit.checkChatAccess(conv.id);
-                                if (!context.mounted) return;
-                                if (access.requiresSubscription) {
-                                  await PaywallGateSheet.show(context);
+              child: RefreshIndicator(
+                onRefresh: () => context
+                    .read<ChatCubit>()
+                    .loadConversations(showLoading: false, force: true),
+                child: conversations.isEmpty
+                    ? CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _ChatEmptyState(
+                                hasSearchQuery: query.isNotEmpty,
+                                onViewInterests: _isSearching
+                                    ? null
+                                    : widget.onViewInterests),
+                          )
+                        ],
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimensions.space24,
+                          vertical: AppDimensions.space4,
+                        ),
+                        itemCount: conversations.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppDimensions.space8),
+                        itemBuilder: (_, i) {
+                          final conv = conversations[i];
+                          final shouldReveal =
+                              _revealedConversationIds.add(conv.id);
+                          return _ConversationEntrance(
+                            key: ValueKey('conversation_${conv.id}'),
+                            animate: shouldReveal,
+                            delay: Duration(milliseconds: (i.clamp(0, 5)) * 45),
+                            child: _ConversationTile(
+                              conversation: conv,
+                              messagingSuspended: state.isSuspended,
+                              onDelete: conv.isMatchClosed
+                                  ? () => _confirmDeleteConversation(conv)
+                                  : null,
+                              onTap: () async {
+                                if (!_openingConversationIds.add(conv.id)) {
                                   return;
                                 }
-                                if (!access.allowed) {
-                                  final message = switch (access.reason) {
-                                    ChatAccessReason.suspended =>
-                                      'Messaging is temporarily restricted on this account.',
-                                    ChatAccessReason.closed =>
-                                      'This conversation has ended.',
-                                    ChatAccessReason.guardianApprovalRequired =>
-                                      'An active Guardian must approve this match before messaging opens. Your match remains safely saved.',
-                                    _ =>
-                                      'We could not open this conversation. Please try again.',
-                                  };
-                                  ScaffoldMessenger.of(context)
-                                    ..clearSnackBars()
-                                    ..showSnackBar(SnackBar(
-                                      content: UiText(message),
-                                      behavior: SnackBarBehavior.floating,
-                                    ));
-                                  return;
-                                }
+                                final navigator = Navigator.of(context);
+                                final chatCubit = context.read<ChatCubit>();
+                                try {
+                                  final access =
+                                      await chatCubit.checkChatAccess(conv.id);
+                                  if (!context.mounted) return;
+                                  if (access.requiresSubscription) {
+                                    await PaywallGateSheet.show(context);
+                                    return;
+                                  }
+                                  if (!access.allowed) {
+                                    final message = switch (access.reason) {
+                                      ChatAccessReason.suspended =>
+                                        'Messaging is temporarily restricted on this account.',
+                                      ChatAccessReason.closed =>
+                                        'This conversation has ended.',
+                                      ChatAccessReason
+                                            .guardianApprovalRequired =>
+                                        'An active Guardian must approve this match before messaging opens. Your match remains safely saved.',
+                                      _ =>
+                                        'We could not open this conversation. Please try again.',
+                                    };
+                                    ScaffoldMessenger.of(context)
+                                      ..clearSnackBars()
+                                      ..showSnackBar(SnackBar(
+                                        content: UiText(message),
+                                        behavior: SnackBarBehavior.floating,
+                                      ));
+                                    return;
+                                  }
 
-                                chatCubit.markRead(conv.id);
-                                await navigator.push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        ChatScreen(conversationId: conv.id),
-                                  ),
-                                );
-                              } finally {
-                                _openingConversationIds.remove(conv.id);
-                              }
-                            },
-                          ),
-                        );
-                      },
-                    ),
+                                  chatCubit.markRead(conv.id);
+                                  await navigator.push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          ChatScreen(conversationId: conv.id),
+                                    ),
+                                  );
+                                } finally {
+                                  _openingConversationIds.remove(conv.id);
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+              ),
             ),
           ],
         );
@@ -647,7 +668,9 @@ class _ConversationTile extends StatelessWidget {
 
 // Empty State
 class _ChatEmptyState extends StatelessWidget {
-  const _ChatEmptyState({required this.hasSearchQuery});
+  const _ChatEmptyState(
+      {required this.hasSearchQuery, required this.onViewInterests});
+  final VoidCallback? onViewInterests;
 
   final bool hasSearchQuery;
 
@@ -656,6 +679,8 @@ class _ChatEmptyState extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return SilarahEmptyState(
       visual: SilarahEmptyVisual.conversations,
+      ctaLabel: 'View interests',
+      onCta: onViewInterests,
       title: hasSearchQuery
           ? l10n.chat_noConversationsFound
           : l10n.chat_noConversationsYet,

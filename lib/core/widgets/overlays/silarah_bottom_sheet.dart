@@ -136,6 +136,7 @@ class SilarahBottomSheet extends StatelessWidget {
     this.primaryAction,
     this.secondaryAction,
     this.showHandle = true,
+    this.scrollable = false,
     this.padding,
   });
 
@@ -145,10 +146,20 @@ class SilarahBottomSheet extends StatelessWidget {
   final BottomSheetAction? primaryAction;
   final BottomSheetAction? secondaryAction;
   final bool showHandle;
+
+  /// Put long, non-scrolling content in the area above the fixed actions.
+  final bool scrollable;
   final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
+    final body = Padding(
+      padding: padding ??
+          const EdgeInsetsDirectional.symmetric(
+            horizontal: AppDimensions.horizontalMargin,
+          ),
+      child: child,
+    );
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
@@ -202,14 +213,10 @@ class SilarahBottomSheet extends StatelessWidget {
               child: UiText(subtitle!, style: AppTypography.bodyMuted),
             ),
 
-          // Content
-          Padding(
-            padding: padding ??
-                const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppDimensions.horizontalMargin,
-                ),
-            child: child,
-          ),
+          if (scrollable)
+            Flexible(child: SingleChildScrollView(child: body))
+          else
+            body,
 
           // Actions
           if (primaryAction != null || secondaryAction != null) ...[

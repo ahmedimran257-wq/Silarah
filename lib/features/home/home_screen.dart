@@ -264,9 +264,13 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _ensureTabBuilt(HomeTab tab) {
     _tabCache[tab] ??= switch (tab) {
       HomeTab.discover => DiscoveryFeedScreen(onOpenTab: switchToTab),
-      HomeTab.interests => const InterestsScreen(),
-      HomeTab.chats => const ChatListScreen(),
-      HomeTab.calls => CallsTabScreen(initialPeerId: widget.callsPeerId),
+      HomeTab.interests =>
+        InterestsScreen(onExplore: () => switchToTab(HomeTab.discover)),
+      HomeTab.chats =>
+        ChatListScreen(onViewInterests: () => switchToTab(HomeTab.interests)),
+      HomeTab.calls => CallsTabScreen(
+          initialPeerId: widget.callsPeerId,
+          onOpenChats: () => switchToTab(HomeTab.chats)),
       HomeTab.profile => MyProfileScreen(refreshToken: _profileRefreshToken),
     };
   }

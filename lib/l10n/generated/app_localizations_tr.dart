@@ -3002,4 +3002,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get search_duplicate => 'Bu ad zaten kullanılıyor';
+
+  @override
+  String get photoReadTemporarilyLimited =>
+      'Geçici fotoğraf isteği sınırına ulaştınız. Lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get rulesReminderPurpose =>
+      'Silarah’ı yalnızca evlilik amacıyla kullanın. Profilinizde doğru bilgi verin.';
+
+  @override
+  String get rulesReminderSafety =>
+      'Taciz, dolandırıcılık, cinsel içerik, çocuklara zarar vermek ve para istemek yasaktır.';
+
+  @override
+  String get rulesReminderEnforcement =>
+      'İçerikleri kaldırabilir, hesapları askıya alabilir ve yasa dışı davranışları bildirebiliriz.';
+
+  @override
+  String profileApprovedPhotosProgress(int count, int total) {
+    return 'Onaylı fotoğraflar · $total fotoğraftan $count tanesi';
+  }
 }

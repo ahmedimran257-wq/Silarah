@@ -273,7 +273,9 @@ class CallNotifications {
 
   /// The same account check that decided to ring, for taps and Answer.
   static Future<bool> isForSignedInUser(IncomingCallPush push) async =>
-      push.forUser.isNotEmpty && push.forUser == await _signedInUser();
+      push.forUser.isNotEmpty &&
+      push.forUser == await _signedInUser() &&
+      !await _ringEnded(push.requestId);
 
   static Future<String?> _signedInUser() async {
     final prefs = await SharedPreferences.getInstance();

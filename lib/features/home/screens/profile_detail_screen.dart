@@ -50,6 +50,7 @@ import 'chat_screen.dart';
 import 'paywall_gate_screen.dart';
 import 'shortlist_screen.dart';
 import '../../../core/router/home_tab.dart';
+import '../widgets/gallery_photo_retry.dart';
 
 class ProfileDetailScreen extends StatefulWidget {
   const ProfileDetailScreen({
@@ -88,7 +89,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   late final PageController _photoController;
   late List<String?> _photoUrls;
   bool _isGalleryLoading = false;
-  bool _galleryLoadFailed = false;
+  DateTime? _galleryRetryAt;
   PhotoAccessContext? _photoAccess;
   bool _photoAccessLoading = false;
   bool _photoRequestUpdating = false;
@@ -233,7 +234,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   _GallerySnapshot _snapshotGallery() => _GallerySnapshot(
         urls: List<String?>.unmodifiable(_photoUrls),
         isLoading: _isGalleryLoading,
-        loadFailed: _galleryLoadFailed,
+        retryAt: _galleryRetryAt,
       );
 
   void _publishGallery() => _gallery.value = _snapshotGallery();
@@ -252,7 +253,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     if (_isGalleryLoading || !_canViewPhotos) return;
     setState(() {
       _isGalleryLoading = true;
-      _galleryLoadFailed = false;
+      _galleryRetryAt = null;
     });
     _publishGallery();
     try {
@@ -274,11 +275,12 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         _isGalleryLoading = false;
       });
       _publishGallery();
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
         _isGalleryLoading = false;
-        _galleryLoadFailed = true;
+        _galleryRetryAt =
+            error is PhotoReadLimited ? error.retryAt : DateTime.now();
       });
       _publishGallery();
     }
@@ -292,6 +294,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         _refreshedPhotoIndexes.contains(index)) {
       return;
     }
+    final failedUrl = _photoUrls[index];
+    bool stillCurrent() =>
+        mounted && index < _photoUrls.length && _photoUrls[index] == failedUrl;
     _refreshingPhotoIndexes.add(index);
     _refreshedPhotoIndexes.add(index);
     try {
@@ -301,8 +306,16 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         orderIndex: index,
         forceRefresh: true,
       );
-      if (!mounted || refreshed == null || refreshed.isEmpty) return;
+      if (!stillCurrent()) return;
       setState(() => _photoUrls[index] = refreshed);
+      _publishGallery();
+    } catch (error) {
+      if (!stillCurrent()) return;
+      setState(() {
+        _photoUrls[index] = null;
+        _galleryRetryAt =
+            error is PhotoReadLimited ? error.retryAt : DateTime.now();
+      });
       _publishGallery();
     } finally {
       _refreshingPhotoIndexes.remove(index);
@@ -687,7 +700,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       onCancelRequest: _cancelPhotoRequest,
                       onRetryAccess: _loadPhotoAccessContext,
                       isLoading: _isGalleryLoading,
-                      loadFailed: _galleryLoadFailed,
+                      retryAt: _galleryRetryAt,
                       onRetry: _loadAuthorizedGallery,
                       onPhotoLoadError: _refreshExpiredPhoto,
                       gallery: _gallery,
@@ -732,7 +745,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     const SizedBox(height: AppDimensions.space28),
 
                     // About — bio in italic Playfair Display
-                    if (p.bio != null) ...[
+                    if (p.bio?.trim().isNotEmpty == true) ...[
                       const _SectionHeader(label: 'About'),
                       const SizedBox(height: AppDimensions.space12),
                       UiText(p.bio!, style: AppTypography.bio),
@@ -740,38 +753,40 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     ],
 
                     // Islamic Background
-                    if (p.sect != null ||
-                        p.deenLevel != null ||
-                        p.motherTongue != null ||
-                        p.smokingHabit != null ||
-                        p.quranMemorization != null ||
-                        p.religiousEducation != null) ...[
-                      const _SectionHeader(label: 'Islamic Life'),
+                    if (p.sect?.trim().isNotEmpty == true ||
+                        p.deenLevel?.trim().isNotEmpty == true ||
+                        p.motherTongue?.trim().isNotEmpty == true ||
+                        p.smokingHabit?.trim().isNotEmpty == true ||
+                        p.vapingHabit?.trim().isNotEmpty == true ||
+                        p.hookahHabit?.trim().isNotEmpty == true ||
+                        p.quranMemorization?.trim().isNotEmpty == true ||
+                        p.religiousEducation?.trim().isNotEmpty == true) ...[
+                      const _SectionHeader(label: 'Faith & lifestyle'),
                       const SizedBox(height: AppDimensions.space12),
                       _DetailGrid(items: [
-                        if (p.sect != null)
+                        if (p.sect?.trim().isNotEmpty == true)
                           _DetailItem(label: 'Sect', value: p.sect!),
-                        if (p.deenLevel != null)
+                        if (p.deenLevel?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Deen Level',
                               value: _formatDeen(p.deenLevel!)),
-                        if (p.motherTongue != null)
+                        if (p.motherTongue?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Mother Tongue', value: p.motherTongue!),
-                        if (p.quranMemorization != null)
+                        if (p.quranMemorization?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Quran',
                               value: _formatQuran(p.quranMemorization!)),
-                        if (p.religiousEducation != null)
+                        if (p.religiousEducation?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Religious Education',
                               value:
                                   _formatReligiousEdu(p.religiousEducation!)),
-                        if (p.smokingHabit != null)
+                        if (p.smokingHabit?.trim().isNotEmpty == true)
                           _DetailItem(label: 'Smoking', value: p.smokingHabit!),
-                        if (p.vapingHabit != null)
+                        if (p.vapingHabit?.trim().isNotEmpty == true)
                           _DetailItem(label: 'Vaping', value: p.vapingHabit!),
-                        if (p.hookahHabit != null)
+                        if (p.hookahHabit?.trim().isNotEmpty == true)
                           _DetailItem(label: 'Hookah', value: p.hookahHabit!),
                       ]),
                       const SizedBox(height: AppDimensions.space28),
@@ -779,18 +794,18 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
 
                     // Background
                     // Education & Career (no marital/family — those go in Family)
-                    if (p.occupation != null ||
-                        p.education != null ||
-                        p.incomeBracket != null) ...[
+                    if (p.occupation?.trim().isNotEmpty == true ||
+                        p.education?.trim().isNotEmpty == true ||
+                        p.incomeBracket?.trim().isNotEmpty == true) ...[
                       const _SectionHeader(label: 'Education & Career'),
                       const SizedBox(height: AppDimensions.space12),
                       _DetailGrid(items: [
-                        if (p.occupation != null)
+                        if (p.occupation?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Occupation', value: p.occupation!),
-                        if (p.education != null)
+                        if (p.education?.trim().isNotEmpty == true)
                           _DetailItem(label: 'Education', value: p.education!),
-                        if (p.incomeBracket != null)
+                        if (p.incomeBracket?.trim().isNotEmpty == true)
                           _DetailItem(
                             label: 'Income Bracket',
                             value: _effectiveMutualMatch
@@ -802,21 +817,22 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     ],
 
                     // Family — blueprint section 5 of 6
-                    if (p.familyType != null ||
-                        p.maritalStatus != null ||
-                        p.marriageTimeline != null ||
+                    if (p.familyType?.trim().isNotEmpty == true ||
+                        p.maritalStatus?.trim().isNotEmpty == true ||
+                        p.marriageTimeline?.trim().isNotEmpty == true ||
                         p.willingToRelocate != null ||
-                        p.familyOriginCity != null) ...[
+                        p.livingExpectation?.trim().isNotEmpty == true ||
+                        p.familyOriginCity?.trim().isNotEmpty == true) ...[
                       const _SectionHeader(label: 'Family & Future'),
                       const SizedBox(height: AppDimensions.space12),
                       _DetailGrid(items: [
-                        if (p.familyType != null)
+                        if (p.familyType?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Family Type', value: p.familyType!),
-                        if (p.maritalStatus != null)
+                        if (p.maritalStatus?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Marital Status', value: p.maritalStatus!),
-                        if (p.marriageTimeline != null)
+                        if (p.marriageTimeline?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Timeline',
                               value: _formatTimeline(p.marriageTimeline!)),
@@ -824,11 +840,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                           _DetailItem(
                               label: 'Relocate',
                               value: _formatRelocate(p.willingToRelocate!)),
-                        if (p.livingExpectation != null)
+                        if (p.livingExpectation?.trim().isNotEmpty == true)
                           _DetailItem(
                               label: 'Living',
                               value: _formatLiving(p.livingExpectation!)),
-                        if (p.familyOriginCity != null)
+                        if (p.familyOriginCity?.trim().isNotEmpty == true)
                           _DetailItem(
                             label: 'Origin City',
                             value: _effectiveMutualMatch
@@ -1019,7 +1035,7 @@ class _PhotoCarousel extends StatelessWidget {
     required this.onCancelRequest,
     required this.onRetryAccess,
     required this.isLoading,
-    required this.loadFailed,
+    required this.retryAt,
     required this.onRetry,
     required this.onPhotoLoadError,
     required this.gallery,
@@ -1041,7 +1057,7 @@ class _PhotoCarousel extends StatelessWidget {
   final VoidCallback onCancelRequest;
   final VoidCallback onRetryAccess;
   final bool isLoading;
-  final bool loadFailed;
+  final DateTime? retryAt;
   final VoidCallback onRetry;
   final ValueChanged<int> onPhotoLoadError;
   final ValueListenable<_GallerySnapshot> gallery;
@@ -1072,7 +1088,7 @@ class _PhotoCarousel extends StatelessWidget {
             onCancelRequest: onCancelRequest,
             onRetryAccess: onRetryAccess,
             isLoading: isLoading,
-            loadFailed: loadFailed,
+            retryAt: retryAt,
             onRetry: onRetry,
             onPhotoLoadError: onPhotoLoadError,
           ),
@@ -1193,7 +1209,7 @@ class _SinglePhotoSlide extends StatelessWidget {
     required this.onCancelRequest,
     required this.onRetryAccess,
     required this.isLoading,
-    required this.loadFailed,
+    required this.retryAt,
     required this.onRetry,
     required this.onPhotoLoadError,
   });
@@ -1211,7 +1227,7 @@ class _SinglePhotoSlide extends StatelessWidget {
   final VoidCallback onCancelRequest;
   final VoidCallback onRetryAccess;
   final bool isLoading;
-  final bool loadFailed;
+  final DateTime? retryAt;
   final VoidCallback onRetry;
   final ValueChanged<int> onPhotoLoadError;
 
@@ -1245,7 +1261,7 @@ class _SinglePhotoSlide extends StatelessWidget {
                 photoUrl: photoUrl,
                 blurhash: index == 0 ? profile.blurhash : null,
                 isLoading: isLoading,
-                loadFailed: loadFailed,
+                retryAt: retryAt,
                 onRetry: onRetry,
                 onImageError: () => onPhotoLoadError(index),
               ),
@@ -1280,7 +1296,7 @@ class _PublicSlide extends StatelessWidget {
   const _PublicSlide({
     required this.photoUrl,
     required this.isLoading,
-    required this.loadFailed,
+    required this.retryAt,
     required this.onRetry,
     required this.onImageError,
     this.blurhash,
@@ -1288,7 +1304,7 @@ class _PublicSlide extends StatelessWidget {
   final String? photoUrl;
   final String? blurhash;
   final bool isLoading;
-  final bool loadFailed;
+  final DateTime? retryAt;
   final VoidCallback onRetry;
   final VoidCallback onImageError;
 
@@ -1310,13 +1326,10 @@ class _PublicSlide extends StatelessWidget {
         ),
       );
     }
-    if (loadFailed) {
-      return Center(
-        child: TextButton.icon(
-          onPressed: onRetry,
-          icon: const Icon(Icons.refresh_rounded),
-          label: UiText(context.uiCopy('Reload photo')),
-        ),
+    if (retryAt != null) {
+      return GalleryPhotoRetry(
+        retryAt: retryAt!,
+        onRetry: onRetry,
       );
     }
     return const _PersonPlaceholder();
@@ -1561,12 +1574,12 @@ class _GallerySnapshot {
   const _GallerySnapshot({
     required this.urls,
     required this.isLoading,
-    required this.loadFailed,
+    required this.retryAt,
   });
 
   final List<String?> urls;
   final bool isLoading;
-  final bool loadFailed;
+  final DateTime? retryAt;
 }
 
 /// Media viewer: always dark regardless of theme, like any photo viewer, so
@@ -1634,7 +1647,7 @@ class _FullScreenPhotoViewerState extends State<_FullScreenPhotoViewer> {
                   blurhash: index == 0 ? widget.profile.blurhash : null,
                   isPrivate: isPrivate,
                   isLoading: gallery.isLoading,
-                  loadFailed: gallery.loadFailed,
+                  retryAt: gallery.retryAt,
                   onRetry: widget.onRetry,
                   onImageError: () => widget.onPhotoLoadError(index),
                 ),
@@ -1697,7 +1710,7 @@ class _ViewerPhoto extends StatelessWidget {
     required this.blurhash,
     required this.isPrivate,
     required this.isLoading,
-    required this.loadFailed,
+    required this.retryAt,
     required this.onRetry,
     required this.onImageError,
   });
@@ -1706,7 +1719,7 @@ class _ViewerPhoto extends StatelessWidget {
   final String? blurhash;
   final bool isPrivate;
   final bool isLoading;
-  final bool loadFailed;
+  final DateTime? retryAt;
   final VoidCallback onRetry;
   final VoidCallback onImageError;
 
@@ -1748,14 +1761,11 @@ class _ViewerPhoto extends StatelessWidget {
         child: SilarahActivityIndicator(size: 30, color: AppColors.onMedia),
       );
     }
-    if (loadFailed) {
-      return Center(
-        child: TextButton.icon(
-          onPressed: onRetry,
-          style: TextButton.styleFrom(foregroundColor: AppColors.onMedia),
-          icon: const Icon(Icons.refresh_rounded),
-          label: UiText(context.uiCopy('Reload photo')),
-        ),
+    if (retryAt != null) {
+      return GalleryPhotoRetry(
+        retryAt: retryAt!,
+        onRetry: onRetry,
+        fullscreen: true,
       );
     }
     return const Center(
@@ -2063,19 +2073,19 @@ class _OwnProfilePreviewNotice extends StatelessWidget {
               children: [
                 UiText(context.uiCopy('Member preview'),
                     style: AppTypography.bodyMedium),
-                const SizedBox(height: AppDimensions.space4),
-                UiText(
-                  context.uiCopyWith(
-                    photoCount == 1
-                        ? 'This is the profile members see in discovery. Swipe through all {count} photo to review the full experience.'
-                        : 'This is the profile members see in discovery. Swipe through all {count} photos to review the full experience.',
-                    {'count': photoCount},
+                if (photoCount > 1) ...[
+                  const SizedBox(height: AppDimensions.space4),
+                  UiText(
+                    context.uiCopyWith(
+                      'This is the profile members see in discovery. Swipe through all {count} photos to review the full experience.',
+                      {'count': photoCount},
+                    ),
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.slateMist,
+                      height: 1.45,
+                    ),
                   ),
-                  style: AppTypography.caption.copyWith(
-                    color: AppColors.slateMist,
-                    height: 1.45,
-                  ),
-                ),
+                ],
               ],
             ),
           ),

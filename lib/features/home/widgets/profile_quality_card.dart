@@ -12,6 +12,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/animations/silarah_ornament.dart';
 import '../../../core/widgets/buttons/silarah_pressable.dart';
+import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// The completeness items in the order the Profile tab suggests them, with
@@ -77,10 +78,6 @@ class ProfileRankTips {
   int get rankedPhotos => approvedPhotoCount.clamp(0, maxRankedPhotos);
   bool get photosDone => rankedPhotos >= maxRankedPhotos;
   bool get bioDone => bioLength >= meaningfulBioLength;
-
-  int get doneCount => [photoVerified, photosDone, bioDone, guardianLinked]
-      .where((done) => done)
-      .length;
 }
 
 class ProfileQualityCard extends StatefulWidget {
@@ -89,6 +86,7 @@ class ProfileQualityCard extends StatefulWidget {
     required this.score,
     required this.nextStep,
     this.stepsKnown = true,
+    this.loadingSteps = false,
     required this.onNextStep,
     required this.avatar,
     required this.name,
@@ -111,6 +109,7 @@ class ProfileQualityCard extends StatefulWidget {
   /// False while the profile is still loading, when a null [nextStep] does
   /// not yet mean the profile is complete.
   final bool stepsKnown;
+  final bool loadingSteps;
   final ValueChanged<ProfileQualityStep> onNextStep;
   final Widget avatar;
   final String name;
@@ -309,6 +308,33 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
                   _buildHeader(context, l10n),
                   if (widget.membership != null)
                     _reveal(0.15, widget.membership!),
+                  if (!widget.stepsKnown && widget.loadingSteps)
+                    const ExcludeSemantics(
+                      child: Padding(
+                        key: ValueKey('profile-step-loading'),
+                        padding: EdgeInsets.only(top: AppDimensions.space20),
+                        child: SilarahShimmer(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ShimmerBox(
+                                    width: double.infinity,
+                                    height: 58,
+                                    radius: 14),
+                                SizedBox(height: AppDimensions.space8),
+                                SizedBox(
+                                    height: 56,
+                                    child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: ShimmerBox(
+                                            width: 112,
+                                            height: 16,
+                                            radius: 8))),
+                              ]),
+                        ),
+                      ),
+                    ),
                   if (widget.stepsKnown) ...[
                     const SizedBox(height: AppDimensions.space20),
                     _reveal(
@@ -322,9 +348,18 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
                             ),
                     ),
                   ],
-                  if (tips != null) ...[
-                    const SizedBox(height: AppDimensions.space16),
-                    _reveal(0.4, _RankChecklist(tips: tips)),
+                  if (widget.stepsKnown && tips != null) ...[
+                    const SizedBox(height: AppDimensions.space8),
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      shape: const Border(),
+                      collapsedShape: const Border(),
+                      iconColor: gold,
+                      collapsedIconColor: gold,
+                      title: UiText('Profile tips',
+                          style: AppTypography.bodyMedium),
+                      children: [_RankChecklist(tips: tips)],
+                    ),
                   ],
                 ],
               ),
@@ -345,7 +380,9 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
           builder: (context, _) {
             final value = _ringValue;
             return Semantics(
-              label: l10n.profile_quality_ring_semantics(widget.score),
+              label: widget.stepsKnown
+                  ? l10n.profile_quality_ring_semantics(widget.score)
+                  : null,
               child: SizedBox(
                 width: ProfileQualityCard._ringSize,
                 height: ProfileQualityCard._ringSize + AppDimensions.space8,
@@ -371,12 +408,13 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
                         ),
                       ),
                     ),
-                    Positioned(
-                      bottom: 0,
-                      child: ExcludeSemantics(
-                        child: _PercentBadge(percent: (value * 100).round()),
+                    if (widget.stepsKnown)
+                      Positioned(
+                        bottom: 0,
+                        child: ExcludeSemantics(
+                          child: _PercentBadge(percent: widget.score),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -408,12 +446,13 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
                             letterSpacing: 0.6,
                           ),
                         ),
-                        TextSpan(
-                          text: '  ·  ${_tier(l10n)}',
-                          style: AppTypography.sectionLabel.copyWith(
-                            letterSpacing: 0.3,
+                        if (widget.stepsKnown)
+                          TextSpan(
+                            text: '  ·  ${_tier(l10n)}',
+                            style: AppTypography.sectionLabel.copyWith(
+                              letterSpacing: 0.3,
+                            ),
                           ),
-                        ),
                       ]),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -547,8 +586,6 @@ class ProfileMembershipStrip extends StatelessWidget {
                       children: [
                         UiText.verbatim(
                           'Silarah Premium',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.sectionLabel.copyWith(
                             color: gold,
                             fontWeight: FontWeight.w600,
@@ -558,11 +595,19 @@ class ProfileMembershipStrip extends StatelessWidget {
                         const SizedBox(height: AppDimensions.space2),
                         UiText.verbatim(
                           detail,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: AppTypography.userName.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: AppDimensions.space4),
+                        UiText.verbatim(
+                          actionLabel,
+                          style: AppTypography.captionMedium.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.champagneGold,
                             height: 1.3,
                           ),
                         ),
@@ -570,21 +615,6 @@ class ProfileMembershipStrip extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppDimensions.space8),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 80),
-                    child: UiText.verbatim(
-                      actionLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: AppTypography.captionMedium.copyWith(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.champagneGold,
-                        height: 1.25,
-                      ),
-                    ),
-                  ),
                   Icon(Icons.chevron_right_rounded,
                       color: AppColors.slateMist, size: 20),
                 ],
@@ -656,9 +686,9 @@ class ProfilePremiumInvite extends StatelessWidget {
           borderRadius: radius,
           child: Stack(
             children: [
-              Positioned(
+              PositionedDirectional(
                 top: -38,
-                right: -30,
+                end: -30,
                 child: IgnorePointer(
                   child: CustomPaint(
                     size: const Size.square(124),
@@ -672,22 +702,26 @@ class ProfilePremiumInvite extends StatelessWidget {
                 padding: const EdgeInsets.all(AppDimensions.space16),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: gold.withValues(alpha: 0.14),
-                        border: Border.all(color: gold.withValues(alpha: 0.4)),
-                      ),
-                      child: Center(
-                        child: CustomPaint(
-                          size: const Size.square(20),
-                          painter: _KhatamGlyphPainter(color: gold),
+                    if (MediaQuery.sizeOf(context).width >= 350 &&
+                        MediaQuery.textScalerOf(context).scale(14) <= 18) ...[
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: gold.withValues(alpha: 0.14),
+                          border:
+                              Border.all(color: gold.withValues(alpha: 0.4)),
+                        ),
+                        child: Center(
+                          child: CustomPaint(
+                            size: const Size.square(20),
+                            painter: _KhatamGlyphPainter(color: gold),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: AppDimensions.space12),
+                      const SizedBox(width: AppDimensions.space12),
+                    ],
                     Expanded(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -695,8 +729,6 @@ class ProfilePremiumInvite extends StatelessWidget {
                         children: [
                           UiText.verbatim(
                             'Silarah Premium',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: AppTypography.sectionLabel.copyWith(
                               color: gold,
                               fontWeight: FontWeight.w600,
@@ -708,10 +740,8 @@ class ProfilePremiumInvite extends StatelessWidget {
                             freeMessaging
                                 ? 'Unlimited browsing, private shortlist and profile boosts'
                                 : 'Unlock messaging and profile boosts',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.userName.copyWith(
-                              fontSize: 16,
+                            style: AppTypography.bodyMedium.copyWith(
+                              fontSize: 14,
                               fontWeight: FontWeight.w500,
                               height: 1.3,
                             ),
@@ -949,23 +979,9 @@ class _RankChecklist extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: AppDimensions.space12),
           color: AppColors.divider,
         ),
-        Row(
-          children: [
-            Expanded(
-              child: UiText(
-                'What helps you appear higher in Discover',
-                style: AppTypography.captionMedium,
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space8),
-            UiText.verbatim(
-              '${tips.doneCount}/4',
-              style: AppTypography.captionMedium.copyWith(
-                color: AppColors.premiumGold,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+        UiText(
+          'What helps you appear higher in Discover',
+          style: AppTypography.captionMedium,
         ),
         const SizedBox(height: AppDimensions.space4),
         _RankTipRow(
@@ -977,10 +993,12 @@ class _RankChecklist extends StatelessWidget {
         ),
         _RankTipRow(
           icon: Icons.photo_library_outlined,
-          label: 'Up to 4 approved photos',
+          label: l10n.profileApprovedPhotosProgress(
+            tips.rankedPhotos,
+            ProfileRankTips.maxRankedPhotos,
+          ),
           benefit: l10n.profile_quality_tip_photos_benefit,
           done: tips.photosDone,
-          progress: '${tips.rankedPhotos}/${ProfileRankTips.maxRankedPhotos}',
           onTap: tips.onPhotos,
         ),
         _RankTipRow(
@@ -1014,17 +1032,14 @@ class _RankTipRow extends StatelessWidget {
     required this.benefit,
     required this.done,
     required this.onTap,
-    this.progress,
   });
 
   final IconData icon;
 
-  /// English source, localized through the Discover rank copy catalog.
   final String label;
   final String benefit;
   final bool done;
   final VoidCallback onTap;
-  final String? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -1061,18 +1076,10 @@ class _RankTipRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    UiText(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.captionMedium,
-                    ),
-                    // Two lines so the reason survives large text sizes.
+                    UiText(label, style: AppTypography.captionMedium),
                     UiText.verbatim(
                       benefit,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(fontSize: 11.5),
+                      style: AppTypography.caption.copyWith(fontSize: 12),
                     ),
                   ],
                 ),
@@ -1088,15 +1095,6 @@ class _RankTipRow extends StatelessWidget {
                   ),
                 )
               else ...[
-                if (progress != null)
-                  UiText.verbatim(
-                    progress!,
-                    style: AppTypography.captionMedium.copyWith(
-                      fontSize: 12,
-                      color: AppColors.premiumGold,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
                 Icon(Icons.chevron_right_rounded,
                     color: AppColors.slateMist, size: 18),
               ],

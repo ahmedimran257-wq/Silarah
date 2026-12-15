@@ -1718,5 +1718,10 @@
   "search_free": "Tüm filtreler ücretsiz",
   "search_remove": "Kayıtlı aramayı sil",
   "search_saved": "Kayıtlı aramalar",
-  "search_duplicate": "Bu ad zaten kullanılıyor"
+  "search_duplicate": "Bu ad zaten kullanılıyor",
+  "photoReadTemporarilyLimited": "Geçici fotoğraf isteği sınırına ulaştınız. Lütfen daha sonra tekrar deneyin.",
+  "rulesReminderPurpose": "Silarah’ı yalnızca evlilik amacıyla kullanın. Profilinizde doğru bilgi verin.",
+  "rulesReminderSafety": "Taciz, dolandırıcılık, cinsel içerik, çocuklara zarar vermek ve para istemek yasaktır.",
+  "rulesReminderEnforcement": "İçerikleri kaldırabilir, hesapları askıya alabilir ve yasa dışı davranışları bildirebiliriz.",
+  "profileApprovedPhotosProgress": "Onaylı fotoğraflar · {total} fotoğraftan {count} tanesi"
 }
