@@ -16,7 +16,7 @@ import '../../services/supabase_service.dart';
 import '../../services/relationship_revision_service.dart';
 import '../../services/profile_photo_service.dart';
 import '../../services/authorized_profile_service.dart';
-import '../../utils/content_filter.dart';
+import '../../models/interest_note.dart';
 import '../../utils/silarah_compute.dart';
 
 class _InterestQuota {
@@ -714,8 +714,11 @@ class InterestsCubit extends Cubit<InterestsState> {
 
   Future<bool> _sendInterest(DiscoveryProfile profile, {String? note}) async {
     final now = DateTime.now();
-    final filteredNote =
-        note?.isNotEmpty == true ? ContentFilter.redact(note!) : null;
+    final filteredNote = InterestNote.fromWire(note)?.wire;
+    if (note != null && note.isNotEmpty && filteredNote == null) {
+      _lastSendFailure = InterestSendFailure.noteBlocked;
+      return false;
+    }
 
     String? interestId;
 

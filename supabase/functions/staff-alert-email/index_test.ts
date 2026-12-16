@@ -32,3 +32,17 @@ Deno.test("deadline and failure alerts link to the page that fixes them", () => 
     "Silarah: system alert",
   );
 });
+
+Deno.test("urgent reports use the matching queue and a private subject", () => {
+  for (
+    const [key, tab] of [
+      ["urgent_profile_report", "reports"],
+      ["urgent_message_report", "messages"],
+      ["urgent_email_report", "reports"],
+    ]
+  ) {
+    const target = alertTarget(key);
+    assertEquals(target.subject, "Silarah: urgent safety review required now");
+    assertStringIncludes(target.url, "/moderation?tab=" + tab);
+  }
+});

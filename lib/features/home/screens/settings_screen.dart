@@ -2830,6 +2830,11 @@ class _ReportHistorySheet extends StatelessWidget {
                                     })
                                   : r.reasonLabel,
                               style: AppTypography.caption),
+                          UiText('Report reference',
+                              style: AppTypography.caption),
+                          SelectableText(r.reportId,
+                              textDirection: TextDirection.ltr,
+                              style: AppTypography.caption),
                         ],
                       )),
                       Container(

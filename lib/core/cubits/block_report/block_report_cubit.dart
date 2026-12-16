@@ -339,7 +339,10 @@ class BlockReportCubit extends Cubit<BlockReportState> {
 
     emit(state.copyWith(
       isSubmitting: false,
-      reportHistory: [entry, ...state.reportHistory],
+      reportHistory: [
+        entry,
+        ...state.reportHistory.where((prior) => prior.reportId != reportId),
+      ],
       hiddenProfileIds: updatedHidden,
       successMessage:
           'Report submitted. JazakAllah for keeping the community safe.',

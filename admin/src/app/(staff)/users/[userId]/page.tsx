@@ -8,7 +8,7 @@ import { can, canAccess } from "@/lib/access";
 import { requireArea } from "@/lib/auth";
 import { callResult, reportReason, talkTime } from "@/lib/labels";
 import { getMemberAccountState, getMemberCallHistory, getMemberCallWallet, getMemberNotes, getMemberReview, getReportCallContext, type MemberAccountState, type MemberCallRow, type MemberCallWallet, type MemberNote, type MemberReview, type MemberReviewPhoto, type ReportCallContext } from "@/lib/operations";
-import { accountAction, addMemberNote, cancelAccountDeletion, grantTestPremium, removeGuardianLink, removeMemberPhoto, resolveReport, revokeTestPremium, scheduleAccountDeletion, sendMemberMessage, signOutMemberEverywhere } from "../../actions";
+import { accountAction, addMemberNote, cancelAccountDeletion, grantTestPremium, removeGuardianLink, removeMemberPhoto, setPhotoSafetyHold, resolveReport, revokeTestPremium, scheduleAccountDeletion, sendMemberMessage, signOutMemberEverywhere } from "../../actions";
 
 export const metadata = { title: "Member review" };
 
@@ -19,6 +19,7 @@ function words(value: string | null | undefined) {
 }
 
 function photoState(photo: MemberReviewPhoto) {
+  if (photo.status === "safety_hold") return { label: "Safety hold", tone: "danger" };
   if (photo.status === "rejected") return { label: "Rejected", tone: "danger" };
   if (Number(photo.nsfwScore ?? 0) > 0.85 && !photo.adminApproved) return { label: "Explicit-content flag", tone: "danger" };
   if (photo.adminApproved && photo.nsfwCleared) return { label: "Approved", tone: "ok" };
@@ -215,6 +216,24 @@ export default async function MemberReviewPage({
                         {photo.nsfwScore !== null ? ` · scan ${Number(photo.nsfwScore).toFixed(2)}` : ""}
                         {photo.moderationReason ? ` · ${photo.moderationReason}` : ""}
                       </figcaption>
+                      {can(admin.role, "removePhotos") && (photo.status === "safety_hold" ||
+                        (photo.status === "active" && photo.adminApproved && photo.nsfwCleared && photo.moderationStatus === "approved")) ? (
+                        <details className="disclosure">
+                          <summary className="link">{photo.status === "safety_hold" ? "Release safety hold" : "Hide during review"}</summary>
+                          <form action={setPhotoSafetyHold} className="stack">
+                            <input type="hidden" name="photoId" value={photo.id} />
+                            <input type="hidden" name="mode" value={photo.status === "safety_hold" ? "release" : "hold"} />
+                            <input type="hidden" name="returnTo" value={returnTo} />
+                            <label className="field">Case reference or reason
+                              <input name="reason" className="input" required minLength={6} maxLength={500} />
+                            </label>
+                            <p className="muted">The file is retained. Existing links may work until expiry. Hiding the main photo affects discovery and verification.</p>
+                            <SubmitButton className="btn btn-danger" confirm={photo.status === "safety_hold" ? "Allow access again under the member’s privacy settings?" : "Stop new access to this photo?"}>
+                              {photo.status === "safety_hold" ? "Restore photo" : "Hide photo"}
+                            </SubmitButton>
+                          </form>
+                        </details>
+                      ) : null}
                       {can(admin.role, "removePhotos") && photo.status !== "deletion_pending" ? (
                         <details className="disclosure">
                           <summary className="link">Remove photo</summary>

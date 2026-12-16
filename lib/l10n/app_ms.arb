@@ -1723,5 +1723,10 @@
   "rulesReminderPurpose": "Gunakan Silarah hanya untuk tujuan perkahwinan. Isi profil dengan jujur.",
   "rulesReminderSafety": "Gangguan, penipuan, kandungan seksual, perbuatan yang membahayakan kanak-kanak dan permintaan wang dilarang.",
   "rulesReminderEnforcement": "Kami boleh memadamkan kandungan, menggantung akaun dan melaporkan perbuatan yang menyalahi undang-undang.",
-  "profileApprovedPhotosProgress": "Foto diluluskan · {count} daripada {total}"
+  "profileApprovedPhotosProgress": "Foto diluluskan · {count} daripada {total}",
+  "interestNotePrompt": "Pilih mesej atau hantar minat tanpa mesej.",
+  "interestNoteGreeting": "Assalamualaikum. Saya suka profil anda.",
+  "interestNoteValues": "Nampaknya kita berkongsi nilai yang sama.",
+  "interestNoteFuture": "Sudikah anda berbincang tentang rancangan masa depan kita?",
+  "interestNoteFamilies": "Bolehkah keluarga kita berbincang apabila anda sudah bersedia?"
 }

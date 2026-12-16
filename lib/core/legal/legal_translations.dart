@@ -1,6 +1,6 @@
-// Policy 2.8.1 in Hindi, Urdu and Bengali (scheduled Indian languages;
+// Policy 2.8.2 in Hindi, Urdu and Bengali (scheduled Indian languages;
 // DPDP Act 2023 s.5(3)): the 2.7.0 calling, minute-pack and refund terms and
-// the 2.8.0 Continue with Google section. Shown in
+// the Google sign-in and urgent reporting notices. Shown in
 // LegalDocScreen above the English text when the app is in that language.
 // The English text in legal_documents.dart prevails; each translation says so.
 //
@@ -24,10 +24,15 @@ class LegalTranslation {
 
 abstract final class LegalTranslations {
   /// The English bundle these translations follow.
-  static const version = '2.8.1';
+  static const version = '2.8.2';
 
   static const languages = ['hi', 'ur', 'bn'];
-  static const slugs = ['privacy', 'terms', 'refund-policy'];
+  static const slugs = [
+    'privacy',
+    'terms',
+    'refund-policy',
+    'photo-moderation-policy'
+  ];
 
   static LegalTranslation? of(String slug, String languageCode) =>
       _all[languageCode]?[slug];
@@ -42,6 +47,14 @@ abstract final class LegalTranslations {
   static const Map<String, Map<String, LegalTranslation>> _all = {
     // ------------------------------------------------------------- Hindi
     'hi': {
+      'photo-moderation-policy': LegalTranslation(
+        heading: 'तुरंत सुरक्षा शिकायत',
+        note: _hiNote,
+        sections: [
+          LegalSection('9. तुरंत सुरक्षा शिकायत',
+              'आप अपने या किसी और की ओर से बिना खाते के भी शिकायत कर सकते हैं। प्रोफ़ाइल या संदेश पर रिपोर्ट करें या safety@silarah.com पर लिखें। बताएं कि सामग्री कहाँ है, उससे आपका क्या संबंध है और सुरक्षित जवाब कैसे दें। तस्वीरें, स्क्रीनशॉट, पहचान पत्र या शोषण की सामग्री न भेजें। जब नियम 3(2)(b) निजी अंगों के प्रदर्शन, नग्नता, यौन कृत्य या डिजिटल रूप से किसी की पहचान की नकल (बदली हुई तस्वीरों सहित) के बारे में प्रभावित व्यक्ति या उसके प्रतिनिधि की शिकायत पर लागू हो, तो शिकायत मिलने के दो घंटे के भीतर सामग्री हटाने या पहुँच रोकने के सभी उचित और व्यावहारिक उपाय करना ज़रूरी है। औपचारिक शिकायत के लिए grievance@silarah.com पर लिखें।')
+        ],
+      ),
       'privacy': LegalTranslation(
         heading: 'आपकी भाषा में: वॉइस कॉल, Google से साइन इन और आपका डेटा',
         note: _hiNote,
@@ -109,6 +122,14 @@ abstract final class LegalTranslations {
     },
     // -------------------------------------------------------------- Urdu
     'ur': {
+      'photo-moderation-policy': LegalTranslation(
+        heading: 'فوری حفاظتی شکایت',
+        note: _urNote,
+        sections: [
+          LegalSection('9. فوری حفاظتی شکایت',
+              'آپ اکاؤنٹ کے بغیر بھی اپنے لیے یا کسی کی طرف سے شکایت کر سکتے ہیں۔ پروفائل یا پیغام پر رپورٹ کریں یا safety@silarah.com پر لکھیں۔ مواد کا مقام، اس سے اپنا تعلق اور جواب کا محفوظ طریقہ بتائیں۔ تصاویر، اسکرین شاٹس، شناختی دستاویز یا استحصال کا مواد نہ بھیجیں۔ جب نجی اعضا کی نمائش، عریانی، جنسی فعل یا آن لائن کسی کی نقالی (بشمول تبدیل شدہ تصاویر) کے بارے میں متاثرہ شخص یا اس کے نمائندے کی شکایت پر قاعدہ 3(2)(b) لاگو ہو تو شکایت موصول ہونے کے دو گھنٹے کے اندر مواد ہٹانے یا رسائی روکنے کے تمام معقول اور قابل عمل اقدامات ضروری ہیں۔ باضابطہ شکایت کے لیے grievance@silarah.com پر لکھیں۔')
+        ],
+      ),
       'privacy': LegalTranslation(
         heading: 'آپ کی زبان میں: وائس کالز، Google سے سائن اِن اور آپ کا ڈیٹا',
         note: _urNote,
@@ -176,6 +197,14 @@ abstract final class LegalTranslations {
     },
     // ----------------------------------------------------------- Bengali
     'bn': {
+      'photo-moderation-policy': LegalTranslation(
+        heading: 'জরুরি নিরাপত্তা অভিযোগ',
+        note: _bnNote,
+        sections: [
+          LegalSection('9. জরুরি নিরাপত্তা অভিযোগ',
+              'অ্যাকাউন্ট ছাড়াও নিজের বা অন্য কারও প্রতিনিধি হিসেবে অভিযোগ করতে পারেন। প্রোফাইল বা বার্তা রিপোর্ট করুন অথবা safety@silarah.com এ লিখুন। কোথায় দেখেছেন, আপনার সঙ্গে এর সম্পর্ক ও নিরাপদে উত্তর দেওয়ার উপায় জানান। ছবি, স্ক্রিনশট, পরিচয়পত্র বা নির্যাতনের উপাদান পাঠাবেন না। গোপন অঙ্গ প্রদর্শন, নগ্নতা, যৌন আচরণ বা অনলাইনে অন্যের পরিচয় নকল (বদলানো ছবি সহ) সংক্রান্ত বিষয়ে ক্ষতিগ্রস্ত ব্যক্তি বা তাঁর প্রতিনিধির অভিযোগে বিধি 3(2)(b) প্রযোজ্য হলে অভিযোগ পাওয়ার দুই ঘণ্টার মধ্যে উপাদান সরাতে বা প্রবেশ বন্ধ করতে সব যুক্তিসঙ্গত ও বাস্তবসম্মত ব্যবস্থা নেওয়া আবশ্যক। আনুষ্ঠানিক অভিযোগের জন্য grievance@silarah.com এ লিখুন।')
+        ],
+      ),
       'privacy': LegalTranslation(
         heading: 'আপনার ভাষায়: ভয়েস কল, Google দিয়ে সাইন ইন ও আপনার ডেটা',
         note: _bnNote,

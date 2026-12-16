@@ -603,16 +603,16 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// True only when the server accepted the report, so the screen never
   /// says "reported" for a report that was not sent.
-  Future<bool> reportMessage(
+  Future<String?> reportMessage(
     String conversationId,
     String messageId,
     String reason, {
     String? description,
   }) async {
-    if (!_isRealMode || !_conversationExists(conversationId)) return false;
+    if (!_isRealMode || !_conversationExists(conversationId)) return null;
     try {
-      await SupabaseService.client.rpc(
-        'report_chat_message',
+      final receipt = await SupabaseService.client.rpc(
+        'submit_message_report',
         params: {
           'p_message_id': messageId,
           'p_reason': reason,
@@ -623,10 +623,9 @@ class ChatCubit extends Cubit<ChatState> {
       // the open chat shows that state and the composer goes away, instead
       // of letting the next message fail with a bare retry icon.
       unawaited(loadConversations(showLoading: false, force: true));
-      return true;
-    } catch (e) {
-      debugPrint('ChatCubit: Error reporting message: $e');
-      return false;
+      return receipt is String && receipt.isNotEmpty ? receipt : null;
+    } catch (_) {
+      return null;
     }
   }
 

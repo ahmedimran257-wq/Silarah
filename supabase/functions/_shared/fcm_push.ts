@@ -114,6 +114,47 @@ async function fetchWithTimeout(
 
 export type PushResult = "sent" | "invalid_token" | "failed";
 
+/** A notification tray message, independent from the data-only call path. */
+export async function sendAndroidAlert(
+  token: string,
+  notification: { title: string; body: string },
+  tag: string,
+): Promise<boolean> {
+  try {
+    const result = await fetchWithTimeout(
+      `https://fcm.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/messages:send`,
+      {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${await accessToken()}`,
+        },
+        body: JSON.stringify({
+          message: {
+            token,
+            notification,
+            android: {
+              priority: "high",
+              ttl: "120s",
+              notification: {
+                channel_id: "silarah_alerts",
+                sound: "default",
+                visibility: "PRIVATE",
+                tag,
+              },
+            },
+          },
+        }),
+      },
+    );
+    await result.body?.cancel();
+    return result.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Sends one data-only, high-priority message. Values must be strings. */
 export async function sendDataPush(
   token: string,

@@ -331,6 +331,16 @@ export async function resolveReport(formData: FormData) {
     await run("admin_resolve_report", { p_report_id: parsed.reportId, p_action: parsed.action });
   }, "Report decision saved.", formData);
 }
+export async function holdReportedMessage(formData: FormData) {
+  await guardedAction("/moderation", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "resolveReports");
+    const id = uuidSchema.parse(formData.get("reportId"));
+    await claimWorkItem("message_report", id);
+    await run("admin_hold_reported_message", { p_report_id: id });
+  }, "Message hidden from new reads. Review remains open.", formData);
+}
+
 export async function resolveMessageReport(formData: FormData) {
   await guardedAction("/moderation", async () => {
     const admin = await requireAdmin();
@@ -762,6 +772,19 @@ const reasonedSchema = z.object({
     .min(6, "Give a reason of at least 6 characters for the audit log.")
     .max(500),
 });
+
+export async function setPhotoSafetyHold(formData: FormData) {
+  await guardedAction("/users", async () => {
+    const admin = await requireAdmin();
+    assertCan(admin, "removePhotos");
+    const photoId = uuidSchema.parse(formData.get("photoId"));
+    const hold = z.enum(["hold", "release"]).parse(formData.get("mode"));
+    const { reason } = reasonedSchema.parse({ reason: formData.get("reason") });
+    await runAccountRpc("admin_set_photo_safety_hold", {
+      p_photo_id: photoId, p_hold: hold === "hold", p_reason: reason,
+    });
+  }, "Photo access updated. Check visibility before closing the report.", formData);
+}
 
 export async function removeMemberPhoto(formData: FormData) {
   await guardedAction("/users", async () => {
@@ -1226,4 +1249,26 @@ export async function updateFinanceSettings(formData: FormData) {
     });
     return "Money settings saved.";
   }, "Saved.", formData);
+}
+
+export async function updateSafetyClock(form: FormData) {
+  await guardedAction("/moderation", async () => {
+    assertCan(await requireAdmin(), "resolveReports");
+    const kind = z.enum(["profile", "message", "email"]).parse(form.get("kind"));
+    const action = z.enum(["register", "acknowledge", "restricted", "no_action_required"]).parse(form.get("decision"));
+    const reference = uuidSchema.parse(form.get("reference"));
+    let receivedAt: string | null = null;
+    if (action === "register") {
+      const local = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).parse(form.get("receivedAt"));
+      receivedAt = local + ":00+05:30";
+      if (kind !== "email" || !Number.isFinite(Date.parse(receivedAt)) || Date.parse(receivedAt) > Date.now()) {
+        throw new UserFacingError("Enter the original receipt time in India, no later than now.");
+      }
+    } else if (action !== "acknowledge" && (kind !== "email" || form.get("reviewed") !== "yes")) {
+      throw new UserFacingError("Confirm the decision in the restricted incident record first.");
+    }
+    await run("admin_safety_action", {
+      p_kind: kind, p_ref: reference, p_action: action, p_received_at: receivedAt,
+    });
+  }, "Safety queue updated.", form);
 }

@@ -3043,4 +3043,21 @@ class AppLocalizationsMs extends AppLocalizations {
   String profileApprovedPhotosProgress(int count, int total) {
     return 'Foto diluluskan · $count daripada $total';
   }
+
+  @override
+  String get interestNotePrompt => 'Pilih mesej atau hantar minat tanpa mesej.';
+
+  @override
+  String get interestNoteGreeting => 'Assalamualaikum. Saya suka profil anda.';
+
+  @override
+  String get interestNoteValues => 'Nampaknya kita berkongsi nilai yang sama.';
+
+  @override
+  String get interestNoteFuture =>
+      'Sudikah anda berbincang tentang rancangan masa depan kita?';
+
+  @override
+  String get interestNoteFamilies =>
+      'Bolehkah keluarga kita berbincang apabila anda sudah bersedia?';
 }

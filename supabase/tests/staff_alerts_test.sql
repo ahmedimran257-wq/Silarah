@@ -175,8 +175,9 @@ BEGIN
     pg_temp.inbox('privacy_request_due_soon', m1) = 0 AND pg_temp.inbox('privacy_request_overdue', m1) = 0, NULL);
 
   -- 4. Single events -----------------------------------------------------------
-  INSERT INTO public.reports(reporter_id, reported_user_id, reason, status)
-  VALUES (m1, m2, 'harassing_calls', 'pending');
+  -- Original intake time is immutable, including during repeat reports.
+  INSERT INTO public.reports(reporter_id, reported_user_id, reason, status, created_at)
+  VALUES (m1, m2, 'harassing_calls', 'pending', now() - interval '25 hours');
   PERFORM pg_temp.ok('a harassing-calls report gets its own inbox item',
     pg_temp.inbox('harassing_calls_report', m2) = 1, NULL);
   INSERT INTO public.reports(reporter_id, reported_user_id, reason, status)
@@ -210,8 +211,6 @@ BEGIN
               AND a.message LIKE '%20 minutes%' AND a.message LIKE '%-5: below zero%'), NULL);
 
   -- 5. Deadline and failure alerts ------------------------------------------------
-  UPDATE public.reports SET created_at = now() - interval '25 hours'
-  WHERE reporter_id = m1 AND reported_user_id = m2;
   UPDATE public.users SET deletion_status = 'pending_deletion', deletion_source = 'member',
     deletion_requested_at = now() - interval '32 days', deleted_at = now() - interval '32 days' WHERE id = m3;
   INSERT INTO private.call_pack_pending_refunds(transaction_id, app_user_id, product_id, provider_event_id, received_at)

@@ -1723,5 +1723,10 @@
   "rulesReminderPurpose": "Gunakan Silarah hanya untuk mencari pasangan hidup dengan niat menikah. Isi profil dengan jujur.",
   "rulesReminderSafety": "Pelecehan, penipuan, konten seksual, tindakan yang membahayakan anak, dan permintaan uang dilarang.",
   "rulesReminderEnforcement": "Kami dapat menghapus konten, menangguhkan akun, dan melaporkan tindakan melanggar hukum.",
-  "profileApprovedPhotosProgress": "Foto disetujui · {count} dari {total}"
+  "profileApprovedPhotosProgress": "Foto disetujui · {count} dari {total}",
+  "interestNotePrompt": "Pilih pesan atau kirim minat tanpa pesan.",
+  "interestNoteGreeting": "Assalamu’alaikum. Saya menyukai profil Anda.",
+  "interestNoteValues": "Sepertinya kita memiliki nilai-nilai yang sama.",
+  "interestNoteFuture": "Apakah Anda ingin membicarakan rencana masa depan kita?",
+  "interestNoteFamilies": "Bolehkah keluarga kita berbicara saat Anda sudah siap?"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:silarah/core/models/interest_note.dart';
 import 'package:silarah/l10n/privacy_requests_ui_copy.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
 import 'package:silarah/l10n/generated/app_localizations_en.dart';
@@ -55,6 +56,7 @@ class UiCopy {
         _translations[languageCode]?[source] ??
         callingUiCopy[languageCode]?[source] ??
         googleSignInUiCopy[languageCode]?[source] ??
+        InterestNote.fromWire(source)?.label(AppLocalizations.of(context)) ??
         source;
   }
 
@@ -80,7 +82,18 @@ class UiCopy {
       supplementalUiCopy[languageCode]?.containsKey(source) == true ||
       _translations[languageCode]?.containsKey(source) == true ||
       callingUiCopy[languageCode]?.containsKey(source) == true ||
-      googleSignInUiCopy[languageCode]?.containsKey(source) == true;
+      googleSignInUiCopy[languageCode]?.containsKey(source) == true ||
+      _hasPresetTranslation(languageCode, source);
+
+  static bool _hasPresetTranslation(String languageCode, String source) {
+    final note = InterestNote.fromWire(source);
+    if (note == null ||
+        !AppLocalizations.supportedLocales.contains(Locale(languageCode))) {
+      return false;
+    }
+    final text = note.label(lookupAppLocalizations(Locale(languageCode)));
+    return text.isNotEmpty && text != source;
+  }
 
   static const Map<String, Map<String, String>> _translations = {
     'ar': {
@@ -1034,8 +1047,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'على استعداد للانتقال',
       'We aim to respond within 48 hours.':
           'ونحن نهدف إلى الرد في غضون 48 ساعة.',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'نقوم بمراجعة كل تقرير خلال 48 ساعة.\nلقد تم إخفاء هذا الملف الشخصي من خلاصتك.',
       'We sent a 6-digit verification code to\n':
           'أرسلنا رمز التحقق المكون من 6 أرقام إلى',
       'We\'ll verify it with a one-time code.':
@@ -2097,8 +2108,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'স্থানান্তর করতে ইচ্ছুক',
       'We aim to respond within 48 hours.':
           'আমরা 48 ঘন্টার মধ্যে প্রতিক্রিয়া জানাতে চাই।',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'আমরা 48 ঘন্টার মধ্যে প্রতিটি রিপোর্ট পর্যালোচনা করি।\nএই প্রোফাইল আপনার ফিড থেকে লুকানো হয়েছে.',
       'We sent a 6-digit verification code to\n':
           'আমরা একটি 6-সংখ্যার যাচাইকরণ কোড পাঠিয়েছি',
       'We\'ll verify it with a one-time code.':
@@ -3167,8 +3176,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'UMZUGSBEREITSCHAFT',
       'We aim to respond within 48 hours.':
           'Unser Ziel ist es, innerhalb von 48 Stunden zu antworten.',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'Wir überprüfen jede Meldung innerhalb von 48 Stunden.\nDieses Profil wurde aus Ihrem Feed ausgeblendet.',
       'We sent a 6-digit verification code to\n':
           'Wir haben einen 6-stelligen Bestätigungscode an gesendet',
       'We\'ll verify it with a one-time code.':
@@ -4246,8 +4253,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'DISPOSÉ À DÉMÉNAGER',
       'We aim to respond within 48 hours.':
           'Nous visons à répondre dans les 48 heures.',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'Nous examinons chaque rapport dans les 48 heures.\nCe profil a été masqué de votre flux.',
       'We sent a 6-digit verification code to\n':
           'Nous avons envoyé un code de vérification à 6 chiffres à',
       'We\'ll verify it with a one-time code.':
@@ -5317,8 +5322,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'यहां रीलोकेट होना चाहते हैं',
       'We aim to respond within 48 hours.':
           'हमारा लक्ष्य 48 घंटों के भीतर जवाब देना है।',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'हम 48 घंटों के भीतर हर रिपोर्ट की समीक्षा करते हैं।\nयह प्रोफ़ाइल आपके फ़ीड से छिपा दी गई है.',
       'We sent a 6-digit verification code to\n':
           'हमने 6 अंकों का सत्यापन कोड भेजा',
       'We\'ll verify it with a one-time code.':
@@ -6387,8 +6390,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'BERSEDIA UNTUK RELOKASI',
       'We aim to respond within 48 hours.':
           'Kami bertujuan untuk merespons dalam waktu 48 jam.',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'Kami meninjau setiap laporan dalam waktu 48 jam.\nProfil ini telah disembunyikan dari feed Anda.',
       'We sent a 6-digit verification code to\n':
           'Kami mengirimkan kode verifikasi 6 digit ke',
       'We\'ll verify it with a one-time code.':
@@ -7462,8 +7463,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'SANGGUP BERPINDAH',
       'We aim to respond within 48 hours.':
           'Kami menyasarkan untuk bertindak balas dalam masa 48 jam.',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'Kami menyemak setiap laporan dalam masa 48 jam.\nProfil ini telah disembunyikan daripada suapan anda.',
       'We sent a 6-digit verification code to\n':
           'Kami menghantar kod pengesahan 6 digit kepada',
       'We\'ll verify it with a one-time code.':
@@ -8525,8 +8524,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'TAŞINMAYA İSTEKLİ',
       'We aim to respond within 48 hours.':
           '48 saat içinde yanıt vermeyi hedefliyoruz.',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'Her raporu 48 saat içinde inceliyoruz.\nBu profil feed\'inizde gizlendi.',
       'We sent a 6-digit verification code to\n':
           '6 haneli doğrulama kodunu şu adrese gönderdik:',
       'We\'ll verify it with a one-time code.':
@@ -9591,8 +9588,6 @@ class UiCopy {
       'WILLING TO RELOCATE': 'منتقل کرنے کے لئے تیار',
       'We aim to respond within 48 hours.':
           'ہمارا مقصد 48 گھنٹوں کے اندر جواب دینا ہے۔',
-      'We review every report within 48 hours.\nThis profile has been hidden from your feed.':
-          'ہم 48 گھنٹوں کے اندر ہر رپورٹ کا جائزہ لیتے ہیں۔\nیہ پروفائل آپ کی فیڈ سے پوشیدہ ہے۔',
       'We sent a 6-digit verification code to\n':
           'ہم نے 6 ہندسوں کا توثیقی کوڈ بھیجا ہے۔',
       'We\'ll verify it with a one-time code.':

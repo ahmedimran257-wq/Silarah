@@ -1723,5 +1723,10 @@
   "rulesReminderPurpose": "Utilisez Silarah uniquement en vue du mariage. Restez honnête dans votre profil.",
   "rulesReminderSafety": "Harcèlement, arnaques, contenus sexuels, atteintes aux enfants et demandes d’argent sont interdits.",
   "rulesReminderEnforcement": "Nous pouvons retirer des contenus, suspendre des comptes et signaler les actes illégaux.",
-  "profileApprovedPhotosProgress": "Photos approuvées · {count} sur {total}"
+  "profileApprovedPhotosProgress": "Photos approuvées · {count} sur {total}",
+  "interestNotePrompt": "Choisissez un message ou envoyez votre demande sans message.",
+  "interestNoteGreeting": "Assalam alaykoum. Votre profil m’a plu.",
+  "interestNoteValues": "Il semble que nous partagions les mêmes valeurs.",
+  "interestNoteFuture": "Souhaitez-vous discuter de nos projets d’avenir ?",
+  "interestNoteFamilies": "Nos familles pourraient-elles échanger quand cela vous conviendra ?"
 }

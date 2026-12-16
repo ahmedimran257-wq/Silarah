@@ -58,6 +58,17 @@ export function alertTarget(
       url: `${ADMIN_BASE}/photo-verification`,
     };
   }
+  if (
+    key === "urgent_profile_report" || key === "urgent_message_report" ||
+    key === "urgent_email_report"
+  ) {
+    const tab = key === "urgent_message_report" ? "messages" : "reports";
+    return {
+      subject: "Silarah: urgent safety review required now",
+      label: "Review urgent reports",
+      url: ADMIN_BASE + "/moderation?tab=" + tab,
+    };
+  }
   if (key === "reports_waiting_24h") {
     return {
       subject: "Silarah: reports waiting over a day",
@@ -188,7 +199,7 @@ async function sendAlert(alert: QueuedAlert, recipients: string[]) {
       escapeHtml(label)
     }</a></p>
 </div>
-<p style="max-width:560px;margin:12px auto 0;font-size:12px;color:#8A8274">You receive this because you are active Silarah staff. One email is sent when an alert first fires, and for each privacy-request deadline.</p>
+<p style="max-width:560px;margin:12px auto 0;font-size:12px;color:#8A8274">You receive this because you are active Silarah staff. Unresolved urgent reports can trigger follow-up reminders.</p>
 </body></html>`;
   const text = [
     subject,

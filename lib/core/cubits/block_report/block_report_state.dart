@@ -1,13 +1,23 @@
 // SILARAH — Block / Report State
 //
 //   - Blocking is silent. The blocked person is not notified.
-//   - Report reasons are predefined (8 categories).
+//   - Report reasons are predefined.
 //   - 3 unique reports → auto-suspension trigger (DB-side).
 //   - Reporting immediately hides profile from reporter.
 import 'package:equatable/equatable.dart';
 
 // Report Reasons — exact blueprint values
 enum ReportReason {
+  intimateImage(
+    key: 'intimate_image',
+    label: 'Intimate content',
+    detail: 'Nudity or sexual content, including altered images',
+  ),
+  impersonation(
+    key: 'impersonation',
+    label: 'Impersonation',
+    detail: 'Someone is using a false identity or altered photo',
+  ),
   fakeProfile(
     key: 'fake_profile',
     label: 'Fake Profile',
@@ -65,6 +75,9 @@ enum ReportReason {
   final String key;
   final String label;
   final String detail;
+
+  bool get requestsContext =>
+      this == other || this == intimateImage || this == impersonation;
 }
 
 // Data models
@@ -123,6 +136,8 @@ class ReportEntry extends Equatable {
   /// Reasons offered by the chat "Report message" sheet.
   static const messageReasonLabels = <String, String>{
     'harassment': 'Harassment or pressure',
+    'intimate_image': 'Intimate content',
+    'impersonation': 'Impersonation',
     'contact_sharing': 'Phone, social, or link sharing',
     'scam': 'Scam or suspicious request',
     'inappropriate': 'Inappropriate message',

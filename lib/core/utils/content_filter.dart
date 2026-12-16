@@ -5,7 +5,7 @@
 // Used in:
 //   - Profile/edit surfaces - bio validation
 //   • ChatCubit — real-time message filtering (T2)
-//   • InterestsCubit — interest note validation (D1)
+// Interest notes have their own exact allowlist.
 //
 // The server is authoritative (public.chat_safety_check and the profile text
 // trigger from migration 318). This filter mirrors its rules so members get

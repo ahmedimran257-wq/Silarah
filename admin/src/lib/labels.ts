@@ -17,13 +17,14 @@ export const reportReasonLabels: Record<string, string> = {
   underage: "Underage",
   already_married: "Already married",
   offensive_bio: "Offensive bio",
-  intimate_image: "Intimate image",
+  intimate_image: "Intimate content",
+  impersonation: "Impersonation",
   other: "Other",
 };
 
 /** Reasons in the order staff filter by them: safety first. */
 export const reportReasonOrder = [
-  "harassing_calls", "harassment", "intimate_image", "underage", "scam",
+  "intimate_image", "impersonation", "underage", "harassing_calls", "harassment", "scam",
   "fake_profile", "inappropriate_photos", "already_married", "offensive_bio", "other",
 ];
 
@@ -151,6 +152,9 @@ export function callSettingLabel(key: string) {
 /** Admin inbox item types (admin_notifications.type) and the page that handles each. */
 const inboxTypes: Record<string, { label: string; href: (userId: string | null) => string | null }> = {
   member_report_received: { label: "Member report", href: () => "/moderation?tab=reports" },
+  urgent_email_report: { label: "Urgent mailbox report", href: () => "/moderation?tab=reports" },
+  urgent_profile_report: { label: "Urgent profile report", href: () => "/moderation?tab=reports" },
+  urgent_message_report: { label: "Urgent message report", href: () => "/moderation?tab=messages" },
   message_report_received: { label: "Reported message", href: () => "/moderation?tab=messages" },
   harassing_calls_report: { label: "Harassing-calls report", href: () => "/moderation?tab=reports&reason=harassing_calls" },
   privacy_request_received: { label: "New privacy request", href: () => "/privacy" },

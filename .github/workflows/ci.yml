@@ -108,6 +108,8 @@ jobs:
         run: npm run test:session-cache
       - name: Check Discovery eligibility and reminder diagnostics
         run: npm run test:discovery
+      - name: Check urgent report monitoring and acknowledgement
+        run: npm run test:safety-watch
       - name: Typecheck admin panel
         run: npm run typecheck
       - name: Build admin panel

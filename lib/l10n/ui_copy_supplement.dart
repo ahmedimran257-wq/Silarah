@@ -1,6 +1,20 @@
 // GENERATED FILE. Source strings are audited by localization_quality_test.dart.
 const supplementalUiCopy = <String, Map<String, String>>{
   'ar': {
+    'Gallery photo #{number}': 'صورة المعرض رقم {number}',
+    'Identify the profile or message. Do not send images.':
+        'حدّد الملف الشخصي أو الرسالة. لا ترسل صورًا.',
+    'Intimate content': 'محتوى حميم',
+    'Impersonation': 'انتحال الهوية',
+    'Nudity or sexual content, including altered images':
+        'عُري أو محتوى جنسي بما فيه الصور المعدّلة',
+    'Someone is using a false identity or altered photo':
+        'شخص يستخدم هوية مزيفة أو صورة معدّلة',
+    'Optional. Say where it appears. Do not send images.':
+        'اختياري. اذكر مكان ظهور المحتوى. لا ترسل صورًا.',
+    'This profile has been hidden from your feed.':
+        'تم إخفاء هذا الملف من اقتراحاتك.',
+    'Report reference': 'رقم البلاغ',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         'تم التحويل إلى خطة الأشهر الثلاثة. أُضيفت إليها الأيام غير المستخدمة من خطتكم الشهرية.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -927,8 +941,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'لم نتمكن من حظر هذا العضو. يرجى المحاولة مرة أخرى.',
     'Blocked. They can no longer see your profile or contact you.':
         'تم الحظر. لم يعد بإمكانه رؤية ملفك أو التواصل معك.',
-    'We review every report within 48 hours.\n':
-        'نقوم بمراجعة كل تقرير خلال 48 ساعة.',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'نحن نكره أن نراكم تذهبون. قبل المتابعة، إليك ما سيحدث:',
     'Web address copied to your clipboard.':
@@ -967,6 +979,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'الآن',
   },
   'bn': {
+    'Gallery photo #{number}': 'গ্যালারির ছবি #{number}',
+    'Identify the profile or message. Do not send images.':
+        'প্রোফাইল বা বার্তাটি শনাক্ত করুন। ছবি পাঠাবেন না।',
+    'Intimate content': 'অন্তরঙ্গ বিষয়বস্তু',
+    'Impersonation': 'পরিচয় নকল',
+    'Nudity or sexual content, including altered images':
+        'নগ্নতা বা যৌন বিষয়বস্তু, সম্পাদিত ছবি সহ',
+    'Someone is using a false identity or altered photo':
+        'কেউ ভুয়া পরিচয় বা বদলানো ছবি ব্যবহার করছেন',
+    'Optional. Say where it appears. Do not send images.':
+        'ঐচ্ছিক। কোথায় দেখেছেন তা লিখুন। ছবি পাঠাবেন না।',
+    'This profile has been hidden from your feed.':
+        'এই প্রোফাইলটি আপনার ফিড থেকে লুকানো হয়েছে।',
+    'Report reference': 'রিপোর্ট নম্বর',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         '৩ মাসের প্ল্যানে বদলানো হয়েছে। মাসিক প্ল্যানের অব্যবহৃত দিনগুলো এতে যোগ করা হয়েছে।',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -1911,8 +1937,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'আমরা এই সদস্যকে ব্লক করতে পারিনি। আবার চেষ্টা করুন।',
     'Blocked. They can no longer see your profile or contact you.':
         'ব্লক করা হয়েছে। তিনি আর আপনার প্রোফাইল দেখতে বা আপনার সাথে যোগাযোগ করতে পারবেন না।',
-    'We review every report within 48 hours.\n':
-        'আমরা 48 ঘন্টার মধ্যে প্রতিটি রিপোর্ট পর্যালোচনা করি।',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'আমরা আপনাকে যেতে দেখতে অপছন্দ করব. আপনি এগিয়ে যাওয়ার আগে, এখানে যা ঘটবে:',
     'Web address copied to your clipboard.':
@@ -1951,6 +1975,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'এখন',
   },
   'de': {
+    'Gallery photo #{number}': 'Galeriefoto Nr. {number}',
+    'Identify the profile or message. Do not send images.':
+        'Nenne das Profil oder die Nachricht. Keine Bilder senden.',
+    'Intimate content': 'Intime Inhalte',
+    'Impersonation': 'Identitätsmissbrauch',
+    'Nudity or sexual content, including altered images':
+        'Nacktheit oder sexuelle Inhalte, auch manipulierte Bilder',
+    'Someone is using a false identity or altered photo':
+        'Jemand verwendet eine falsche Identität oder ein manipuliertes Foto',
+    'Optional. Say where it appears. Do not send images.':
+        'Optional. Wo ist der Inhalt zu sehen? Keine Bilder senden.',
+    'This profile has been hidden from your feed.':
+        'Dieses Profil wurde in deinem Feed ausgeblendet.',
+    'Report reference': 'Meldenummer',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         'Zum 3-Monats-Tarif gewechselt. Die ungenutzten Tage Ihres Monatstarifs wurden hinzugefügt.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -2926,8 +2964,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Wir konnten dieses Mitglied nicht blockieren. Bitte versuchen Sie es erneut.',
     'Blocked. They can no longer see your profile or contact you.':
         'Blockiert. Diese Person kann Ihr Profil nicht mehr sehen und Sie nicht mehr kontaktieren.',
-    'We review every report within 48 hours.\n':
-        'Wir überprüfen jede Meldung innerhalb von 48 Stunden.',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'Wir würden dich ungern gehen sehen. Bevor Sie fortfahren, wird Folgendes passieren:',
     'Web address copied to your clipboard.':
@@ -2967,6 +3003,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'Jetzt',
   },
   'fr': {
+    'Gallery photo #{number}': 'Photo de la galerie nº {number}',
+    'Identify the profile or message. Do not send images.':
+        'Précisez le profil ou le message. N’envoyez pas d’images.',
+    'Intimate content': 'Contenu intime',
+    'Impersonation': 'Usurpation d’identité',
+    'Nudity or sexual content, including altered images':
+        'Nudité ou contenu sexuel, y compris les images retouchées',
+    'Someone is using a false identity or altered photo':
+        'Une personne utilise une fausse identité ou une photo modifiée',
+    'Optional. Say where it appears. Do not send images.':
+        'Facultatif. Indiquez où le contenu apparaît. N’envoyez pas d’images.',
+    'This profile has been hidden from your feed.':
+        'Ce profil a été masqué dans votre fil.',
+    'Report reference': 'Numéro de signalement',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         'Vous êtes passé à la formule 3 mois. Les jours non utilisés de votre formule mensuelle ont été ajoutés.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -3938,8 +3988,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         "Nous n'avons pas pu bloquer ce membre. Veuillez réessayer.",
     'Blocked. They can no longer see your profile or contact you.':
         'Bloqué. Cette personne ne peut plus voir votre profil ni vous contacter.',
-    'We review every report within 48 hours.\n':
-        'Nous examinons chaque rapport dans les 48 heures.',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'Nous détesterions vous voir partir. Avant de continuer, voici ce qui va se passer :',
     'Web address copied to your clipboard.':
@@ -3979,6 +4027,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'maintenant',
   },
   'hi': {
+    'Gallery photo #{number}': 'गैलरी की तस्वीर #{number}',
+    'Identify the profile or message. Do not send images.':
+        'प्रोफ़ाइल या संदेश का विवरण दें। तस्वीरें न भेजें।',
+    'Intimate content': 'निजी अंतरंग सामग्री',
+    'Impersonation': 'किसी और की पहचान का इस्तेमाल',
+    'Nudity or sexual content, including altered images':
+        'नग्नता या यौन सामग्री, बदली गई तस्वीरों सहित',
+    'Someone is using a false identity or altered photo':
+        'कोई झूठी पहचान या बदली हुई तस्वीर इस्तेमाल कर रहा है',
+    'Optional. Say where it appears. Do not send images.':
+        'वैकल्पिक। बताएं कि यह कहाँ दिखता है। तस्वीरें न भेजें।',
+    'This profile has been hidden from your feed.':
+        'यह प्रोफ़ाइल आपकी फ़ीड से छिपा दी गई है।',
+    'Report reference': 'रिपोर्ट नंबर',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         '3 महीने के प्लान पर बदल दिया गया। मासिक प्लान के बचे हुए दिन जोड़ दिए गए हैं।',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -4929,8 +4991,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'हम इस सदस्य को ब्लॉक नहीं कर सके। कृपया फिर से प्रयास करें।',
     'Blocked. They can no longer see your profile or contact you.':
         'ब्लॉक कर दिया गया। वे अब आपकी प्रोफ़ाइल नहीं देख सकते या आपसे संपर्क नहीं कर सकते।',
-    'We review every report within 48 hours.\n':
-        'हम 48 घंटों के भीतर हर रिपोर्ट की समीक्षा करते हैं।',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'हमें तुम्हें जाते हुए देखना अच्छा नहीं लगेगा। आगे बढ़ने से पहले, यहां बताया गया है कि क्या होगा:',
     'Web address copied to your clipboard.':
@@ -4969,6 +5029,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'अब',
   },
   'id': {
+    'Gallery photo #{number}': 'Foto galeri #{number}',
+    'Identify the profile or message. Do not send images.':
+        'Sebutkan profil atau pesan yang dimaksud. Jangan kirim gambar.',
+    'Intimate content': 'Konten intim',
+    'Impersonation': 'Penyamaran identitas',
+    'Nudity or sexual content, including altered images':
+        'Ketelanjangan atau konten seksual, termasuk gambar yang diubah',
+    'Someone is using a false identity or altered photo':
+        'Seseorang memakai identitas palsu atau foto yang diubah',
+    'Optional. Say where it appears. Do not send images.':
+        'Opsional. Sebutkan tempat konten muncul. Jangan kirim gambar.',
+    'This profile has been hidden from your feed.':
+        'Profil ini disembunyikan dari beranda Anda.',
+    'Report reference': 'Nomor laporan',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         'Beralih ke paket 3 bulan. Sisa hari paket bulanan Anda sudah ditambahkan.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -5921,8 +5995,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Kami tidak dapat memblokir anggota ini. Silakan coba lagi.',
     'Blocked. They can no longer see your profile or contact you.':
         'Diblokir. Mereka tidak dapat lagi melihat profil Anda atau menghubungi Anda.',
-    'We review every report within 48 hours.\n':
-        'Kami meninjau setiap laporan dalam waktu 48 jam.',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'Kami tidak suka melihat Anda pergi. Sebelum Anda melanjutkan, inilah yang akan terjadi:',
     'Web address copied to your clipboard.':
@@ -5961,6 +6033,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'Sekarang',
   },
   'ms': {
+    'Gallery photo #{number}': 'Foto galeri #{number}',
+    'Identify the profile or message. Do not send images.':
+        'Nyatakan profil atau mesej yang dimaksudkan. Jangan hantar gambar.',
+    'Intimate content': 'Kandungan intim',
+    'Impersonation': 'Penyamaran identiti',
+    'Nudity or sexual content, including altered images':
+        'Kebogelan atau kandungan seksual, termasuk gambar yang diubah',
+    'Someone is using a false identity or altered photo':
+        'Seseorang menggunakan identiti palsu atau foto yang diubah',
+    'Optional. Say where it appears. Do not send images.':
+        'Pilihan. Nyatakan di mana kandungan dipaparkan. Jangan hantar gambar.',
+    'This profile has been hidden from your feed.':
+        'Profil ini telah disembunyikan daripada suapan anda.',
+    'Report reference': 'Nombor laporan',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         'Ditukar ke pelan 3 bulan. Baki hari pelan bulanan anda telah ditambah.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -6917,8 +7003,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Kami tidak dapat menyekat ahli ini. Sila cuba lagi.',
     'Blocked. They can no longer see your profile or contact you.':
         'Disekat. Mereka tidak lagi dapat melihat profil anda atau menghubungi anda.',
-    'We review every report within 48 hours.\n':
-        'Kami menyemak setiap laporan dalam masa 48 jam.',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'Kami tidak suka melihat anda pergi. Sebelum anda meneruskan, berikut ialah perkara yang akan berlaku:',
     'Web address copied to your clipboard.':
@@ -6957,6 +7041,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'sekarang',
   },
   'tr': {
+    'Gallery photo #{number}': 'Galeri fotoğrafı #{number}',
+    'Identify the profile or message. Do not send images.':
+        'Profili veya mesajı belirtin. Görsel göndermeyin.',
+    'Intimate content': 'Mahrem içerik',
+    'Impersonation': 'Başkasının kimliğine bürünme',
+    'Nudity or sexual content, including altered images':
+        'Çıplaklık veya cinsel içerik, değiştirilmiş görseller dahil',
+    'Someone is using a false identity or altered photo':
+        'Birisi sahte kimlik veya değiştirilmiş fotoğraf kullanıyor',
+    'Optional. Say where it appears. Do not send images.':
+        'İsteğe bağlı. Nerede gördüğünüzü belirtin. Görsel göndermeyin.',
+    'This profile has been hidden from your feed.':
+        'Bu profil akışınızdan gizlendi.',
+    'Report reference': 'Bildirim numarası',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         '3 aylık plana geçildi. Aylık planınızın kullanılmayan günleri eklendi.',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -7906,8 +8004,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'Bu üyeyi engelleyemedik. Lütfen tekrar deneyin.',
     'Blocked. They can no longer see your profile or contact you.':
         'Engellendi. Artık profilinizi göremez veya sizinle iletişime geçemez.',
-    'We review every report within 48 hours.\n':
-        'Her raporu 48 saat içinde inceliyoruz.',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'Gitmeni görmekten nefret ederiz. Devam etmeden önce şunlar olacak:',
     'Web address copied to your clipboard.': 'Web adresi panonuza kopyalandı.',
@@ -7945,6 +8041,20 @@ const supplementalUiCopy = <String, Map<String, String>>{
     'now': 'Şimdi',
   },
   'ur': {
+    'Gallery photo #{number}': 'گیلری کی تصویر نمبر {number}',
+    'Identify the profile or message. Do not send images.':
+        'پروفائل یا پیغام کی نشاندہی کریں۔ تصاویر نہ بھیجیں۔',
+    'Intimate content': 'نجی اور حساس مواد',
+    'Impersonation': 'کسی اور کی شناخت کا استعمال',
+    'Nudity or sexual content, including altered images':
+        'عریانی یا جنسی مواد، بشمول تبدیل شدہ تصاویر',
+    'Someone is using a false identity or altered photo':
+        'کوئی جھوٹی شناخت یا تبدیل شدہ تصویر استعمال کر رہا ہے',
+    'Optional. Say where it appears. Do not send images.':
+        'اختیاری۔ بتائیں یہ کہاں نظر آیا۔ تصاویر نہ بھیجیں۔',
+    'This profile has been hidden from your feed.':
+        'یہ پروفائل آپ کی فیڈ سے چھپا دی گئی ہے۔',
+    'Report reference': 'رپورٹ نمبر',
     'Switched to the 3-month plan. The unused days of your monthly plan were added on.':
         '3 ماہ کے پلان پر منتقل ہو گیا۔ ماہانہ پلان کے بچے ہوئے دن شامل کر دیے گئے ہیں۔',
     'Plan change booked. Your 3-month plan runs to its end date, then renews as monthly. Nothing was charged today.':
@@ -8893,8 +9003,6 @@ const supplementalUiCopy = <String, Map<String, String>>{
         'ہم اس رکن کو بلاک نہیں کر سکے۔ براہ کرم دوبارہ کوشش کریں۔',
     'Blocked. They can no longer see your profile or contact you.':
         'بلاک کر دیا گیا۔ وہ اب آپ کی پروفائل نہیں دیکھ سکتے اور نہ ہی آپ سے رابطہ کر سکتے ہیں۔',
-    'We review every report within 48 hours.\n':
-        'ہم 48 گھنٹوں کے اندر ہر رپورٹ کا جائزہ لیتے ہیں۔',
     'We\'d hate to see you go. Before you proceed, here\'s what will happen:':
         'ہم آپ کو جاتے ہوئے دیکھ کر نفرت کریں گے۔ آگے بڑھنے سے پہلے، یہاں کیا ہوگا:',
     'Web address copied to your clipboard.':

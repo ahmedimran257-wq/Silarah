@@ -11,6 +11,7 @@ import 'package:silarah/l10n/generated/app_localizations.dart';
 class _FakeSafetyCubit extends BlockReportCubit {
   final List<String> reported = [];
   final List<String> blocked = [];
+  String? receivedDetails;
 
   @override
   Future<bool> reportUser({
@@ -20,6 +21,15 @@ class _FakeSafetyCubit extends BlockReportCubit {
     String? description,
   }) async {
     reported.add(reportedUserId);
+    receivedDetails = description;
+    emit(state.copyWith(reportHistory: [
+      ReportEntry(
+          reportId: 'fixture-ref',
+          reportedUserId: reportedUserId,
+          reportedName: reportedName,
+          reason: reason,
+          submittedAt: DateTime.now()),
+    ]));
     return true;
   }
 
@@ -35,6 +45,48 @@ class _FakeSafetyCubit extends BlockReportCubit {
 }
 
 void main() {
+  testWidgets(
+      'gallery report has a position, optional text and a real receipt on a small screen',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 560);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final cubit = _FakeSafetyCubit();
+    addTearDown(cubit.close);
+    await tester.pumpWidget(BlocProvider<BlockReportCubit>.value(
+      value: cubit,
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+            builder: (context) => Scaffold(
+                  body: TextButton(
+                      onPressed: () => ReportBottomSheet.show(context,
+                          reportedUserId: 'member-2',
+                          reportedName: 'Test',
+                          photoNumber: 2),
+                      child: const Text('report')),
+                )),
+      ),
+    ));
+    for (final label in [
+      'report',
+      'Intimate content',
+      'Next',
+      'Submit Report'
+    ]) {
+      final target = find.text(label);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    expect(cubit.receivedDetails, 'Gallery photo #2');
+    expect(find.text('fixture-ref'), findsOneWidget);
+    expect(find.textContaining('48 hours'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('after a report the member can also block from the same sheet',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);

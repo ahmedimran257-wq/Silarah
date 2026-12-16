@@ -1723,5 +1723,10 @@
   "rulesReminderPurpose": "Silarah’ı yalnızca evlilik amacıyla kullanın. Profilinizde doğru bilgi verin.",
   "rulesReminderSafety": "Taciz, dolandırıcılık, cinsel içerik, çocuklara zarar vermek ve para istemek yasaktır.",
   "rulesReminderEnforcement": "İçerikleri kaldırabilir, hesapları askıya alabilir ve yasa dışı davranışları bildirebiliriz.",
-  "profileApprovedPhotosProgress": "Onaylı fotoğraflar · {total} fotoğraftan {count} tanesi"
+  "profileApprovedPhotosProgress": "Onaylı fotoğraflar · {total} fotoğraftan {count} tanesi",
+  "interestNotePrompt": "Bir mesaj seçin veya mesaj eklemeden ilgi gönderin.",
+  "interestNoteGreeting": "Selamünaleyküm. Profilinizi beğendim.",
+  "interestNoteValues": "Sanırım benzer değerlere sahibiz.",
+  "interestNoteFuture": "Gelecek planlarımız hakkında konuşmak ister misiniz?",
+  "interestNoteFamilies": "Siz hazır olduğunuzda ailelerimiz görüşebilir mi?"
 }

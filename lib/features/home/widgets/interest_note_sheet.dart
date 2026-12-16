@@ -1,7 +1,3 @@
-// SILARAH — Interest Note Sheet (D1)
-//
-// Shows a compact bottom sheet where the user can optionally
-// attach a personal note to their interest before sending.
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,9 +6,9 @@ import '../../../core/cubits/interests/interests_cubit.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/animations/spring_keyboard_padding.dart';
+import '../../../core/models/interest_note.dart';
 import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
-import '../../../core/utils/content_filter.dart';
+import '../../../l10n/generated/app_localizations.dart';
 
 /// Shows the interest note sheet and returns the note text (or null).
 /// If the user presses "Send without note", returns empty string.
@@ -25,6 +21,7 @@ Future<String?> showInterestNoteSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (_) => _InterestNoteSheet(firstName: firstName),
   );
 }
@@ -51,166 +48,119 @@ class _InterestNoteSheet extends StatefulWidget {
 }
 
 class _InterestNoteSheetState extends State<_InterestNoteSheet> {
-  final TextEditingController _ctrl = TextEditingController();
-  String _error = '';
-  static const _maxLength = 150; // interests.note database constraint
+  InterestNote? _choice;
+  bool _closing = false;
 
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _onChanged(String text) {
-    setState(() {
-      _error = ContentFilter.validate(text) ?? '';
-    });
+  void _finish(String value) {
+    if (_closing) return;
+    _closing = true;
+    HapticFeedback.selectionClick();
+    Navigator.pop(context, value);
   }
 
   @override
   Widget build(BuildContext context) {
-    return SpringKeyboardPadding(
-      child: Container(
-        margin: const EdgeInsets.all(AppDimensions.space16),
-        padding: const EdgeInsets.all(AppDimensions.space24),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Handle
-            Center(
-                child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.cardBorder,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            )),
-            const SizedBox(height: AppDimensions.space20),
+    final strings = AppLocalizations.of(context);
+    final gold = AppColors.champagneGold;
+    return SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.all(12),
+          constraints: const BoxConstraints(maxWidth: 540),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                      child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                              color: AppColors.cardBorder,
+                              borderRadius: BorderRadius.circular(2)))),
+                  const SizedBox(height: 16),
+                  UiText(
+                      context.uiCopyWith('Send interest to {name}',
+                          {'name': widget.firstName}),
+                      style: AppTypography.bodyMedium.copyWith(
+                          color: AppColors.pearlWhite,
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  UiText.verbatim(strings.interestNotePrompt,
+                      style: AppTypography.caption),
+                  const SizedBox(height: 14),
+                  for (final option in InterestNote.values)
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _option(option, strings)),
+                  const SizedBox(height: 6),
+                  FilledButton(
+                      key: const ValueKey('confirm-note'),
+                      onPressed:
+                          _choice == null ? null : () => _finish(_choice!.wire),
+                      style: FilledButton.styleFrom(
+                          foregroundColor: AppColors.obsidianNight,
+                          backgroundColor: gold,
+                          minimumSize: const Size(0, 50),
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 14, horizontal: 12),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                  AppDimensions.radiusButton))),
+                      child: UiText(context.uiCopy('Send with Note'),
+                          textAlign: TextAlign.center)),
+                  TextButton(
+                      key: const ValueKey('skip-note'),
+                      onPressed: () => _finish(''),
+                      style: TextButton.styleFrom(
+                          foregroundColor: AppColors.pearlWhite,
+                          minimumSize: const Size(0, 48)),
+                      child: UiText(context.uiCopy('Send without note'),
+                          textAlign: TextAlign.center)),
+                ]),
+          ),
+        ));
+  }
 
-            // Title
-            UiText(
-              context.uiCopyWith(
-                  'Add a note for {name}', {'name': widget.firstName}),
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.pearlWhite,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space6),
-            UiText(
-              context.uiCopy('A personal note makes your interest stand out.'),
-              style: AppTypography.caption,
-            ),
-            const SizedBox(height: AppDimensions.space16),
-
-            // Text input
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surfaceGlass,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-                border: Border.all(
-                  color: _error.isNotEmpty
-                      ? AppColors.softCoral
-                      : AppColors.cardBorder,
-                ),
-              ),
-              child: TextField(
-                controller: _ctrl,
-                onChanged: _onChanged,
-                maxLines: 3,
-                maxLength: _maxLength,
-                style: AppTypography.body,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: context
-                      .uiCopy('Assalamu Alaikum! I was really impressed by…'),
-                  hintStyle: AppTypography.inputLabel,
-                  filled: false,
-                  fillColor: Colors.transparent,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  focusedErrorBorder: InputBorder.none,
-                  counterStyle: AppTypography.caption.copyWith(fontSize: 10),
-                  contentPadding: const EdgeInsets.all(AppDimensions.space14),
-                ),
-              ),
-            ),
-            if (_error.isNotEmpty) ...[
-              const SizedBox(height: AppDimensions.space6),
-              UiText(
-                _error,
-                style:
-                    AppTypography.caption.copyWith(color: AppColors.softCoral),
-              ),
-            ],
-
-            const SizedBox(height: AppDimensions.space16),
-
-            // Send with note
-            SizedBox(
-              width: double.infinity,
-              height: AppDimensions.buttonHeight,
-              child: ElevatedButton(
-                onPressed: _error.isEmpty && _ctrl.text.trim().isNotEmpty
-                    ? () {
-                        HapticFeedback.selectionClick();
-                        Navigator.pop(context, _ctrl.text.trim());
-                      }
-                    : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.champagneGold,
-                  disabledBackgroundColor: AppColors.surfaceGlassHover,
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusButton),
-                  ),
-                  elevation: 0,
-                ),
-                child: UiText(
-                  context.uiCopy('Send with Note'),
-                  style: AppTypography.button.copyWith(
-                    color: _error.isEmpty && _ctrl.text.trim().isNotEmpty
-                        ? AppColors.obsidianNight
-                        : AppColors.slateMist,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space8),
-
-            // Send without note
-            SizedBox(
-              width: double.infinity,
-              height: AppDimensions.buttonHeightSmall,
-              child: OutlinedButton(
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  Navigator.pop(context, ''); // empty = no note
-                },
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppColors.cardBorder),
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusButton),
-                  ),
-                ),
-                child: UiText(
-                  context.uiCopy('Send without note'),
-                  style:
-                      AppTypography.button.copyWith(color: AppColors.slateMist),
-                ),
-              ),
-            ),
-          ],
+  Widget _option(InterestNote option, AppLocalizations strings) {
+    final selected = _choice == option;
+    final gold = AppColors.champagneGold;
+    final radius = BorderRadius.circular(AppDimensions.radiusButton);
+    return Semantics(
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: selected ? gold.withValues(alpha: 0.10) : AppColors.surfaceGlass,
+        shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: selected ? gold : AppColors.cardBorder)),
+        child: InkWell(
+          key: ValueKey(option),
+          borderRadius: radius,
+          onTap: () => setState(() => _choice = option),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: Row(children: [
+              Icon(
+                  selected
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 21,
+                  color: selected ? gold : AppColors.slateMist),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: UiText.verbatim(option.label(strings),
+                      style: AppTypography.bodyMedium.copyWith(
+                          height: 1.35, color: AppColors.pearlWhite))),
+            ]),
+          ),
         ),
       ),
     );

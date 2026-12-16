@@ -9,6 +9,7 @@ export const metadata = { title: "Audit trail" };
 
 // Common actions for the filter; the box also accepts any exact action name.
 const knownActions = [
+  "safety_register", "safety_acknowledge", "safety_restricted", "safety_no_action_required",
   "admin_user_pii_revealed",
   "admin_user_directory_read",
   "message_reports_queue_read",

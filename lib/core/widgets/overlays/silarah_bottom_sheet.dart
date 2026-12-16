@@ -274,6 +274,8 @@ class _SilarahReportSheetState extends State<SilarahReportSheet> {
   String? _selected;
 
   static const _reasons = [
+    ('intimate_image', 'Intimate content'),
+    ('impersonation', 'Impersonation'),
     ('fake_profile', 'Fake or impersonating someone'),
     ('inappropriate_photos', 'Inappropriate photos'),
     ('harassment', 'Harassment or abusive messages'),

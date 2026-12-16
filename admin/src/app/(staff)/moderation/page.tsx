@@ -9,12 +9,13 @@ import { discoveryStatus } from "@/lib/discovery";
 import { messageReason, reportReason, reportReasonOrder } from "@/lib/labels";
 import {
   getDiscoveryEligibility,
+  getSafetyClock,
   getMessageReports,
   getPhotos,
   getReportsByReason,
   type PhotoRow,
 } from "@/lib/operations";
-import { resolveMessageReport, resolveReport, reviewPhoto } from "../actions";
+import { updateSafetyClock, holdReportedMessage, resolveMessageReport, resolveReport, reviewPhoto } from "../actions";
 
 export const metadata = { title: "Moderation" };
 
@@ -59,6 +60,9 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
           : "Oldest items first. Opening a decision claims it for 15 minutes so two moderators never act on the same report."}
       />
 
+      <Suspense fallback={<p>Checking urgent reports…</p>}>
+        <SafetyWatch returnTo={returnTo} />
+      </Suspense>
       <nav className="tabs" aria-label="Moderation queues">
         {tabs.map((key) => (
           <Link key={key} href={`/moderation?tab=${key}`} prefetch={false} className={`tab${key === tab ? " is-active" : ""}`} aria-current={key === tab ? "page" : undefined}>
@@ -85,6 +89,17 @@ function Hidden({ returnTo, fields }: { returnTo: string; fields: Record<string,
   );
 }
 
+function Urgency({ due, reference }: { due: string | null; reference: string }) {
+  if (!due) return null;
+  return (
+    <div role="note">
+      <strong className="pill danger">Urgent · {formatDateTime(due)}</strong>
+      <p>Assess now. For qualifying complaints, remove or disable access within two hours of the earliest receipt, including email. Verify access and record the decision.</p>
+      <span className="mono">{reference}</span>
+    </div>
+  );
+}
+
 async function ReportsQueue({ returnTo, reason }: { returnTo: string; reason: string | null }) {
   const { counts, rows: reports } = await getReportsByReason(reason);
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
@@ -104,7 +119,7 @@ async function ReportsQueue({ returnTo, reason }: { returnTo: string; reason: st
               key={code}
               href={`/moderation?tab=reports&reason=${code}`}
               prefetch={false}
-              className={`pill ${reason === code ? "gold" : code === "harassing_calls" ? "danger" : "plain"}`}
+              className={`pill ${reason === code ? "gold" : ["intimate_image", "impersonation", "harassing_calls", "underage"].includes(code) ? "danger" : "plain"}`}
               aria-current={reason === code ? "page" : undefined}
             >
               {reportReason(code)} · {formatCount(counts[code] ?? 0)}
@@ -115,14 +130,15 @@ async function ReportsQueue({ returnTo, reason }: { returnTo: string; reason: st
       <section className="card">
         {reports.length === 0 ? (
           <EmptyState icon={Flag} title={reason ? `No open ${reportReason(reason).toLowerCase()} reports` : "No open reports"}>
-            {reason ? <Link href="/moderation?tab=reports" prefetch={false} className="link">Show every reason</Link> : "Reports members file about a profile appear here, oldest first."}
+            {reason ? <Link href="/moderation?tab=reports" prefetch={false} className="link">Show every reason</Link> : "Reports members file about a profile appear here, urgent deadlines first."}
           </EmptyState>
         ) : (
           <div className="list">
             {reports.map((report) => (
-              <article className="list-item" key={report.report_id}>
+              <article id={`case-${report.report_id}`} className="list-item" key={report.report_id}>
                 <div>
                   <h3>{report.reported_name || "Reported member"} <StatusPill status="pending" label={reportReason(report.reason)} /></h3>
+                  <Urgency due={report.due_at} reference={report.report_id} />
                   {report.description ? <p className="quote">{report.description}</p> : <p className="muted">No details were given.</p>}
                   {report.reason === "harassing_calls" || report.calls_to_reporter_90d > 0 ? (
                     <p className={report.unanswered_24h >= 3 ? "notice warn" : "muted"}>
@@ -170,9 +186,11 @@ async function MessagesQueue({ returnTo }: { returnTo: string }) {
       ) : (
         <div className="list">
           {reports.map((report) => (
-            <article className="list-item" key={report.report_id}>
+            <article id={`case-${report.report_id}`} className="list-item" key={report.report_id}>
               <div>
                 <h3>{report.reported_name || "Reported sender"} <StatusPill status="pending" label={messageReason(report.reason)} /></h3>
+                <Urgency due={report.due_at} reference={report.report_id} />
+                {report.on_hold ? <strong>On hold · staff copy</strong> : null}
                 <blockquote className="quote">{report.message_content}</blockquote>
                 {report.description ? <p>{report.description}</p> : null}
                 <div className="meta">
@@ -184,13 +202,19 @@ async function MessagesQueue({ returnTo }: { returnTo: string }) {
                 <Link href={`/users/${report.reported_user_id}`} prefetch={false} className="btn btn-sm">
                   <UserRoundSearch size={14} /> Sender profile
                 </Link>
+                {!report.on_hold ? (
+                  <form action={holdReportedMessage}>
+                    <Hidden returnTo={returnTo} fields={{ reportId: report.report_id }} />
+                    <SubmitButton className="btn btn-sm" confirm="Hide this message and translations during review?">Hide during review</SubmitButton>
+                  </form>
+                ) : null}
                 <form action={resolveMessageReport}>
                   <Hidden returnTo={returnTo} fields={{ reportId: report.report_id, action: "dismissed" }} />
-                  <SubmitButton className="btn btn-sm">Dismiss</SubmitButton>
+                  <SubmitButton className="btn btn-sm" confirm={report.on_hold ? "Dismiss and restore this message?" : "Dismiss this message report?"}>{report.on_hold ? "Dismiss and restore" : "Dismiss"}</SubmitButton>
                 </form>
                 <form action={resolveMessageReport}>
                   <Hidden returnTo={returnTo} fields={{ reportId: report.report_id, action: "actioned" }} />
-                  <SubmitButton className="btn btn-sm btn-danger" confirm="Restrict this sender's messaging for 7 days?">Restrict messaging 7 days</SubmitButton>
+                  <SubmitButton className="btn btn-sm btn-danger" confirm={report.due_at || report.on_hold ? "Keep this message hidden and restrict messaging for 7 days?" : "Restrict this sender for 7 days?"}>{report.due_at || report.on_hold ? "Hide and restrict 7 days" : "Restrict messaging 7 days"}</SubmitButton>
                 </form>
               </div>
             </article>
@@ -322,5 +346,62 @@ async function DiscoveryCheck({ query }: { query: string }) {
         )}
       </section>
     </div>
+  );
+}
+
+async function SafetyWatch({ returnTo }: { returnTo: string }) {
+  const clock = await getSafetyClock().catch(() => null);
+  if (!clock) return <p className="notice warn" role="alert">Urgent monitoring unavailable. Check both queues and both mailboxes directly.</p>;
+  return (
+    <section className="card stack" aria-label="Urgent safety watch">
+      <div className="row">
+        <strong>Urgent reviews · {clock.open_count}</strong>
+        <span className={clock.healthy ? "muted" : "pill danger"}>
+          {clock.healthy ? "Last check" : "Check the timer"} · {clock.last_ok ? formatDateTime(clock.last_ok) : "No recent check"}
+        </span>
+      </div>
+      {clock.held && <p className="muted">Standard staff email is on hold. Check the staging delivery log separately.</p>}
+      {clock.failed_mail > 0 && <p className="notice warn" role="alert">Urgent mail is delayed. Review open cases now.</p>}
+      {clock.open_count > 0 && <p>Acknowledging stops early reminders only. Verify access and record a decision before the deadline.</p>}
+      {clock.open_count > clock.cases.length && <p className="notice warn">Showing the earliest {clock.cases.length} deadlines. Check both queues for additional reports.</p>}
+      {clock.cases.map(item => (
+        <div className="list-item" key={item.kind + item.ref}>
+          <div>
+            <strong className="pill danger">{item.kind === "email" ? "Mailbox" : item.kind === "profile" ? "Profile" : "Message"} · Due {formatDateTime(item.due_at)}</strong>
+            <p>Received {formatDateTime(item.received_at)} · {item.acknowledged_at ? "Acknowledged " + formatDateTime(item.acknowledged_at) : "Needs acknowledgement"}</p>
+            <p className="mono" style={{ overflowWrap: "anywhere" }}>{item.ref}</p>
+          </div>
+          <div className="stack">
+            {item.kind !== "email" && <Link className="link" prefetch={false} href={`/moderation?tab=${item.kind === "profile" ? "reports" : "messages"}#case-${item.ref}`}>Review report</Link>}
+            {!item.acknowledged_at ? (
+              <form action={updateSafetyClock}>
+                <Hidden returnTo={returnTo} fields={{ kind: item.kind, reference: item.ref, decision: "acknowledge" }} />
+                <button type="submit" className="btn btn-sm btn-primary">Acknowledge</button>
+              </form>
+            ) : item.kind === "email" ? (
+              <form className="stack" action={updateSafetyClock}>
+                <Hidden returnTo={returnTo} fields={{ kind: item.kind, reference: item.ref }} />
+                <select name="decision" aria-label="Mailbox decision" required defaultValue="">
+                  <option value="" disabled>Select decision</option>
+                  <option value="restricted">Access restricted</option>
+                  <option value="no_action_required">No action required</option>
+                </select>
+                <label><input required type="checkbox" name="reviewed" value="yes" /> I verified access and recorded the decision.</label>
+                <button className="btn btn-sm" type="submit">Close mailbox case</button>
+              </form>
+            ) : null}
+          </div>
+        </div>
+      ))}
+      <details>
+        <summary>Log an urgent email</summary>
+        <p>Check safety and grievance mail directly. Log the earliest receipt once and keep the reference with the original email. Do not copy evidence here.</p>
+        <form action={updateSafetyClock} className="row">
+          <Hidden returnTo={returnTo} fields={{ kind: "email", decision: "register", reference: crypto.randomUUID() }} />
+          <label>First received in India (IST) <input type="datetime-local" name="receivedAt" required /></label>
+          <button type="submit" className="btn btn-sm btn-primary">Start review</button>
+        </form>
+      </details>
+    </section>
   );
 }

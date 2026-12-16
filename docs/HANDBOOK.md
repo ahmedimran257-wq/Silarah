@@ -33,7 +33,26 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (14 December 2026)
+## 2. Status (16 December 2026)
+
+**India safety rollout, Android 1.1.7 (50900).** Production has migrations
+367–369 and 371 and the updated staff-alert-email worker. No expansion
+migrations were added. Verify Play availability separately from submission.
+
+**Keep migration 370 separate until 50900 is available in India.** It is
+installed on staging. It accepts the four fixed English wire values or no note. New clients
+translate them when displayed. Older clients can send no note but their
+custom notes will be rejected. Publish the new client and coordinate the
+cutover before enforcing this change in production. Never silently discard a
+member's typed text. Existing historical rows remain intact.
+
+Migration 371 adds a five-minute urgent review clock. Read
+[the trial and handoff](india_urgent_reports.md) for the moderation procedure,
+delivery checks and open legal questions. Staging's isolated mail trial is separate from the normal staff
+queue. An MFA moderator exercised the full mailbox review on staging. The
+locked OnePlus received the separate staging push. Gmail notification display
+was not confirmed. The staging window closes at 00:00 IST on 16 March 2027.
+Never run the trial scripts or deploy the staging pager to production.
 
 **Capacity and Discovery are live.** Migration 365 is installed on staging
 and production. No app changes. The installed SQL, twelve function
@@ -274,9 +293,8 @@ the PC).
 
 - Policy text lives in `lib/core/legal/legal_documents.dart` (version and
   effective date) with translations in `legal_translations.dart`, mirrored on
-  `site/*/index.html`. Version 2.8.1 went live on the website and in the
-  production database on 8 December 2026. Migration 352 keeps existing
-  2.8.0 consent receipts valid.
+  `site/*/index.html`. Version 2.8.2 is effective 16 December 2026.
+  Migration 368 preserves earlier consent receipts.
 - A policy change needs: draft for the owner's approval, version bump, a
   migration that records the new consent version, the site pages, and the
   legal tests.

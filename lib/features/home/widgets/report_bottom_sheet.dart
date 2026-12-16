@@ -1,14 +1,4 @@
-//
-//   fake_profile, inappropriate_photos, harassment, scam,
-//   underage, already_married, offensive_bio, other
-//
-// Step 1: Select reason (radio list, 8 options)
-// Step 2: "Other" only — free-text description (300 chars)
-// Step 3: Confirmation ("Thank you. Review within 48 hours.")
-//
-// On submit:
-//   - blockReportCubit.reportUser(reason, description)
-//   - blockReportCubit.hideProfile(profileId)  [auto-hidden]
+// Profile and call reports. Only show a receipt after server confirmation.
 import 'package:silarah/l10n/generated/app_localizations.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +19,7 @@ class ReportBottomSheet {
     required String reportedUserId,
     required String reportedName,
     bool fromCall = false,
+    int? photoNumber,
   }) {
     return showSilarahBottomSheet<bool>(
       context: context,
@@ -40,6 +31,7 @@ class ReportBottomSheet {
           reportedUserId: reportedUserId,
           reportedName: reportedName,
           fromCall: fromCall,
+          photoNumber: photoNumber,
         ),
       ),
     ).then((value) => value ?? false);
@@ -50,11 +42,13 @@ class _ReportContent extends StatefulWidget {
   final String reportedUserId;
   final String reportedName;
   final bool fromCall;
+  final int? photoNumber;
 
   const _ReportContent({
     required this.reportedUserId,
     required this.reportedName,
     required this.fromCall,
+    required this.photoNumber,
   });
 
   @override
@@ -94,6 +88,7 @@ class _ReportContentState extends State<_ReportContent> {
   }
 
   ReportReason? _selected;
+  String? _reference;
   final _descController = TextEditingController();
 
   @override
@@ -105,23 +100,38 @@ class _ReportContentState extends State<_ReportContent> {
   Future<void> _onSubmit() async {
     final cubit = context.read<BlockReportCubit>();
     if (cubit.state.isSubmitting) return;
+    final details = [
+      if (widget.photoNumber != null)
+        context.uiCopyWith(
+            'Gallery photo #{number}', {'number': widget.photoNumber!}),
+      if (_selected?.requestsContext == true &&
+          _descController.text.trim().isNotEmpty)
+        _descController.text.trim(),
+    ];
     final submitted = await cubit.reportUser(
       reportedUserId: widget.reportedUserId,
       reportedName: widget.reportedName,
       reason: _selected!,
-      description:
-          _selected == ReportReason.other ? _descController.text.trim() : null,
+      description: details.isEmpty ? null : details.join('\n'),
     );
     if (!mounted) return;
     if (submitted) {
-      setState(() => _step = 3);
+      FocusScope.of(context).unfocus();
+      final entry = cubit.state.reportHistory.firstOrNull;
+      setState(() {
+        if (entry?.reportedUserId == widget.reportedUserId) {
+          _reference = entry?.reportId;
+        }
+        _step = 3;
+      });
       return;
     }
     final message =
         cubit.state.error ?? 'Report could not be submitted. Please retry.';
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: UiText(context.uiCopy(message))));
+      ..showSnackBar(SnackBar(
+          content: UiText('${context.uiCopy(message)}\nsafety@silarah.com')));
   }
 
   @override
@@ -131,7 +141,8 @@ class _ReportContentState extends State<_ReportContent> {
 
     return BlocBuilder<BlockReportCubit, BlockReportState>(
       builder: (context, state) {
-        return Container(
+        return SingleChildScrollView(
+            child: Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceMid,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -173,9 +184,13 @@ class _ReportContentState extends State<_ReportContent> {
                         ],
                         selected: _selected,
                         isLoading: state.isSubmitting,
-                        onSelect: (r) => setState(() => _selected = r),
+                        onSelect: (r) {
+                          if (state.isSubmitting) return;
+                          if (_selected != r) _descController.clear();
+                          setState(() => _selected = r);
+                        },
                         onNext: () {
-                          if (_selected == ReportReason.other) {
+                          if (_selected?.requestsContext == true) {
                             setState(() => _step = 2);
                           } else {
                             _onSubmit();
@@ -192,6 +207,7 @@ class _ReportContentState extends State<_ReportContent> {
                           )
                         : _Step3(
                             key: const ValueKey(3),
+                            reference: _reference,
                             reportedName: widget.reportedName,
                             isBlocking: _blocking,
                             onDone: () => Navigator.pop(context, true),
@@ -203,7 +219,7 @@ class _ReportContentState extends State<_ReportContent> {
               ),
             ],
           ),
-        );
+        ));
       },
     );
   }
@@ -292,7 +308,9 @@ class _Step1 extends StatelessWidget {
                     ],
                   )
                 : UiText(
-                    selected == ReportReason.other ? 'Next' : 'Submit Report',
+                    selected?.requestsContext == true
+                        ? 'Next'
+                        : 'Submit Report',
                     style: AppTypography.button.copyWith(
                       color: selected == null
                           ? AppColors.slateMist
@@ -315,7 +333,7 @@ class _Step1 extends StatelessWidget {
   }
 }
 
-// Step 2: Other — free text
+// Step 2: Optional context
 class _Step2 extends StatelessWidget {
   final TextEditingController controller;
   final bool isLoading;
@@ -338,7 +356,7 @@ class _Step2 extends StatelessWidget {
       children: [
         // Back link
         GestureDetector(
-          onTap: onBack,
+          onTap: isLoading ? null : onBack,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -356,7 +374,9 @@ class _Step2 extends StatelessWidget {
         UiText(context.uiCopy('Tell us more'),
             style: AppTypography.bodyMedium.copyWith(fontSize: 18)),
         const SizedBox(height: AppDimensions.space6),
-        UiText(context.uiCopy('Optional — helps our team review faster.'),
+        UiText(
+            context
+                .uiCopy('Optional. Say where it appears. Do not send images.'),
             style: AppTypography.bodyMuted),
         const SizedBox(height: AppDimensions.space16),
 
@@ -422,6 +442,7 @@ class _Step2 extends StatelessWidget {
 
 // Step 3: Confirmation
 class _Step3 extends StatelessWidget {
+  final String? reference;
   final String reportedName;
   final bool isBlocking;
   final VoidCallback onDone;
@@ -431,6 +452,7 @@ class _Step3 extends StatelessWidget {
     super.key,
     required this.reportedName,
     required this.isBlocking,
+    required this.reference,
     required this.onDone,
     required this.onBlock,
   });
@@ -465,12 +487,19 @@ class _Step3 extends StatelessWidget {
 
         UiText(
           context.uiCopy(
-            'We review every report within 48 hours.\n'
             'This profile has been hidden from your feed.',
           ),
           style: AppTypography.bodyMuted.copyWith(height: 1.7),
           textAlign: TextAlign.center,
         ),
+        if (reference != null) ...[
+          const SizedBox(height: AppDimensions.space8),
+          UiText('Report reference', style: AppTypography.caption),
+          SelectableText(reference!,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption),
+        ],
         const SizedBox(height: AppDimensions.space28),
 
         SizedBox(

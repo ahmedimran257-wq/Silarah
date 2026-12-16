@@ -1269,10 +1269,9 @@ class _SinglePhotoSlide extends StatelessWidget {
     );
   }
 
-  void _openFullScreen(BuildContext context) {
-    // Full-screen viewer — tapping a photo zooms it
-    Navigator.of(context).push(
-      PageRouteBuilder(
+  Future<void> _openFullScreen(BuildContext context) async {
+    final reportPhoto = await Navigator.of(context).push<int>(
+      PageRouteBuilder<int>(
         opaque: false,
         barrierColor: AppColors.overlayBlack87,
         barrierDismissible: true,
@@ -1289,6 +1288,14 @@ class _SinglePhotoSlide extends StatelessWidget {
         ),
       ),
     );
+    if (!context.mounted || reportPhoto == null) return;
+    final reported = await ReportBottomSheet.show(
+      context,
+      reportedUserId: profile.id,
+      reportedName: profile.firstName,
+      photoNumber: reportPhoto,
+    );
+    if (reported && context.mounted) Navigator.of(context).maybePop();
   }
 }
 
@@ -1669,6 +1676,19 @@ class _FullScreenPhotoViewerState extends State<_FullScreenPhotoViewer> {
                             onTap: () => Navigator.pop(context),
                           ),
                         ),
+                        if (!isPrivate)
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: IconButton(
+                              tooltip: AppLocalizations.of(context)
+                                  .safety_reportMember(
+                                      widget.profile.firstName),
+                              icon: const Icon(Icons.flag_outlined,
+                                  color: AppColors.onMedia),
+                              onPressed: () =>
+                                  Navigator.pop(context, _page + 1),
+                            ),
+                          ),
                         if (totalPhotos > 1)
                           Container(
                             padding: const EdgeInsets.symmetric(

@@ -135,8 +135,7 @@ class HelpSupportScreen extends StatelessWidget {
           _SupportCard(
             icon: Icons.verified_user_outlined,
             title: 'Safety & Reports',
-            body:
-                'Report abusive behavior from the profile menu. Urgent safety reviews are prioritized.',
+            body: 'Identify the profile or message. Do not send images.',
             actionLabel: 'safety@silarah.com',
             onTap: () => _contactEmail(
               context,

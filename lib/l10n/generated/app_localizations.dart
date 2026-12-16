@@ -5471,6 +5471,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Approved photos · {count} of {total}'**
   String profileApprovedPhotosProgress(int count, int total);
+
+  /// No description provided for @interestNotePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a note or send your interest without one.'**
+  String get interestNotePrompt;
+
+  /// No description provided for @interestNoteGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalamu alaikum. I liked your profile.'**
+  String get interestNoteGreeting;
+
+  /// No description provided for @interestNoteValues.
+  ///
+  /// In en, this message translates to:
+  /// **'It seems we share similar values.'**
+  String get interestNoteValues;
+
+  /// No description provided for @interestNoteFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like to talk about our plans for the future?'**
+  String get interestNoteFuture;
+
+  /// No description provided for @interestNoteFamilies.
+  ///
+  /// In en, this message translates to:
+  /// **'Could our families speak when you feel ready?'**
+  String get interestNoteFamilies;
 }
 
 class _AppLocalizationsDelegate

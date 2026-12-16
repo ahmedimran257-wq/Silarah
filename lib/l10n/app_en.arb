@@ -1797,5 +1797,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "interestNotePrompt": "Choose a note or send your interest without one.",
+  "interestNoteGreeting": "Assalamu alaikum. I liked your profile.",
+  "interestNoteValues": "It seems we share similar values.",
+  "interestNoteFuture": "Would you like to talk about our plans for the future?",
+  "interestNoteFamilies": "Could our families speak when you feel ready?"
 }

@@ -109,7 +109,7 @@ export async function getPhotoVerificationQueue(): Promise<PhotoVerificationRow[
 }
 
 export const getReports = () => rpc<ReportRow[]>("admin_reports_queue", { p_limit: 100 });
-export const getMessageReports = () => rpc<MessageReportRow[]>("admin_message_reports_queue", { p_limit: 100 });
+export const getMessageReports = () => rpc<MessageReportRow[]>("admin_message_reports_with_holds", { p_limit: 100 });
 export const getDiscoveryEligibility = (query = "") =>
   rpc<DiscoveryEligibilityRow[]>("admin_discovery_eligibility", {
     p_search: query,
@@ -211,7 +211,7 @@ export type PhotoVerificationRow = {
   smile_url?:string|null; blink_url?:string|null; preview_error?:string|null;
 };
 export type ReportRow = { report_id:string; reporter_id:string; reported_user_id:string; reason:string; description:string|null; created_at:string; report_count:number; reported_name:string };
-export type MessageReportRow = { report_id:string; message_id:string; match_id:string; reporter_id:string; reported_user_id:string; reported_name:string; reason:string; description:string|null; message_content:string; created_at:string };
+export type MessageReportRow = { due_at:string|null; on_hold:boolean; report_id:string; message_id:string; match_id:string; reporter_id:string; reported_user_id:string; reported_name:string; reason:string; description:string|null; message_content:string; created_at:string };
 export type DiscoveryEligibilityRow = { profile_id:string; user_id:string; member_name:string; gender:string; created_at:string; eligible:boolean; exclusion_reasons:string[]; diagnostic_notes:string[]; approved_photo_count:number };
 export type PhotoRow = { photo_id:string; user_id:string; name:string; storage_path:string; nsfw_score:number|null; nsfw_category:string|null; created_at:string; moderation_status:string; preview_url?:string|null; preview_error?:string|null };
 export type MatchRow = { match_id:string; user_a_name:string; user_b_name:string; created_at:string; message_count:number; last_message_at:string|null };
@@ -498,7 +498,7 @@ export type MemberCallWallet = {
   packs_claimed: { event_id: string; product_id: string; claimed_at: string; claim_source: string | null }[];
 };
 
-export type ReasonReportRow = ReportRow & { calls_to_reporter_90d: number; unanswered_24h: number };
+export type ReasonReportRow = ReportRow & { due_at:string|null; calls_to_reporter_90d: number; unanswered_24h: number };
 export type ReportsByReason = { counts: Record<string, number>; rows: ReasonReportRow[] };
 
 export const getCallSettings = () => rpc<CallSettings>("admin_call_settings");
@@ -514,3 +514,20 @@ export type ScheduledJobs = {
   active_alerts: { key: string; value: number | null; since: string | null }[];
 };
 export const getScheduledJobs = () => rpc<ScheduledJobs>("admin_scheduled_jobs");
+
+export type SafetyClock = {
+  healthy: boolean;
+  held: boolean;
+  failed_mail: number;
+  last_ok: string | null;
+  open_count: number;
+  cases: {
+    ref: string;
+    kind: "profile" | "message" | "email";
+    due_at: string;
+    received_at: string;
+    acknowledged_at: string | null;
+    last_minute: number;
+  }[];
+};
+export const getSafetyClock = () => rpc<SafetyClock>("admin_safety_watch");

@@ -37,13 +37,16 @@ void main() {
 
   test('chat block and report say what really happened', () {
     final cubit = read('lib/core/cubits/chat/chat_cubit.dart');
-    expect(cubit, contains('Future<bool> reportMessage('));
+    expect(cubit, contains('Future<String?> reportMessage('));
+    expect(cubit, contains('receipt is String && receipt.isNotEmpty'));
     expect(cubit, contains('Future<bool> blockUser('));
     final screen = read('lib/features/home/screens/chat_screen.dart');
     expect(screen,
         contains("'We could not block this member. Please try again.'"));
     expect(
         screen, contains("'We could not send this report. Please try again.'"));
+    expect(screen, contains('receipt == null'));
+    expect(screen, contains("context.uiCopy('Report reference')"));
     expect(screen, contains('_conversationMissing'));
     expect(screen, contains('maxLength: 2000,'));
   });

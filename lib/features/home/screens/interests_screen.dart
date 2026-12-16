@@ -7,6 +7,7 @@
 //   21 — Match modal: remove 48h note, show "Bismillah" CTA
 //   22 — All cooling period text removed
 //   26 — SilarahEmptyState on both tabs
+import '../../../core/models/interest_note.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -719,7 +720,7 @@ class _ReceivedTile extends StatelessWidget {
           ),
 
           // G3: Display sender's interest note
-          if (entry.note != null && entry.note!.isNotEmpty) ...[
+          if (InterestNote.fromWire(entry.note) case final option?) ...[
             const SizedBox(height: AppDimensions.space10),
             Container(
               width: double.infinity,
@@ -739,8 +740,8 @@ class _ReceivedTile extends StatelessWidget {
                       size: 16),
                   const SizedBox(width: AppDimensions.space8),
                   Expanded(
-                    child: UiText(
-                      entry.note!,
+                    child: UiText.verbatim(
+                      option.label(AppLocalizations.of(context)),
                       style: AppTypography.caption.copyWith(
                         color: AppColors.pearlWhite.withValues(alpha: 0.85),
                         height: 1.5,

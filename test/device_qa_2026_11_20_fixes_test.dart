@@ -130,9 +130,11 @@ void main() {
   test('reporting a message reloads the chat into its closed state', () {
     final cubit = read('lib/core/cubits/chat/chat_cubit.dart');
     final report = cubit.substring(
-      cubit.indexOf('Future<bool> reportMessage('),
+      cubit.indexOf('Future<String?> reportMessage('),
       cubit.indexOf('Future<bool> blockUser('),
     );
+    expect(report, contains("'submit_message_report'"));
+    expect(report, contains('receipt is String && receipt.isNotEmpty'));
     expect(
         report, contains('loadConversations(showLoading: false, force: true)'));
     final screen = read('lib/features/home/screens/chat_screen.dart');

@@ -27,8 +27,8 @@ class LegalDocument {
 }
 
 abstract final class LegalDocuments {
-  static const version = '2.8.1';
-  static const effectiveDate = '8 December 2026';
+  static const version = '2.8.2';
+  static const effectiveDate = '16 December 2026';
   static const operatorName = 'Silarah';
   static const grievanceOfficerName = 'Silarah Grievance Desk';
   static const supportEmail = 'support@silarah.com';
@@ -381,6 +381,8 @@ abstract final class LegalDocuments {
           'The app gives a practical reason when possible, such as unsupported image, no person detected or explicit content. Try a different clear image if the result is a quality error. To challenge a moderation decision, email safety@silarah.com with the account email and approximate upload time; do not attach prohibited content to ordinary email.'),
       LegalSection('8. Enforcement',
           'Repeated attempts to upload prohibited content, manipulate scores or bypass upload controls may lead to feature limits, suspension or termination. Apparent child sexual exploitation or other serious unlawful material may be preserved and reported as required by law.'),
+      LegalSection('9. Urgent safety reports',
+          'You can report for yourself or someone you represent, even without an account. Use Report on the profile or message, or email safety@silarah.com. Identify the profile, message or photo, where it appears and how it relates to you. Give a safe way to reply. Do not send images, screenshots, identity documents or abuse material. When Rule 3(2)(b) applies to a complaint from the affected person or their representative about apparent exposure of private areas, nudity, sexual conduct or electronic impersonation, including altered images, we must take all reasonable and practicable measures to remove or disable access within two hours of receipt. This is separate from acknowledging or deciding a grievance. Formal grievances can go to grievance@silarah.com.'),
     ],
   );
 

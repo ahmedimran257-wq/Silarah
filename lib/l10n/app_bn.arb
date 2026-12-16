@@ -1723,5 +1723,10 @@
   "rulesReminderPurpose": "শুধু বিয়ের উদ্দেশ্যে Silarah ব্যবহার করুন। প্রোফাইলে সঠিক তথ্য দিন।",
   "rulesReminderSafety": "হয়রানি, প্রতারণা, যৌন বিষয়বস্তু, শিশুদের ক্ষতি করা ও টাকা চাওয়া নিষিদ্ধ।",
   "rulesReminderEnforcement": "আমরা কনটেন্ট সরাতে, অ্যাকাউন্ট স্থগিত করতে এবং বেআইনি কাজের বিষয়ে কর্তৃপক্ষকে জানাতে পারি।",
-  "profileApprovedPhotosProgress": "অনুমোদিত ছবি · {total}টির মধ্যে {count}টি"
+  "profileApprovedPhotosProgress": "অনুমোদিত ছবি · {total}টির মধ্যে {count}টি",
+  "interestNotePrompt": "একটি বার্তা বেছে নিন অথবা বার্তা ছাড়াই আগ্রহ পাঠান।",
+  "interestNoteGreeting": "আসসালামু আলাইকুম। আপনার প্রোফাইলটি আমার ভালো লেগেছে।",
+  "interestNoteValues": "মনে হচ্ছে আমাদের মূল্যবোধে মিল আছে।",
+  "interestNoteFuture": "আমরা কি ভবিষ্যতের পরিকল্পনা নিয়ে কথা বলতে পারি?",
+  "interestNoteFamilies": "আপনি প্রস্তুত হলে আমাদের দুই পরিবার কি কথা বলতে পারে?"
 }

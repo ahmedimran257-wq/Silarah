@@ -611,7 +611,7 @@ class _ChatScreenState extends State<ChatScreen>
       builder: (_) => _ReportMessageSheet(
         onReport: (reason) async {
           Navigator.pop(context);
-          final reported = await context.read<ChatCubit>().reportMessage(
+          final receipt = await context.read<ChatCubit>().reportMessage(
                 widget.conversationId,
                 message.id,
                 reason,
@@ -619,9 +619,13 @@ class _ChatScreenState extends State<ChatScreen>
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: UiText(context.uiCopy(reported
-                    ? 'Message reported for review.'
-                    : 'We could not send this report. Please try again.'))),
+              duration: const Duration(seconds: 8),
+              content: UiText(
+                receipt == null
+                    ? "${context.uiCopy('We could not send this report. Please try again.')}\nsafety@silarah.com"
+                    : "${context.uiCopy('Message reported for review.')}\n${context.uiCopy('Report reference')} $receipt",
+              ),
+            ),
           );
         },
       ),
@@ -1222,6 +1226,8 @@ class _ReportMessageSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const reasons = [
+      ('intimate_image', 'Intimate content'),
+      ('impersonation', 'Impersonation'),
       ('harassment', 'Harassment or pressure'),
       ('contact_sharing', 'Phone, social, or link sharing'),
       ('scam', 'Scam or suspicious request'),
@@ -1237,7 +1243,8 @@ class _ReportMessageSheet extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
         border: Border.all(color: AppColors.cardBorder),
       ),
-      child: Column(
+      child: SingleChildScrollView(
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1290,7 +1297,7 @@ class _ReportMessageSheet extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

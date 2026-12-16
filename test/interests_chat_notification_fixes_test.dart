@@ -346,11 +346,13 @@ void main() {
   group('source contracts', () {
     String source(String path) => File(path).readAsStringSync();
 
-    test('the note limit matches the database constraint', () {
-      expect(
-        source('lib/features/home/widgets/interest_note_sheet.dart'),
-        contains('_maxLength = 150'),
-      );
+    test('interest notes are selected from the approved catalog', () {
+      final sheet =
+          source('lib/features/home/widgets/interest_note_sheet.dart');
+      expect(sheet, contains('InterestNote.values'));
+      expect(sheet, isNot(contains('TextField(')));
+      expect(source('lib/core/cubits/interests/interests_cubit.dart'),
+          contains('InterestNote.fromWire(note)'));
     });
 
     test('the open chat clears its own message notifications', () {
