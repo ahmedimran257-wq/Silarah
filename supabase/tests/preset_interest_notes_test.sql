@@ -56,6 +56,7 @@ END $$;
 DO $test$
 DECLARE
  sender uuid := gen_random_uuid();
+ outsider uuid := gen_random_uuid();
  receiver uuid;
  note_id uuid;
  opt text;
@@ -64,6 +65,7 @@ DECLARE
  choices text[] := ARRAY['Assalamu alaikum. I liked your profile.','It seems we share similar values.','Would you like to talk about our plans for the future?','Could our families speak when you feel ready?'];
 BEGIN
  PERFORM pg_temp.member(sender,'female','Aisha');
+ PERFORM pg_temp.member(outsider,'female','Sara');
  receiver:= gen_random_uuid();
  PERFORM pg_temp.member(receiver,'male','Yusuf');
  PERFORM pg_temp.ok('private guard is not callable by members',
@@ -99,10 +101,18 @@ BEGIN
     END IF;
  END LOOP;
  PERFORM pg_temp.ok('exactly five valid sends',(SELECT count(*)=5 FROM public.interests WHERE sender_id=sender));
+ result:=pg_temp.as_user(sender,format('SELECT jsonb_build_object(''n'',count(*)) FROM
+   (SELECT id,receiver_id,note,status,created_at,expires_at FROM public.interests WHERE sender_id=%L) x',sender));
+ PERFORM pg_temp.ok('sender can read the five sent interests',result->>'n'='5',result->>'message');
+ result:=pg_temp.as_user(outsider,format('SELECT jsonb_build_object(''n'',count(*)) FROM public.interests WHERE sender_id=%L',sender));
+ PERFORM pg_temp.ok('another member cannot read the interests',result->>'n'='0',result->>'message');
+ PERFORM pg_temp.ok('member writes still require RPCs',
+   NOT has_table_privilege('authenticated','public.interests','INSERT,UPDATE,DELETE'));
 END $test$;
 -- Emit TAP for supabase test db and keep the aggregate for staging CLI checks.
 SELECT '1..' || count(*) FROM t_results;
 SELECT (CASE WHEN ok THEN 'ok ' ELSE 'not ok ' END) || n || ' - ' || name FROM t_results ORDER BY n;
+SELECT '# ' || n || ' - ' || name || ': ' || coalesce(detail, 'unexpected result') FROM t_results WHERE NOT ok;
 SELECT count(*) FILTER(WHERE ok) passed,count(*) total,
  jsonb_agg(jsonb_build_object('case',name,'detail',detail)) FILTER (WHERE NOT ok) failures FROM t_results;
 ROLLBACK;
