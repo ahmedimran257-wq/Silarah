@@ -78,8 +78,12 @@ END $$;
 -- then the member's state.
 CREATE FUNCTION pg_temp.sub_event(p_user uuid, p_type text, p_status text, p_expires timestamptz)
 RETURNS void LANGUAGE plpgsql AS $$
-DECLARE ts bigint := (extract(epoch FROM clock_timestamp()) * 1000)::bigint;
+-- Production rejects an event at the same timestamp as the previous one.
+-- Give the simulated expiry and purchase distinct milliseconds even on fast runners.
+DECLARE ts bigint := (extract(epoch FROM now()) * 1000)::bigint;
 BEGIN
+  SELECT greatest(ts, max(event_timestamp_ms) + 1) INTO ts
+  FROM public.subscription_events WHERE user_id = p_user;
   INSERT INTO public.subscription_events(user_id, provider_event_id, event_type,
     event_timestamp_ms, product_id, expires_at)
   VALUES (p_user, 'vcqa-' || gen_random_uuid(), p_type, ts, 'silarah_premium_monthly', p_expires);
@@ -217,7 +221,7 @@ BEGIN
   r := pg_temp.usr(m1, 'SELECT public.get_my_call_wallet()');
   PERFORM pg_temp.ok('a new purchase after Premium ended starts a fresh run with full minutes',
     (pg_temp.wallet(m1)->>'included_anchor_at')::timestamptz = now()
-    AND (r->>'included_minutes')::int = 30 AND (r->>'period_end' IS NULL OR true), r::text);
+    AND (r->>'included_minutes')::int = 30, r::text);
 
   -- Coverage that ran out with nobody noticing: the end is when it ran out.
   SELECT * INTO synth FROM private.call_wallets WHERE user_id = m1;
