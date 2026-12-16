@@ -2,9 +2,9 @@
 
 ## India rollout · 16 December 2026
 
-Production has migrations 367–369 and 371 with the updated staff-alert-email worker. Policy 2.8.2 preserves historical receipts. Verify that Android 1.1.7 (50900) is available on Google Play in India before enforcing preset notes through migration 370. Until then, leave custom interest notes working for the existing release. Use the production migration history and check the dry run lists only 370 before applying it.
+Production has migrations 367–369, 371 and 372 with the updated staff-alert-email worker. Policy 2.8.2 preserves historical receipts. Verify that Android 1.1.7 (50900) is available on Google Play in India before enforcing preset notes through migration 370. Until then, leave custom interest notes working for the existing release. Use the production migration history and check the dry run lists only 370 before applying it.
 
-Staging has migrations 367–371. Its staff-alert-email and temporary staging-safety-pager functions were tested with a OnePlus. Keep the trial mail route, device pairing and staging pager out of production. Keep international releases separate.
+Staging has migrations 367–372. The updated inbox suite passed all 41 participant, privacy and note checks on a fresh permission setup and on installed staging. Its staff-alert-email and temporary staging-safety-pager functions were tested with a OnePlus. Keep the trial mail route, device pairing and staging pager out of production. Keep international releases separate.
 
 ### What the staging checks proved
 

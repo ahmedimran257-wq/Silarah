@@ -36,8 +36,10 @@ sign-in with a verified email or Continue with Google.
 ## 2. Status (16 December 2026)
 
 **India safety rollout, Android 1.1.7 (50900).** Production has migrations
-367–369 and 371 and the updated staff-alert-email worker. No expansion
-migrations were added. Verify Play availability separately from submission.
+367–369, 371 and 372 and the updated staff-alert-email worker. No expansion
+migrations were added. The admin watch and policy 2.8.2 are live. Migration 372
+restores inbox reads on fresh databases and leaves existing hosted permissions
+unchanged. Verify Play availability separately from submission.
 
 **Keep migration 370 separate until 50900 is available in India.** It is
 installed on staging. It accepts the four fixed English wire values or no note. New clients
