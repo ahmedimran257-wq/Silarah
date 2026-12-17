@@ -1,0 +1,15 @@
+<en-US>
+Profile photos now reload automatically when your sign-in can be renewed. If your session has ended, Silarah asks you to sign in again instead of repeatedly showing “Reload photo”.
+
+Silarah is still growing. You may see few or no profiles. Please browse for free and wait for more members to join before buying Premium.
+</en-US>
+<hi-IN>
+अगर आपके साइन इन की अवधि बढ़ाई जा सकती है, तो प्रोफ़ाइल की फ़ोटो अपने आप फिर से लोड होंगी। सेशन ख़त्म होने पर सिलारह बार-बार फ़ोटो लोड करने के बजाय आपसे दोबारा साइन इन करने को कहेगा।
+
+सिलारह पर अभी कम या कोई प्रोफ़ाइल नहीं दिख सकती है। कृपया मुफ़्त में प्रोफ़ाइल देखें और प्रीमियम खरीदने से पहले और सदस्यों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+اگر آپ کے سائن اِن کی مدت بڑھائی جا سکے تو پروفائل کی تصاویر خود بخود دوبارہ لوڈ ہو جائیں گی۔ سیشن ختم ہونے پر سلارہ بار بار تصویر لوڈ کرنے کے بجائے آپ سے دوبارہ سائن اِن کرنے کو کہے گا۔
+
+سلارہ پر ابھی کم پروفائلز نظر آ سکتی ہیں یا کوئی بھی نہیں۔ براہِ کرم مفت میں پروفائلز دیکھیں اور پریمیم خریدنے سے پہلے مزید اراکین کی شمولیت کا انتظار کریں۔
+</ur>

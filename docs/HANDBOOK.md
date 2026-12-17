@@ -33,20 +33,33 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (16 December 2026)
+## 2. Status (17 December 2026)
+
+**Android 1.1.8 (51000) photo session recovery.** This is a client-only
+update. Check Play Console separately for review and availability in India.
+On 16 December the Play app reported a photo signing 401 while Auth reported
+a missing session. The photo limiter recorded zero rejections. A new login
+restored both signing and downloads.
+
+All three photo read paths refresh a rejected login once, sharing an
+in-flight refresh. A successful refresh allows one replay. A revoked login
+returns to sign-in and clears photo state. Privacy refusals, rate limits,
+and network errors do not trigger this replay. Upload and delete calls
+are unchanged. Run `test/photo_session_recovery_test.dart` and
+`test/photo_request_resilience_test.dart`. Test actual revocation only
+on a disposable staging session. Never invalidate a member's session.
 
 **India safety rollout, Android 1.1.7 (50900).** Production has migrations
-367–369, 371 and 372 and the updated staff-alert-email worker. No expansion
+367–372 and the updated staff-alert-email worker. No expansion
 migrations were added. The admin watch and policy 2.8.2 are live. Migration 372
 restores inbox reads on fresh databases and leaves existing hosted permissions
 unchanged. Verify Play availability separately from submission.
 
-**Keep migration 370 separate until 50900 is available in India.** It is
-installed on staging. It accepts the four fixed English wire values or no note. New clients
-translate them when displayed. Older clients can send no note but their
-custom notes will be rejected. Publish the new client and coordinate the
-cutover before enforcing this change in production. Never silently discard a
-member's typed text. Existing historical rows remain intact.
+**Migration 370 is already installed on staging and production.** It accepts
+the four fixed English wire values or no note. New clients translate them
+when displayed. Older clients can send no note but their custom notes will
+be rejected. Never silently discard a member's typed text. Existing historical
+rows remain intact. Do not reapply 370.
 
 Migration 371 adds a five-minute urgent review clock. Read
 [the trial and handoff](india_urgent_reports.md) for the moderation procedure,

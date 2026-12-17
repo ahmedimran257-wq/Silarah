@@ -26,6 +26,7 @@ import 'core/theme/system_bars.dart';
 import 'core/theme/app_dimensions.dart';
 import 'core/services/supabase_service.dart';
 import 'core/services/my_account_snapshot.dart';
+import 'core/services/profile_photo_service.dart';
 import 'core/services/operational_telemetry_service.dart';
 import 'core/utils/expected_error.dart';
 import 'core/services/connectivity_service.dart';
@@ -1052,6 +1053,7 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
     bool logoutStoreIdentity = false,
   }) {
     MyAccountSnapshot.invalidate();
+    ProfilePhotoService.instance.invalidateAllPhotoUrls();
     BookmarkService.clearCache();
     CompatibilityService.instance.clearCache();
     IncognitoService.instance.clearCache();

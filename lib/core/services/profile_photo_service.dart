@@ -93,21 +93,63 @@ class ProfilePhotoService {
   final Map<String, _CachedPhotoUrl> _readUrlCache = {};
   final Map<String, Future<String?>> _readUrlLoads = {};
   final _readGate = PhotoReadGate();
+  int _photoGeneration = 0;
 
+  bool _viewerIsCurrent(String viewerId, int generation) =>
+      generation == _photoGeneration &&
+      SupabaseService.currentUserId == viewerId;
+
+  // Only retry read-only signing calls. A denied photo (403), throttling
+  // (429) or a network failure must never trigger a session refresh.
   Future<FunctionResponse> _readPhotos(
     String viewerId,
     Map<String, Object> body,
-  ) =>
-      _readGate.run(
-        viewerId,
-        () => SupabaseService.client.functions.invoke(
-          'get-signed-url',
-          region: SupabaseService.functionsRegion,
-          body: body,
-        ),
+  ) async {
+    final generation = _photoGeneration;
+    final client = SupabaseService.client;
+    final session = client.auth.currentSession;
+    if (session == null || session.user.id != viewerId) {
+      throw StateError('Photo session changed.');
+    }
+
+    Future<FunctionResponse> sign(Session active) => _readGate.run(
+          viewerId,
+          () => client.functions.invoke(
+            'get-signed-url',
+            region: SupabaseService.functionsRegion,
+            headers: {'Authorization': 'Bearer ${active.accessToken}'},
+            body: body,
+          ),
+        );
+
+    FunctionResponse response;
+    try {
+      response = await sign(session);
+    } on FunctionException catch (error) {
+      if (error.status != 401 || !_viewerIsCurrent(viewerId, generation)) {
+        rethrow;
+      }
+      final recovery = await SupabaseService.recoverSession(
+        rejectedAccessToken: session.accessToken,
       );
+      final renewed = recovery.session;
+      if (renewed == null ||
+          renewed.user.id != viewerId ||
+          !_viewerIsCurrent(viewerId, generation)) {
+        // A rejected refresh ends the session via the SDK's signedOut event.
+        // A temporary network failure leaves the existing login intact.
+        rethrow;
+      }
+      response = await sign(renewed);
+    }
+    if (!_viewerIsCurrent(viewerId, generation)) {
+      throw StateError('Photo session changed.');
+    }
+    return response;
+  }
 
   void invalidateAllPhotoUrls() {
+    _photoGeneration++;
     _readUrlCache.clear();
     _readUrlLoads.clear();
   }
@@ -430,6 +472,7 @@ class ProfilePhotoService {
     }
     if (missingOwnerIds.isEmpty) return result;
 
+    final generation = _photoGeneration;
     final FunctionResponse response;
     try {
       response = await _readPhotos(viewerId, {
@@ -440,7 +483,7 @@ class ProfilePhotoService {
     } catch (_) {
       // The SDK throws for non-2xx responses. A failed batch must not
       // drop still-valid entries belonging to this viewer.
-      if (result.isEmpty) rethrow;
+      if (result.isEmpty || !_viewerIsCurrent(viewerId, generation)) rethrow;
       onBatchUnavailable?.call(missingOwnerIds);
       return result;
     }

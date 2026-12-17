@@ -156,7 +156,13 @@ class AuthCubit extends Cubit<AuthState> {
       if (_checkingSession) return;
       _hydratedSessionUserId = null;
       _deletionRecoveryUserId = null;
-      emit(const AuthUnauthenticated());
+      // A deliberate sign-out enters AuthLoading before ending the session.
+      // An unexpected sign-out while browsing needs a reason on the login page.
+      emit(AuthUnauthenticated(
+        notice: state is AuthAuthenticated
+            ? 'Authentication failed. Please sign in again.'
+            : null,
+      ));
       return;
     }
 

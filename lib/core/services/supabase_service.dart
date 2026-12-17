@@ -80,14 +80,20 @@ class SupabaseService {
   /// Restores the persisted session without collapsing temporary network
   /// failures into a signed-out identity. Startup routing uses the status to
   /// distinguish a real logout from a connection that is still warming up.
-  static Future<SessionRecoveryResult> recoverSession() async {
+  /// When an authenticated read gets a 401, the server may have ended the
+  /// session before the phone's JWT expires. Refresh only the rejected token.
+  /// A peer request may already have rotated it while this one was in flight.
+  static Future<SessionRecoveryResult> recoverSession({
+    String? rejectedAccessToken,
+  }) async {
     if (!_isInitialized || _client == null) {
       return const SessionRecoveryResult.noSession();
     }
 
     final session = _client!.auth.currentSession;
     if (session == null) return const SessionRecoveryResult.noSession();
-    if (_isSessionUsable(session)) {
+    if (session.accessToken != rejectedAccessToken &&
+        _isSessionUsable(session)) {
       return SessionRecoveryResult.authenticated(session);
     }
 

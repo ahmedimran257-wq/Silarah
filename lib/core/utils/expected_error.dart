@@ -32,6 +32,8 @@ String? expectedErrorCode(Object error) {
 bool isInvalidRefreshToken(Object error) {
   if (error is! AuthException) return false;
   if (error.code == 'refresh_token_not_found' ||
+      error.code == 'session_not_found' ||
+      error.code == 'session_expired' ||
       error.code == 'refresh_token_already_used') {
     return true;
   }
