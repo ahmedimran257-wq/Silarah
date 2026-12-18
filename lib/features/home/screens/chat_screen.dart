@@ -82,7 +82,8 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen>
     with SingleTickerProviderStateMixin {
   final TextEditingController _inputCtrl = TextEditingController();
-  final ScrollController _scrollCtrl = ScrollController();
+  final ScrollController _scrollCtrl =
+      ScrollController(keepScrollOffset: false);
   late final ChatCubit _chatCubit;
   bool _canSend = false;
   final Set<String> _freshMessageIds = {};
@@ -224,7 +225,6 @@ class _ChatScreenState extends State<ChatScreen>
     } catch (_) {
       // Embedded or test hosts may not provide notifications.
     }
-    _scrollToBottom();
     await _loadOpenersDismissed();
   }
 
@@ -266,7 +266,10 @@ class _ChatScreenState extends State<ChatScreen>
   }
 
   void _handleScroll() {
-    if (!_scrollCtrl.hasClients || _scrollCtrl.position.pixels > 48) return;
+    if (!_scrollCtrl.hasClients) return;
+    final position = _scrollCtrl.position;
+    // In a bottom-anchored list the oldest message is at the maximum offset.
+    if (position.extentBefore == 0 || position.extentAfter > 48) return;
     _chatCubit.loadMessages(widget.conversationId, older: true);
   }
 
@@ -326,19 +329,27 @@ class _ChatScreenState extends State<ChatScreen>
     return items;
   }
 
-  void _scrollToBottom({bool animated = false}) {
+  void _scrollToBottom() {
+    final conversationId = widget.conversationId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollCtrl.hasClients) {
-        if (animated) {
-          _scrollCtrl.animateTo(
-            _scrollCtrl.position.maxScrollExtent,
-            duration: AppDimensions.durationTransition,
-            curve: Curves.easeOut,
-          );
-        } else {
-          _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
-        }
+      if (!mounted ||
+          widget.conversationId != conversationId ||
+          !_scrollCtrl.hasClients) {
+        return;
       }
+      final position = _scrollCtrl.position;
+      if (position.extentBefore == 0 || position.isScrollingNotifier.value) {
+        return;
+      }
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scrollCtrl.jumpTo(position.minScrollExtent);
+        return;
+      }
+      _scrollCtrl.animateTo(
+        position.minScrollExtent,
+        duration: AppDimensions.durationTransition,
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -354,7 +365,7 @@ class _ChatScreenState extends State<ChatScreen>
         .sendMessage(widget.conversationId, text);
     if (!mounted) return;
     if (!sent) _explainSendFailure();
-    _scrollToBottom(animated: true);
+    _scrollToBottom();
   }
 
   /// A refused message comes back into the composer to be edited; it is
@@ -493,7 +504,7 @@ class _ChatScreenState extends State<ChatScreen>
             // refresh.
           }
           if (!mounted) return false;
-          _scrollToBottom(animated: true);
+          _scrollToBottom();
           return true;
         },
       ),
@@ -671,10 +682,15 @@ class _ChatScreenState extends State<ChatScreen>
           setState(() => _conversationMissing = true);
           return;
         }
+        final newest = conv.messages.lastOrNull;
+        final newAtEnd =
+            newest != null && !_knownMessageIds.contains(newest.id);
         final currentIds = conv.messages.map((message) => message.id).toSet();
         if (_messageSnapshotReady) {
           final incoming = currentIds.difference(_knownMessageIds);
-          if (incoming.length <= 3) _freshMessageIds.addAll(incoming);
+          if (newAtEnd && incoming.length <= 3) {
+            _freshMessageIds.addAll(incoming);
+          }
         } else {
           _messageSnapshotReady = true;
         }
@@ -682,11 +698,11 @@ class _ChatScreenState extends State<ChatScreen>
           ..clear()
           ..addAll(currentIds);
 
-        final nearBottom = !_scrollCtrl.hasClients ||
-            _scrollCtrl.position.maxScrollExtent - _scrollCtrl.position.pixels <
-                180;
-        final newestIsMine = conv.messages.lastOrNull?.isMe == true;
-        if (nearBottom || newestIsMine) _scrollToBottom(animated: true);
+        // Loading older history must never pull the reader back to the end.
+        if (!newAtEnd || !_scrollCtrl.hasClients) return;
+        if (newest.isMe || _scrollCtrl.position.extentBefore < 180) {
+          _scrollToBottom();
+        }
       },
       builder: (context, state) {
         final conv = state.conversations
@@ -814,13 +830,18 @@ class _ChatScreenState extends State<ChatScreen>
                                 _timeline(conv.messages, callState.events);
                             return timeline.isNotEmpty
                                 ? ListView.builder(
+                                    key: ValueKey(widget.conversationId),
                                     controller: _scrollCtrl,
+                                    // Offset zero stays at the composer edge on every
+                                    // keyboard, typing indicator and draft-size frame.
+                                    reverse: true,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: AppDimensions.space16,
                                       vertical: AppDimensions.space12,
                                     ),
                                     itemCount: timeline.length,
-                                    itemBuilder: (_, i) {
+                                    itemBuilder: (_, index) {
+                                      final i = timeline.length - 1 - index;
                                       final item = timeline[i];
                                       if (item is ChatCallEvent) {
                                         return ChatCallTile(

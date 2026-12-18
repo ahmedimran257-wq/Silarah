@@ -33,7 +33,15 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (17 December 2026)
+## 2. Status (18 December 2026)
+
+**Android 1.1.9 (51100) chat keyboard fix.** Client only. The newest
+message stays above the composer as the keyboard opens and a draft grows.
+The timeline still reads oldest to newest. Scroll offset zero now means
+the newest end, and older pages load at the opposite end. Keep the reader
+in place when loading history. Run `test/chat_typing_presence_test.dart`
+and check a multi-line draft and a scrolled-back chat on a physical device.
+Verify India review and availability in Play Console separately.
 
 **Android 1.1.8 (51000) photo session recovery.** This is a client-only
 update. Check Play Console separately for review and availability in India.
