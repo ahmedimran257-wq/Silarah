@@ -11,7 +11,16 @@ List<ChatMessage> mergeChatMessagesById(
     for (final message in current) message.id: message
   };
   for (final message in incoming) {
-    byId[message.id] = message;
+    final saved = byId[message.id];
+    if (saved != null &&
+        saved.editedAt != null &&
+        (message.editedAt == null ||
+            message.editedAt!.isBefore(saved.editedAt!)) &&
+        message.text != '[Removed by Silarah]') {
+      byId[message.id] = saved;
+    } else {
+      byId[message.id] = message;
+    }
   }
   return byId.values.toList()
     ..sort((a, b) {

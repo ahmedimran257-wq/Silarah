@@ -358,22 +358,13 @@ class _LanguageTile extends StatelessWidget {
               : AppColors.cardBorder,
           width: isSelected ? 1.5 : 1,
         ),
-        boxShadow: isSelected
-            ? [
-                BoxShadow(
-                  color: AppColors.champagneGold.withValues(alpha: 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 12),
-                ),
-              ]
-            : null,
       ),
       child: SilarahPressable(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-            vertical: AppDimensions.space16,
+            horizontal: 14,
+            vertical: 10,
           ),
           child: Row(
             children: [
@@ -443,8 +434,8 @@ class _LanguageMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      width: 46,
-      height: 46,
+      width: 36,
+      height: 36,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,

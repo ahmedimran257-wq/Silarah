@@ -430,26 +430,6 @@ class AppLocalizationsBn extends AppLocalizations {
       'এমন কেউ যার সাথে আপনি সংযোগ করতে পারেন৷';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return '$count প্রোফাইল আজ বাকি আছে';
-  }
-
-  @override
-  String get discovery_limit_button => 'এখন আপগ্রেড করুন';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'আপনি আজ 15টি প্রোফাইল ব্রাউজ করেছেন।\nআনলিমিটেড ব্রাউজিং আনলক করতে আপগ্রেড করুন।';
-
-  @override
-  String get discovery_limit_title => 'দৈনিক সীমা পৌঁছেছে';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count প্রোফাইল বাকি';
-  }
-
-  @override
   String get discovery_wildcard_label =>
       'এমন কেউ যার সাথে আপনি সংযোগ করতে পারেন৷';
 

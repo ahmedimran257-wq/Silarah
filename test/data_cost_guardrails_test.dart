@@ -89,10 +89,8 @@ void main() {
     final adminRefresh = source('admin/src/components/navigation-state.tsx');
     final adminSidebar = source('admin/src/components/admin-sidebar.tsx');
 
-    expect(
-      RegExp(r'_loadServerViewQuota\(\)').allMatches(discovery).length,
-      2,
-    );
+    expect(discovery, isNot(contains('_loadServerViewQuota')));
+    expect(discovery, isNot(contains('get_profile_view_quota')));
     expect(discovery, contains('_viewerReadinessFreshness'));
     expect(discovery, contains('_revisionCheckFreshness'));
     expect(discovery, contains('Duration(seconds: 90)'));

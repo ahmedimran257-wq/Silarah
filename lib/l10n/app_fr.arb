@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -857,11 +846,6 @@
   "discovery_header_title": "Silarah",
   "discovery_label_interestSent": "Intérêt envoyé ✓",
   "discovery_label_outsidePrefs": "Quelqu'un avec qui vous pourriez vous connecter",
-  "discovery_label_profilesRemaining": "{count} profils restants aujourd'hui",
-  "discovery_limit_button": "Mettre à niveau maintenant",
-  "discovery_limit_subtitle": "Vous avez parcouru 15 profils aujourd'hui.\nMettez à niveau pour débloquer une navigation illimitée.",
-  "discovery_limit_title": "Limite quotidienne atteinte",
-  "discovery_remaining_profiles": "{count} profils restants",
   "discovery_wildcard_label": "Quelqu'un avec qui vous pourriez vous connecter",
   "family_children_no": "Non",
   "family_children_yes": "Oui",

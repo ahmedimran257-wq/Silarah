@@ -46,9 +46,9 @@ export default async function SetPasswordPage({ searchParams }: { searchParams: 
           </label>
           <p className="faint">At least 12 characters, with letters and a number.</p>
           {message ? <p className="notice danger" role="alert"><span>{message}</span></p> : null}
-          <SubmitButton className="btn btn-primary">Save and continue</SubmitButton>
+          <SubmitButton className="btn btn-primary">Save password</SubmitButton>
         </form>
-        <p className="auth-foot"><KeyRound size={13} /> Next: your authenticator app.</p>
+        <p className="auth-foot"><KeyRound size={13} /> Sign in again with your new password, then use your authenticator app.</p>
       </section>
     </main>
   );

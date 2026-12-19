@@ -755,7 +755,7 @@ export async function grantTestPremium(formData: FormData) {
       p_days: parsed.days,
       p_note: parsed.note,
     });
-  }, "Test Premium granted.", formData);
+  }, "Complimentary Premium granted.", formData);
 }
 
 export async function revokeTestPremium(formData: FormData) {
@@ -764,7 +764,7 @@ export async function revokeTestPremium(formData: FormData) {
     assertCan(admin, "grantTestPremium");
     const userId = uuidSchema.parse(formData.get("userId"));
     await runAccountRpc("admin_revoke_test_premium", { p_user_id: userId });
-  }, "Test Premium removed.", formData);
+  }, "Complimentary Premium removed.", formData);
 }
 
 const reasonedSchema = z.object({

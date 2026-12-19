@@ -31,7 +31,8 @@
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" as="image" href="/assets/nikah-garden-1120.webp" imagesrcset="/assets/nikah-garden-680.webp 680w, /assets/nikah-garden-1120.webp 1120w" imagesizes="(max-width:760px) 86vw, 45vw">
-  <link rel="stylesheet" href="/assets/garden-507.css">
+  <link rel="stylesheet" href="/assets/garden-507.css?v=53100">
+  <script defer src="/assets/tour-53100/zoom.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -121,12 +122,6 @@
         "ur",
         "bn",
         "ar"
-      ],
-      "screenshot": [
-        "https://silarah.com/assets/screens/discover-640.webp",
-        "https://silarah.com/assets/screens/privacy-640.webp",
-        "https://silarah.com/assets/screens/guardian-640.webp",
-        "https://silarah.com/assets/screens/calls-640.webp"
       ],
       "audience": {
         "@type": "Audience",
@@ -222,6 +217,14 @@
         },
         {
           "@type": "Question",
+          "name": "Who can see my photos or hear my calls?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Share your photo with everyone, after mutual interest, or only with people whose requests you approve. You can invite a wali to follow chats. Both people can see when a wali is involved. Call audio stays private. Silarah never records calls or shares your number."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "What does “Photo verified” mean?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -243,6 +246,71 @@
             "@type": "Answer",
             "text": "Premium includes 30 minutes every 30 days. They don’t carry over. Extra packs have no scheduled expiry and require active Premium to use. Deleting your account forfeits unused minutes."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What’s new in Discovery?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Browse profiles for free without a daily limit. See new profiles first, revisit earlier ones, and hide or restore a profile. Turn on a saved search alert or preview who can see your photos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What’s changing in chat and notifications?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In version 1.2.0, drafts stay encrypted on this phone. You can edit a sent text up to five times within 15 minutes. A pencil marks edited messages. Before Nikah reply alerts hide your answers. You can turn off Quiet Hours without losing your schedule."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does complimentary Premium renew?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. If Silarah gives you complimentary access, it ends on the date shown. Any separate Google Play subscription keeps its own renewal terms."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "ImageGallery",
+      "@id": "https://silarah.com/#experience",
+      "name": "Before you say yes",
+      "description": "These tools need version 1.2.0 or later. If the update hasn’t reached you yet, check Google Play again soon.",
+      "inLanguage": "en-IN",
+      "image": [
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://silarah.com/assets/tour-53100/en-questions-640.webp",
+          "name": "Family readiness choices and private questions about work, home and children",
+          "caption": "When should your families speak? Your match sees this answer as soon as you share it. Other answers stay private until you both share.",
+          "width": 640,
+          "height": 1364
+        },
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://silarah.com/assets/tour-53100/en-introduction-640.webp",
+          "name": "A sample introduction about when to involve family, waiting for a reply",
+          "caption": "Eligible men without Premium can start one introduction with one match. Take turns choosing up to three preset messages each within 24 hours.",
+          "width": 640,
+          "height": 1364
+        },
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://silarah.com/assets/tour-53100/en-bio-640.webp",
+          "name": "Amina turning three short answers into a profile introduction",
+          "caption": "Finish three short sentences about what you value, what you enjoy and who you hope to meet. Edit the result before you save it.",
+          "width": 640,
+          "height": 1364
+        },
+        {
+          "@type": "ImageObject",
+          "contentUrl": "https://silarah.com/assets/tour-53100/en-biodata-640.webp",
+          "name": "Only name, city and profession selected for a family biodata PDF",
+          "caption": "Choose which details to include, then print or save a PDF on Android. Your photo, surname and contact details stay off the sheet.",
+          "width": 640,
+          "height": 1364
         }
       ]
     }
@@ -254,7 +322,7 @@
   <header>
     <div class="wrap bar">
       <a class="brand" href="/"><img src="/assets/silarah-wordmark-v2.png" width="640" height="276" alt="Silarah"></a>
-      <nav><a href="#experience">How it works</a><a href="#pricing">Pricing</a><a href="/safety/">Safety</a></nav>
+      <nav><a href="#experience">App preview</a><a href="#pricing">Pricing</a><a href="/safety/">Safety</a></nav>
       <div class="langs" role="group" aria-label="Language" dir="ltr"><a href="/" lang="en" hreflang="en" aria-current="page">EN</a><a href="/hi/" lang="hi" hreflang="hi">हिंदी</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a></div>
       <a class="install" href="https://play.google.com/store/apps/details?id=com.silarah.app">Get the app <span aria-hidden="true">↗</span></a>
     </div>
@@ -276,35 +344,52 @@
     </section>
     <section id="experience">
       <div class="wrap tour">
-        <div class="headline"><p class="kicker">Inside Silarah</p><h2>You set the pace.</h2></div>
+        <div class="headline"><p class="kicker">Android 1.2.0</p><h2>Before you say yes</h2><p class="availability">These tools need version 1.2.0 or later. If the update hasn’t reached you yet, check Google Play again soon.</p></div>
         <div class="ornament" aria-hidden="true"></div>
-        <div class="choices" role="group" aria-label="Inside Silarah">
+        <div class="choices" role="group" aria-label="App preview">
         <input class="chooser" type="radio" id="screen-1" name="screen" aria-describedby="screen-1-text" checked>
         <div class="example">
-          <label for="screen-1"><span aria-hidden="true">01</span>Discover</label>
-          <p id="screen-1-text">Create a profile for yourself or a family member. Browse across India or choose a state, city or village for free.</p>
-          <img alt="Discover" src="/assets/screens/discover-640.webp" srcset="/assets/screens/discover-360.webp 360w, /assets/screens/discover-640.webp 640w" sizes="(max-width:760px) 168px, 237px" width="640" height="1363" loading="lazy">
+          <label for="screen-1"><span aria-hidden="true">01</span>Before Nikah</label>
+          <p id="screen-1-text">When should your families speak? Your match sees this answer as soon as you share it. Other answers stay private until you both share.</p>
+          <a class="shot" aria-label="Enlarge screen — Family readiness choices and private questions about work, home and children" href="#full-1"><img alt="Family readiness choices and private questions about work, home and children" src="/assets/tour-53100/en-questions-640.webp" srcset="/assets/tour-53100/en-questions-360.webp 360w, /assets/tour-53100/en-questions-640.webp 640w" sizes="(max-width:760px) 240px, 264px" width="640" height="1364" loading="lazy" decoding="async"></a>
         </div>
         <input class="chooser" type="radio" id="screen-2" name="screen" aria-describedby="screen-2-text">
         <div class="example">
-          <label for="screen-2"><span aria-hidden="true">02</span>Photo privacy</label>
-          <p id="screen-2-text">Share your photo with everyone, after mutual interest, or only with people whose requests you approve.</p>
-          <img alt="Photo privacy" src="/assets/screens/privacy-640.webp" srcset="/assets/screens/privacy-360.webp 360w, /assets/screens/privacy-640.webp 640w" sizes="(max-width:760px) 168px, 237px" width="640" height="1363" loading="lazy">
+          <label for="screen-2"><span aria-hidden="true">02</span>A first exchange</label>
+          <p id="screen-2-text">Eligible men without Premium can start one introduction with one match. Take turns choosing up to three preset messages each within 24 hours.</p>
+          <a class="shot" aria-label="Enlarge screen — A sample introduction about when to involve family, waiting for a reply" href="#full-2"><img alt="A sample introduction about when to involve family, waiting for a reply" src="/assets/tour-53100/en-introduction-640.webp" srcset="/assets/tour-53100/en-introduction-360.webp 360w, /assets/tour-53100/en-introduction-640.webp 640w" sizes="(max-width:760px) 240px, 264px" width="640" height="1364" loading="lazy" decoding="async"></a>
         </div>
         <input class="chooser" type="radio" id="screen-3" name="screen" aria-describedby="screen-3-text">
         <div class="example">
-          <label for="screen-3"><span aria-hidden="true">03</span>Wali mode</label>
-          <p id="screen-3-text">Invite a trusted guardian to follow the conversation. Both people can see when a wali is involved.</p>
-          <img alt="Wali mode" src="/assets/screens/guardian-640.webp" srcset="/assets/screens/guardian-360.webp 360w, /assets/screens/guardian-640.webp 640w" sizes="(max-width:760px) 168px, 237px" width="640" height="1363" loading="lazy">
+          <label for="screen-3"><span aria-hidden="true">03</span>Write your bio</label>
+          <p id="screen-3-text">Finish three short sentences about what you value, what you enjoy and who you hope to meet. Edit the result before you save it.</p>
+          <a class="shot" aria-label="Enlarge screen — Amina turning three short answers into a profile introduction" href="#full-3"><img alt="Amina turning three short answers into a profile introduction" src="/assets/tour-53100/en-bio-640.webp" srcset="/assets/tour-53100/en-bio-360.webp 360w, /assets/tour-53100/en-bio-640.webp 640w" sizes="(max-width:760px) 240px, 264px" width="640" height="1364" loading="lazy" decoding="async"></a>
         </div>
         <input class="chooser" type="radio" id="screen-4" name="screen" aria-describedby="screen-4-text">
         <div class="example">
-          <label for="screen-4"><span aria-hidden="true">04</span>Voice calls</label>
-          <p id="screen-4-text">Talk after a match without sharing phone numbers. Silarah never records calls. Only the caller uses minutes.</p>
-          <img alt="Voice calls" src="/assets/screens/calls-640.webp" srcset="/assets/screens/calls-360.webp 360w, /assets/screens/calls-640.webp 640w" sizes="(max-width:760px) 168px, 237px" width="640" height="1363" loading="lazy">
+          <label for="screen-4"><span aria-hidden="true">04</span>Family biodata</label>
+          <p id="screen-4-text">Choose which details to include, then print or save a PDF on Android. Your photo, surname and contact details stay off the sheet.</p>
+          <a class="shot" aria-label="Enlarge screen — Only name, city and profession selected for a family biodata PDF" href="#full-4"><img alt="Only name, city and profession selected for a family biodata PDF" src="/assets/tour-53100/en-biodata-640.webp" srcset="/assets/tour-53100/en-biodata-360.webp 360w, /assets/tour-53100/en-biodata-640.webp 640w" sizes="(max-width:760px) 240px, 264px" width="640" height="1364" loading="lazy" decoding="async"></a>
         </div>
         </div>
-        <small>Sample screens with fictional profiles</small>
+        <small>Sample screens with fictional profiles · Tap a screen to enlarge</small>
+        <dialog class="closeup" aria-label="Enlarge screen"><form method="dialog"><button type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form></dialog>
+        <div class="closeup fallback" id="full-1" tabindex="-1">
+          <a href="#screen-1">Close <span aria-hidden="true">×</span></a>
+          <img src="/assets/tour-53100/en-questions-640.webp" alt="Family readiness choices and private questions about work, home and children" loading="lazy" width="640" height="1364">
+        </div>
+        <div class="closeup fallback" id="full-2" tabindex="-1">
+          <a href="#screen-2">Close <span aria-hidden="true">×</span></a>
+          <img src="/assets/tour-53100/en-introduction-640.webp" alt="A sample introduction about when to involve family, waiting for a reply" loading="lazy" width="640" height="1364">
+        </div>
+        <div class="closeup fallback" id="full-3" tabindex="-1">
+          <a href="#screen-3">Close <span aria-hidden="true">×</span></a>
+          <img src="/assets/tour-53100/en-bio-640.webp" alt="Amina turning three short answers into a profile introduction" loading="lazy" width="640" height="1364">
+        </div>
+        <div class="closeup fallback" id="full-4" tabindex="-1">
+          <a href="#screen-4">Close <span aria-hidden="true">×</span></a>
+          <img src="/assets/tour-53100/en-biodata-640.webp" alt="Only name, city and profession selected for a family biodata PDF" loading="lazy" width="640" height="1364">
+        </div>
       </div>
     </section>
     <section id="pricing" class="wrap">
@@ -312,14 +397,14 @@
       <h2>Start for free.</h2>
       <div class="compare">
         <article><h3>Free</h3>
-          <p>Browse up to 15 profiles a day and send interests. After a match, women can message and answer calls for free.</p>
+          <p>Create a profile for yourself or a family member. Browse across India or choose a state, city or village for free. Send up to 5 interests a day. Women can message and answer calls free after a match.</p>
           <strong>Free in Android 1.1.5 and later</strong>
           <p>All Discovery filters are free. Search by distance, marriage plans or willingness to move. Find recently active or new members. Save up to three searches per account on this device.</p>
         </article>
         <article class="premium-card">
           <h3>Optional Premium</h3>
           <p class="price"><bdi>₹299</bdi> a month <span>·</span> <bdi>₹749</bdi> every 3 months</p>
-          <p>Unlimited browsing, compatibility insights, private shortlists and Incognito. Men need Premium to message and answer calls. Starting a call requires Premium for everyone.</p>
+          <p>Up to 25 interests a day, compatibility insights, private shortlists and Incognito. Men need Premium for regular chat and to answer calls. Starting a call requires Premium for everyone.</p>
           <a class="more" href="/pricing/">See plan and call costs <span aria-hidden="true">↗</span></a>
         </article>
       </div>
@@ -329,16 +414,20 @@
       <h2>Before you join</h2>
       <div>
       <details><summary>Who can use Silarah?</summary><p>Silarah is for Muslims aged 18 or older in India who are legally eligible to marry. We’re starting in India so families can search across the country in one app.</p></details>
+      <details><summary>Who can see my photos or hear my calls?</summary><p>Share your photo with everyone, after mutual interest, or only with people whose requests you approve. You can invite a wali to follow chats. Both people can see when a wali is involved. Call audio stays private. Silarah never records calls or shares your number.</p></details>
       <details><summary>What does “Photo verified” mean?</summary><p>A person reviews a guided selfie check against the main photo. This is not legal identity verification. Sign in with a verified email or Google. We don’t verify phone numbers.</p></details>
       <details><summary>Who can contact me?</summary><p>An interest must be accepted before chat or calls open. Block and report unwanted contact in the app. You can pause your profile in Settings at any time.</p></details>
       <details><summary>What happens to unused call minutes?</summary><p>Premium includes 30 minutes every 30 days. They don’t carry over. Extra packs have no scheduled expiry and require active Premium to use. Deleting your account forfeits unused minutes.</p></details>
+      <details><summary>What’s new in Discovery?</summary><p>Browse profiles for free without a daily limit. See new profiles first, revisit earlier ones, and hide or restore a profile. Turn on a saved search alert or preview who can see your photos.</p></details>
+      <details><summary>What’s changing in chat and notifications?</summary><p>In version 1.2.0, drafts stay encrypted on this phone. You can edit a sent text up to five times within 15 minutes. A pencil marks edited messages. Before Nikah reply alerts hide your answers. You can turn off Quiet Hours without losing your schedule.</p></details>
+      <details><summary>Does complimentary Premium renew?</summary><p>No. If Silarah gives you complimentary access, it ends on the date shown. Any separate Google Play subscription keeps its own renewal terms.</p></details>
       </div>
     </section>
   </main>
   <footer>
     <div class="wrap">
       <div class="end"><img src="/assets/silarah-app-icon-v2.png" alt="Silarah" width="48" height="48"><strong>Made for nikah in India</strong><a class="play-badge" href="https://play.google.com/store/apps/details?id=com.silarah.app"><img src="/assets/google-play-en.png" width="646" height="250" alt="Get it on Google Play"></a></div>
-      <div class="links"><a href="/muslim-matrimony-india/">Matrimony in India</a><a href="/guides/muslim-marriage-biodata/">Free biodata</a><a href="/guides/">Guides</a><a href="/safety/">Safety</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund-policy/">Refunds</a><a href="/delete-account/">Delete account</a><a href="/legal/">Legal</a><a href="/about/">About</a><a href="/child-safety/">Child safety</a></div>
+      <div class="links"><a href="/muslim-matrimony-india/">Matrimony in India</a><a href="/guides/muslim-marriage-biodata/">Free biodata</a><a href="/guides/">Guides</a><a href="/safety/">Safety</a><a href="/faq/">FAQ</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund-policy/">Refunds</a><a href="/delete-account/">Delete account</a><a href="/legal/">Legal</a><a href="/about/">About</a><a href="/child-safety/">Child safety</a></div>
       <small>© 2026 Silarah · Illustration and sample screens are fictional, not members or testimonials.</small>
     </div>
   </footer>

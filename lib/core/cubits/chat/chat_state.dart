@@ -23,6 +23,7 @@ class ChatMessage extends Equatable {
     this.status = MessageStatus.sent,
     this.isTimestampVisible = false,
     this.sentByGuardian = false,
+    this.editedAt,
     this.operationId,
   });
 
@@ -30,6 +31,17 @@ class ChatMessage extends Equatable {
   final String? operationId;
   final String text;
   final DateTime sentAt;
+  final DateTime? editedAt;
+  static const editWindow = Duration(minutes: 15);
+  bool editWindowExpired(DateTime now) => !now.isBefore(sentAt.add(editWindow));
+  bool editableAt(DateTime now) =>
+      isMe &&
+      !sentByGuardian &&
+      !id.startsWith('local_') &&
+      status != MessageStatus.queued &&
+      status != MessageStatus.failed &&
+      !sentAt.isAfter(now) &&
+      !editWindowExpired(now);
   final bool isMe; // true = sent by current user
   final MessageStatus status;
   final bool isTimestampVisible;
@@ -44,6 +56,7 @@ class ChatMessage extends Equatable {
       operationId: operationId,
       text: text,
       sentAt: sentAt,
+      editedAt: editedAt,
       isMe: isMe,
       status: status ?? this.status,
       isTimestampVisible: isTimestampVisible ?? this.isTimestampVisible,
@@ -57,6 +70,7 @@ class ChatMessage extends Equatable {
         operationId,
         text,
         sentAt,
+        editedAt,
         isMe,
         status,
         isTimestampVisible,

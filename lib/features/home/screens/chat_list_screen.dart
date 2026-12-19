@@ -1,3 +1,4 @@
+import 'package:silarah/core/cubits/notifications/notifications_cubit.dart';
 // SILARAH — Chat List (Step 8 — Complete)
 //
 //   • Sorted by most recent message
@@ -5,6 +6,9 @@
 //   • Avatar placeholder + name + last message preview + time
 //   • Empty state with encouraging message
 import 'package:silarah/l10n/ui_copy.dart';
+import 'package:silarah/l10n/member_copy.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import 'package:silarah/features/pilot/match_tools.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,8 +24,7 @@ import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/silarah_empty_state.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import 'chat_screen.dart';
-import 'paywall_gate_screen.dart';
+import 'chat_navigation.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key, this.onViewInterests});
@@ -36,7 +39,6 @@ class _ChatListScreenState extends State<ChatListScreen>
   bool _isSearching = false;
   String _searchQuery = '';
   final Set<String> _revealedConversationIds = {};
-  final Set<String> _openingConversationIds = {};
 
   @override
   bool get wantKeepAlive => true;
@@ -111,8 +113,13 @@ class _ChatListScreenState extends State<ChatListScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final introductions = pilotEnabled
+        ? context.select<NotificationsCubit, Set<String>>(
+            (n) => n.state.unreadIntroductions)
+        : const <String>{};
     return BlocBuilder<ChatCubit, ChatState>(
       builder: (context, state) {
+        final totalUnread = state.totalUnread + introductions.length;
         final l10n = AppLocalizations.of(context);
         final query = _searchQuery.trim().toLowerCase();
         final conversations = state.sortedConversations.where((conversation) {
@@ -202,7 +209,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                   // width and wrapped "Messages" mid-word beside the badge.
                   const SizedBox(width: AppDimensions.space8),
                   // Total unread badge on header
-                  if (state.totalUnread > 0)
+                  if (totalUnread > 0)
                     Container(
                       margin:
                           const EdgeInsets.only(right: AppDimensions.space12),
@@ -215,7 +222,7 @@ class _ChatListScreenState extends State<ChatListScreen>
                       ),
                       child: UiText(
                         context.uiCopyWith(
-                            '{count} unread', {'count': state.totalUnread}),
+                            '{count} unread', {'count': totalUnread}),
                         style: AppTypography.badge.copyWith(fontSize: 11),
                       ),
                     ),
@@ -292,59 +299,41 @@ class _ChatListScreenState extends State<ChatListScreen>
                             key: ValueKey('conversation_${conv.id}'),
                             animate: shouldReveal,
                             delay: Duration(milliseconds: (i.clamp(0, 5)) * 45),
-                            child: _ConversationTile(
-                              conversation: conv,
-                              messagingSuspended: state.isSuspended,
-                              onDelete: conv.isMatchClosed
-                                  ? () => _confirmDeleteConversation(conv)
-                                  : null,
-                              onTap: () async {
-                                if (!_openingConversationIds.add(conv.id)) {
-                                  return;
-                                }
-                                final navigator = Navigator.of(context);
-                                final chatCubit = context.read<ChatCubit>();
-                                try {
-                                  final access =
-                                      await chatCubit.checkChatAccess(conv.id);
-                                  if (!context.mounted) return;
-                                  if (access.requiresSubscription) {
-                                    await PaywallGateSheet.show(context);
-                                    return;
-                                  }
-                                  if (!access.allowed) {
-                                    final message = switch (access.reason) {
-                                      ChatAccessReason.suspended =>
-                                        'Messaging is temporarily restricted on this account.',
-                                      ChatAccessReason.closed =>
-                                        'This conversation has ended.',
-                                      ChatAccessReason
-                                            .guardianApprovalRequired =>
-                                        'An active Guardian must approve this match before messaging opens. Your match remains safely saved.',
-                                      _ =>
-                                        'We could not open this conversation. Please try again.',
-                                    };
-                                    ScaffoldMessenger.of(context)
-                                      ..clearSnackBars()
-                                      ..showSnackBar(SnackBar(
-                                        content: UiText(message),
-                                        behavior: SnackBarBehavior.floating,
-                                      ));
-                                    return;
-                                  }
-
-                                  chatCubit.markRead(conv.id);
-                                  await navigator.push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          ChatScreen(conversationId: conv.id),
-                                    ),
-                                  );
-                                } finally {
-                                  _openingConversationIds.remove(conv.id);
-                                }
-                              },
-                            ),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _ConversationTile(
+                                    conversation: conv,
+                                    messagingSuspended: state.isSuspended,
+                                    onDelete: conv.isMatchClosed
+                                        ? () => _confirmDeleteConversation(conv)
+                                        : null,
+                                    onTap: () => openChatById(context, conv.id),
+                                  ),
+                                  if (pilotEnabled &&
+                                      !conv.isMatchClosed &&
+                                      !conv.memberUnavailable &&
+                                      !state.isSuspended)
+                                    Align(
+                                        alignment:
+                                            AlignmentDirectional.centerEnd,
+                                        child: TextButton.icon(
+                                            onPressed: () => Navigator.push(
+                                                context,
+                                                MaterialPageRoute<void>(
+                                                    builder: (_) => MatchTools(
+                                                        pair: conv.id,
+                                                        name:
+                                                            conv.displayName))),
+                                            icon: Badge(
+                                                isLabelVisible:
+                                                    introductions.contains(
+                                                        'silarah://before-nikah/${conv.id}'),
+                                                child: const Icon(
+                                                    Icons.forum_outlined,
+                                                    size: 18)),
+                                            label: UiText.verbatim(PilotText.questions(context)))),
+                                ]),
                           );
                         },
                       ),
@@ -478,18 +467,15 @@ class _ConversationTile extends StatelessWidget {
               Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(
                   // Shift content in from the start to clear the accent bar
-                  hasUnread ? AppDimensions.space16 + 3 : AppDimensions.space16,
-                  AppDimensions.space16,
-                  AppDimensions.space16,
-                  AppDimensions.space16,
+                  hasUnread ? 15 : 12, 10, 12, 10,
                 ),
                 child: Row(
                   children: [
                     // Avatar
                     AnimatedContainer(
                       duration: AppDimensions.durationTransition,
-                      width: 50,
-                      height: 50,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: AppColors.surfaceGlassHover,
@@ -509,8 +495,8 @@ class _ConversationTile extends StatelessWidget {
                               )
                             : SilarahBlurImage(
                                 imageUrl: conversation.photoUrl!,
-                                width: 50,
-                                height: 50,
+                                width: 44,
+                                height: 44,
                               ),
                       ),
                     ),
@@ -531,20 +517,46 @@ class _ConversationTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: AppDimensions.space4),
-                          UiText(
-                            messagingSuspended && conversation.contentLocked
-                                ? 'Messaging is temporarily restricted on this account.'
-                                : conversation.lastMessagePreview,
-                            style: AppTypography.caption.copyWith(
-                              fontWeight:
-                                  hasUnread ? FontWeight.w500 : FontWeight.w400,
-                              color: hasUnread
-                                  ? AppColors.pearlWhite.withValues(alpha: 0.7)
-                                  : AppColors.slateMist,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          ListenableBuilder(
+                              listenable: context.read<ChatCubit>().drafts,
+                              builder: (context, child) {
+                                final drafts = context.read<ChatCubit>().drafts;
+                                if (isClosed ||
+                                    conversation.contentLocked ||
+                                    messagingSuspended ||
+                                    !drafts.has(conversation.id)) {
+                                  return child!;
+                                }
+                                return Row(children: [
+                                  Icon(Icons.edit_outlined,
+                                      color: AppColors.verifiedTeal, size: 15),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                      child: UiText.verbatim(
+                                          MemberCopy.draft(context),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.caption.copyWith(
+                                              color: AppColors.verifiedTeal,
+                                              fontWeight: FontWeight.w600))),
+                                ]);
+                              },
+                              child: UiText(
+                                messagingSuspended && conversation.contentLocked
+                                    ? 'Messaging is temporarily restricted on this account.'
+                                    : conversation.lastMessagePreview,
+                                style: AppTypography.caption.copyWith(
+                                  fontWeight: hasUnread
+                                      ? FontWeight.w500
+                                      : FontWeight.w400,
+                                  color: hasUnread
+                                      ? AppColors.pearlWhite
+                                          .withValues(alpha: 0.7)
+                                      : AppColors.slateMist,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              )),
                           if (isClosed) ...[
                             const SizedBox(height: 6),
                             Container(

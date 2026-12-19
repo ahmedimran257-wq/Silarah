@@ -5,8 +5,10 @@
 // Pricing is fetched exclusively from RevenueCat Offerings.
 // No hardcoded fallback — shows error state if unavailable.
 // Dynamic "Best value — save X%" on three-month card.
+import 'package:silarah/l10n/browse_copy.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 import 'dart:async';
+import 'package:silarah/l10n/member_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -172,10 +174,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             Scaffold(
               backgroundColor: AppColors.obsidianNight,
               appBar: _appBar(),
-              body: _ReferralPremiumActiveView(
+              body: ComplimentaryPremiumView(
                 expiresAt: state.expiresAt,
                 isFemale: isFemale,
-                isTest: true,
                 onBackToProfile: _closeScreen,
               ),
             ),
@@ -450,45 +451,17 @@ class _PaidPremiumActiveView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.champagneGold.withValues(alpha: 0.18),
-                  AppColors.verifiedTeal.withValues(alpha: 0.10),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-              border: Border.all(color: AppColors.goldBorder, width: 1.5),
-            ),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.workspace_premium_rounded,
-                  color: AppColors.champagneGold,
-                  size: 62,
-                ),
-                const SizedBox(height: AppDimensions.space16),
-                UiText(
-                  l10n.appName,
-                  style: AppTypography.screenTitle.copyWith(fontSize: 26),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppDimensions.space8),
-                UiText(
-                  l10n.referral_premiumFeaturesUnlocked,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.verifiedTeal,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space24),
-          PremiumIncludedFeatures(isFemale: isFemale, isSmallScreen: false),
-          const SizedBox(height: AppDimensions.space24),
+          Row(children: [
+            Icon(Icons.check_circle_outline_rounded,
+                size: 20, color: AppColors.champagneGold),
+            const SizedBox(width: 10),
+            Expanded(
+                child: UiText.verbatim(l10n.referral_premiumFeaturesUnlocked,
+                    style: AppTypography.bodyMedium))
+          ]),
+          const SizedBox(height: 18),
+          PremiumIncludedFeatures(isFemale: isFemale, inline: true),
+          const SizedBox(height: 16),
           planSwitch,
           SizedBox(
             height: AppDimensions.buttonHeight,
@@ -645,18 +618,107 @@ class _PlanSwitchCard extends StatelessWidget {
   }
 }
 
+/// The account status and benefits use the same surfaces as Profile.
+class ComplimentaryPremiumView extends StatelessWidget {
+  const ComplimentaryPremiumView(
+      {super.key,
+      required this.expiresAt,
+      required this.isFemale,
+      required this.onBackToProfile});
+  final DateTime? expiresAt;
+  final bool isFemale;
+  final VoidCallback onBackToProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final local = MaterialLocalizations.of(context);
+    final expiry = expiresAt?.toLocal();
+    final date = expiry == null ? null : local.formatMediumDate(expiry);
+    final time = expiry == null
+        ? null
+        : local.formatTimeOfDay(TimeOfDay.fromDateTime(expiry),
+            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
+    return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+          child: Center(
+              child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DecoratedBox(
+                    key: const ValueKey('gift-summary'),
+                    decoration: BoxDecoration(
+                        color: AppColors.surfaceGlass,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.cardBorder)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      child: Row(children: [
+                        Icon(Icons.card_giftcard_rounded,
+                            size: 21, color: AppColors.champagneGold),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              UiText.verbatim(MemberCopy.complimentary(context),
+                                  style: AppTypography.bodyMedium.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.pearlWhite)),
+                              if (expiry != null) ...[
+                                const SizedBox(height: 3),
+                                UiText.verbatim(
+                                    strings.referral_premiumEndsAt(
+                                        '$date · $time'),
+                                    style: AppTypography.caption
+                                        .copyWith(fontSize: 13)),
+                              ],
+                            ]))
+                      ]),
+                    ),
+                  ),
+                  Padding(
+                      padding:
+                          const EdgeInsetsDirectional.fromSTEB(2, 10, 2, 16),
+                      child: UiText.verbatim(MemberCopy.noCharge(context),
+                          style: AppTypography.bodyMuted
+                              .copyWith(fontSize: 13, height: 1.45))),
+                  PremiumIncludedFeatures(isFemale: isFemale, inline: true),
+                  const SizedBox(height: 10),
+                  UiText.verbatim(MemberCopy.paidLater(context),
+                      style: AppTypography.caption.copyWith(height: 1.45)),
+                  const SizedBox(height: 10),
+                  TextButton(
+                      onPressed: onBackToProfile,
+                      style:
+                          TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                      child: UiText.verbatim(
+                          strings.referral_premiumBackToProfile,
+                          style: AppTypography.bodyMedium
+                              .copyWith(color: AppColors.champagneGold),
+                          textAlign: TextAlign.center)),
+                ]),
+          )),
+        ));
+  }
+}
+
 class _ReferralPremiumActiveView extends StatelessWidget {
   const _ReferralPremiumActiveView({
     required this.expiresAt,
     required this.isFemale,
     required this.onBackToProfile,
-    this.isTest = false,
   });
 
   final DateTime? expiresAt;
   final bool isFemale;
   final VoidCallback onBackToProfile;
-  final bool isTest;
 
   @override
   Widget build(BuildContext context) {
@@ -675,138 +737,38 @@ class _ReferralPremiumActiveView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.champagneGold.withValues(alpha: 0.18),
-                  AppColors.verifiedTeal.withValues(alpha: 0.10),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-              border: Border.all(color: AppColors.goldBorder, width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.champagneGold.withValues(alpha: 0.07),
-                  blurRadius: 28,
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.champagneGold.withValues(alpha: 0.14),
-                    border: Border.all(color: AppColors.goldBorder, width: 1.5),
-                  ),
-                  child: Icon(
-                    Icons.workspace_premium_rounded,
-                    color: AppColors.champagneGold,
-                    size: 38,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.space16),
-                UiText(
-                  isTest
-                      ? context.uiCopy('Test Premium is active')
-                      : l10n.referral_premiumActiveTitle,
-                  style: AppTypography.screenTitle.copyWith(fontSize: 26),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppDimensions.space8),
-                UiText(
-                  remainingLabel,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColors.verifiedTeal,
-                    fontSize: 18,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                if (expiryLabel != null) ...[
-                  const SizedBox(height: 4),
-                  UiText(
-                    l10n.referral_premiumEndsAt(expiryLabel),
-                    style: AppTypography.caption,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space20),
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            decoration: BoxDecoration(
-              color: AppColors.verifiedTeal.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-              border: Border.all(
-                color: AppColors.verifiedTeal.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.check_circle_rounded,
-                    color: AppColors.verifiedTeal, size: 22),
-                const SizedBox(width: AppDimensions.space12),
-                Expanded(
-                  child: UiText(
-                    isTest
-                        ? context.uiCopy(
-                            'Temporary owner-supervised access. No purchase, renewal or referral reward was created.',
-                          )
-                        : l10n.referral_premiumNoPayment,
-                    style: AppTypography.bodyMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space24),
-          PremiumIncludedFeatures(isFemale: isFemale, isSmallScreen: false),
-          const SizedBox(height: AppDimensions.space24),
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceGlass,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.shield_outlined,
-                    color: AppColors.champagneGold, size: 21),
-                const SizedBox(width: AppDimensions.space12),
-                Expanded(
-                  child: UiText(
-                    isTest
-                        ? context.uiCopy(
-                            'All Premium feature gates are enabled for testing until this countdown ends or the grant is revoked.',
-                          )
-                        : l10n.referral_premiumPlansAfter,
-                    style: AppTypography.caption,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space24),
-          SizedBox(
-            height: AppDimensions.buttonHeight,
-            child: ElevatedButton.icon(
+          Row(children: [
+            Icon(Icons.card_giftcard_rounded,
+                size: 20, color: AppColors.champagneGold),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  UiText.verbatim(l10n.referral_premiumActiveTitle,
+                      style: AppTypography.bodyMedium),
+                  if (expiryLabel != null)
+                    UiText.verbatim(l10n.referral_premiumEndsAt(expiryLabel),
+                        style: AppTypography.caption),
+                  if (remaining != null)
+                    UiText.verbatim(remainingLabel,
+                        style: AppTypography.captionMedium),
+                ])),
+          ]),
+          const SizedBox(height: 12),
+          UiText.verbatim(l10n.referral_premiumNoPayment,
+              style: AppTypography.bodyMuted),
+          const SizedBox(height: 16),
+          PremiumIncludedFeatures(isFemale: isFemale, inline: true),
+          const SizedBox(height: 12),
+          UiText.verbatim(l10n.referral_premiumPlansAfter,
+              style: AppTypography.caption),
+          const SizedBox(height: 10),
+          TextButton(
               onPressed: onBackToProfile,
-              icon: const Icon(Icons.person_outline_rounded),
-              label: UiText(
-                l10n.referral_premiumBackToProfile,
-                style: AppTypography.button,
-              ),
-            ),
-          ),
+              child: UiText.verbatim(l10n.referral_premiumBackToProfile,
+                  style: AppTypography.bodyMedium
+                      .copyWith(color: AppColors.champagneGold))),
         ],
       ),
     );
@@ -1130,12 +1092,15 @@ class _PlanCard extends StatelessWidget {
 // Included Features
 class PremiumIncludedFeatures extends StatelessWidget {
   const PremiumIncludedFeatures(
-      {super.key, this.isFemale = false, this.isSmallScreen = false});
+      {super.key,
+      this.isFemale = false,
+      this.isSmallScreen = false,
+      this.inline = false});
+  final bool inline;
   final bool isFemale;
   final bool isSmallScreen;
 
   static const _maleFeatures = [
-    (Icons.all_inclusive_rounded, 'Unlimited profile browsing'),
     (Icons.favorite_rounded, '25 interests per day'),
     (Icons.chat_bubble_outline_rounded, 'Full messaging access'),
     (Icons.visibility_rounded, 'See everyone who viewed your profile'),
@@ -1145,10 +1110,7 @@ class PremiumIncludedFeatures extends StatelessWidget {
     (Icons.rocket_launch_outlined, 'One profile boost per week'),
   ];
 
-  // The 15-profiles-a-day limit applies to women too, and the daily-limit
-  // sheet sends them here, so unlimited browsing leads their list as well.
   static const _femaleFeatures = [
-    (Icons.all_inclusive_rounded, 'Unlimited profile browsing'),
     (Icons.favorite_rounded, '25 interests per day'),
     (Icons.hub_outlined, 'Mutual compatibility insights'),
     (Icons.bookmarks_outlined, 'Private shortlists, notes & reminders'),
@@ -1185,6 +1147,28 @@ class PremiumIncludedFeatures extends StatelessWidget {
   }
 
   Widget _list(BuildContext context, List<(IconData, String)> features) {
+    if (inline) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        UiText(context.uiCopy("WHAT'S INCLUDED"),
+            style: AppTypography.sectionLabel.copyWith(fontSize: 11)),
+        const SizedBox(height: 5),
+        for (final feature in features)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(children: [
+              Icon(feature.$1, color: AppColors.champagneGold, size: 17),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: UiText.verbatim(context.uiCopy(feature.$2),
+                      style: AppTypography.body
+                          .copyWith(fontSize: 14, height: 1.35))),
+            ]),
+          ),
+        Divider(height: 22, color: AppColors.cardBorder),
+        UiText.verbatim(BrowseText.free(context),
+            style: AppTypography.captionMedium),
+      ]);
+    }
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
@@ -1204,6 +1188,9 @@ class PremiumIncludedFeatures extends StatelessWidget {
           SizedBox(height: isSmallScreen ? 10 : 16),
           ...features.map((f) => _FeatureRow(
               icon: f.$1, label: f.$2, isSmallScreen: isSmallScreen)),
+          const Divider(),
+          UiText.verbatim(BrowseText.free(context),
+              style: AppTypography.bodyMuted),
         ],
       ),
     );

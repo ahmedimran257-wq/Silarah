@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -857,11 +846,6 @@
   "discovery_header_title": "<العلامة التجارية0/>",
   "discovery_label_interestSent": "تم إرسال الاهتمام ✓",
   "discovery_label_outsidePrefs": "شخص قد تتواصل معه",
-  "discovery_label_profilesRemaining": "{count} الملفات الشخصية المتبقية اليوم",
-  "discovery_limit_button": "الترقية الآن",
-  "discovery_limit_subtitle": "لقد تصفحت 15 ملفًا شخصيًا اليوم.\nقم بالترقية لفتح تصفح غير محدود.",
-  "discovery_limit_title": "تم الوصول إلى الحد اليومي",
-  "discovery_remaining_profiles": "{count} الملفات الشخصية المتبقية",
   "discovery_wildcard_label": "شخص قد تتواصل معه",
   "family_children_no": "لا",
   "family_children_yes": "نعم",

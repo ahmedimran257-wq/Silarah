@@ -296,14 +296,14 @@ class _NotificationTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Icon circle
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: iconColor.withValues(alpha: 0.15),
@@ -374,6 +374,7 @@ class _NotificationTile extends StatelessWidget {
         return Icons.schedule_rounded;
       case 'interest_expired':
         return Icons.history_toggle_off_rounded;
+      case 'pilot_reply':
       case 'new_message':
         return Icons.chat_bubble_rounded;
       case 'boost_ready':
@@ -428,6 +429,7 @@ class _NotificationTile extends StatelessWidget {
         return AppColors.expiryAmber;
       case 'interest_expired':
         return AppColors.slateMist;
+      case 'pilot_reply':
       case 'new_message':
         return AppColors.messageBlue;
       case 'boost_ready':
@@ -484,33 +486,25 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space24),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.cardBorder, width: 2),
-            ),
-            child: Icon(
-              Icons.notifications_none_rounded,
-              color: AppColors.slateMist,
-              size: 48,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space24),
-          UiText(
-            AppLocalizations.of(context).notifications_empty_title,
-            style: AppTypography.screenTitle.copyWith(fontSize: 20),
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          UiText(
-            AppLocalizations.of(context).notifications_empty_subtitle,
-            style: AppTypography.bodyMuted,
-          ),
-        ],
-      ),
+      child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.notifications_none_rounded,
+                  size: 28, color: AppColors.slateMist),
+              const SizedBox(height: 12),
+              UiText(
+                AppLocalizations.of(context).notifications_empty_title,
+                style: AppTypography.screenTitle.copyWith(fontSize: 20),
+              ),
+              const SizedBox(height: AppDimensions.space8),
+              UiText(
+                AppLocalizations.of(context).notifications_empty_subtitle,
+                style: AppTypography.bodyMuted,
+              ),
+            ],
+          )),
     );
   }
 }

@@ -13,9 +13,9 @@ export const metadata = { title: "Members" };
 
 const bulkFormId = "bulk-user-action";
 
-// The directory reports "test_premium" for members on staff-granted test
+// The directory reports "test_premium" for members on staff-granted
 // Premium who have no paid subscription.
-const planLabel: Record<string, string> = { none: "Free", test_premium: "Test Premium" };
+const planLabel: Record<string, string> = { none: "Free", test_premium: "Complimentary Premium" };
 
 function href(query: string, after?: string) {
   const params = new URLSearchParams();

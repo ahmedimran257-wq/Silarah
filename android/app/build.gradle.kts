@@ -92,6 +92,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            val stagingPilot = System.getenv("SILARAH_QA_PACKAGE") == "india-pilot"
+            if (stagingPilot) applicationIdSuffix = ".staging"
+            manifestPlaceholders["debugAppName"] = if (stagingPilot) "Silarah Staging" else "Silarah"
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(

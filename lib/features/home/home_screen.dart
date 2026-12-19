@@ -163,9 +163,21 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  DateTime? _leftAppAt;
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _leftAppAt = DateTime.now();
+    }
     if (state == AppLifecycleState.resumed) {
+      final away = _leftAppAt;
+      _leftAppAt = null;
+      if (away != null &&
+          DateTime.now().difference(away) >= const Duration(minutes: 2) &&
+          _currentTab == HomeTab.discover) {
+        unawaited(context.read<DiscoveryFeedCubit>().loadInitial(force: true));
+        return;
+      }
       _refreshTabData(_currentTab);
     }
   }

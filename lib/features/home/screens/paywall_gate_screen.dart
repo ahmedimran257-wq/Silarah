@@ -121,24 +121,7 @@ class _PaywallGateContent extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(height: 20),
-
-          // Product-specific premium seal rather than a generic lock screen.
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: AppColors.goldGlow,
-              border: Border.all(color: AppColors.goldBorder, width: 1.5),
-            ),
-            child: Icon(
-              Icons.workspace_premium_rounded,
-              color: AppColors.champagneGold,
-              size: 28,
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           UiText(
             forCalls
@@ -146,7 +129,7 @@ class _PaywallGateContent extends StatelessWidget {
                 : forFeature
                     ? 'Unlock Silarah Premium'
                     : 'Continue your conversation',
-            style: AppTypography.screenTitle.copyWith(fontSize: 22),
+            style: AppTypography.screenTitle.copyWith(fontSize: 20),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 10),
@@ -192,8 +175,8 @@ class _PaywallGateContent extends StatelessWidget {
             ),
           ] else if (forFeature) ...[
             const _PremiumProofRow(
-              icon: Icons.all_inclusive_rounded,
-              label: 'Unlimited profile browsing',
+              icon: Icons.favorite_rounded,
+              label: '25 interests per day',
             ),
             const SizedBox(height: 7),
             const _PremiumProofRow(

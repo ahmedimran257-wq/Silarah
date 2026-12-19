@@ -5,7 +5,7 @@
 //   • Skeleton loaders on initial load AND page-load-more
 //   • Filter bar (horizontal scrollable chips)
 //   • Every 10th card: "Someone you might connect with" label
-//   • Free-tier counter: "12 profiles remaining today"
+//   • Recent exposure, revisits and hidden cards are private to the viewer.
 //   • Dot indicator (max 7, sliding window)
 //   • Interest ceremony → cubit + overlay
 //   • Bookmark toggle with persistence via BookmarkService
@@ -42,11 +42,12 @@ import '../widgets/discovery_filter_bar.dart';
 import '../widgets/discovery_filter_sheet.dart';
 import '../widgets/interest_note_sheet.dart';
 import '../widgets/notification_bell_button.dart';
-import 'paywall_gate_screen.dart';
+import '../../../l10n/browse_copy.dart';
+import '../widgets/discovery_progress.dart';
 import '../widgets/viewed_profiles_button.dart';
 import 'profile_detail_screen.dart';
 import 'shortlist_screen.dart';
-import 'interests_screen.dart' show openChatForProfile;
+import 'chat_navigation.dart';
 import 'viewed_profiles_screen.dart';
 import '../../../core/router/home_tab.dart';
 
@@ -63,7 +64,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
     with AutomaticKeepAliveClientMixin {
   late final PageController _pageCtrl;
   int _currentPage = 0;
-  final Set<String> _recordedViewIds = {};
+  bool _changingCard = false;
   // Bookmarks now use profile IDs (String) for persistence
   Set<String> _bookmarked = {};
   final Set<String> _bookmarkWritesInFlight = <String>{};
@@ -71,6 +72,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   Timer? _rematchCountdownTimer;
   DateTime? _nextRematchCountdownTick;
   DiscoveryFilter? _lastObservedFilter;
+  String? _firstVisibleId;
 
   @override
   bool get wantKeepAlive => true;
@@ -78,10 +80,15 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   @override
   void initState() {
     super.initState();
-    _pageCtrl = PageController(viewportFraction: 0.88);
+    _pageCtrl = PageController(viewportFraction: 0.88, keepPage: false);
+    // The shell may have prefetched page one before this tab mounted.
+    final initial = context.read<DiscoveryFeedCubit>().state;
+    _lastObservedFilter = initial.activeFilter;
+    _firstVisibleId = initial.profiles.firstOrNull?.profile.id;
 
     // Trigger initial load after first frame so cubit is available
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<DiscoveryFeedCubit>().loadInitial();
       _loadBookmarks();
       _scheduleRematchCountdown(
@@ -139,16 +146,15 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   }
 
   void _onPageChanged(int page) {
-    _currentPage = page;
+    if (!mounted) return;
+    setState(() => _currentPage = page);
     // Trigger pagination when 2 cards from the end
     final feedState = context.read<DiscoveryFeedCubit>().state;
     final hidden = context.read<BlockReportCubit>().state.hiddenProfileIds;
     final profiles = feedState.profiles
         .where((entry) => !hidden.contains(entry.profile.id))
         .toList(growable: false);
-    if (page >= 0 && page < profiles.length) {
-      _recordVisibleProfileView(profiles[page].profile.id);
-    }
+
     final total = profiles.length;
     if (page >= total - 2 && feedState.status == FeedStatus.loaded) {
       context.read<DiscoveryFeedCubit>().loadMore();
@@ -191,18 +197,13 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   Future<void> _handleBookmark(int index, FeedProfile fp) async {
     final id = fp.profile.id;
     if (_bookmarkWritesInFlight.contains(id)) return;
-    // Saving lets the member read the full profile later, so it counts as a
-    // view, exactly like opening the card (the server requires it). Removing
-    // a saved profile never counts.
+    // Keep the server-side record used to authorize a saved profile.
     if (!_bookmarked.contains(id)) {
       _bookmarkWritesInFlight.add(id);
       final result = await _recordVisibleProfileView(id);
       _bookmarkWritesInFlight.remove(id);
       if (!mounted) return;
-      if (result == ProfileViewResult.limitReached) {
-        PaywallGateSheet.show(context, gate: PremiumGate.feature);
-        return;
-      }
+
       if (result == ProfileViewResult.unavailable) {
         _showProfileUnavailable();
         return;
@@ -270,10 +271,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   Future<void> _openProfile(FeedProfile fp) async {
     final result = await _recordVisibleProfileView(fp.profile.id);
     if (!mounted) return;
-    if (result == ProfileViewResult.limitReached) {
-      PaywallGateSheet.show(context, gate: PremiumGate.feature);
-      return;
-    }
+
     if (result == ProfileViewResult.unavailable) {
       _showProfileUnavailable();
       return;
@@ -291,18 +289,46 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
     if (mounted) await feed.recoverPublicPhotos(openedId: fp.profile.id);
   }
 
-  Future<ProfileViewResult> _recordVisibleProfileView(
-      String profileUserId) async {
-    if (_recordedViewIds.contains(profileUserId)) {
-      return ProfileViewResult.allowed;
+  Future<ProfileViewResult> _recordVisibleProfileView(String profileUserId) =>
+      context.read<DiscoveryFeedCubit>().recordProfileView(profileUserId);
+
+  void _switch(DiscoveryLane lane) {
+    _currentPage = 0;
+    unawaited(context.read<DiscoveryFeedCubit>().switchLane(lane));
+  }
+
+  Future<void> _toggleHidden(String id, DiscoveryLane lane) async {
+    if (_changingCard || !mounted) return;
+    final cubit = context.read<DiscoveryFeedCubit>();
+    if (cubit.state.lane != lane ||
+        !cubit.state.profiles.any((p) => p.profile.id == id)) {
+      return;
     }
-    final result = await context
-        .read<DiscoveryFeedCubit>()
-        .recordProfileView(profileUserId);
-    if (result == ProfileViewResult.allowed && mounted) {
-      _recordedViewIds.add(profileUserId);
+    _changingCard = true;
+    final restore = lane == DiscoveryLane.passed;
+    final ok = await cubit.trackCard(id, action: restore ? 'restore' : 'pass');
+    _changingCard = false;
+    if (!mounted) return;
+    if (!ok) {
+      _showProfileUnavailable();
+      return;
     }
-    return result;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: UiText.verbatim((restore
+              ? BrowseText.restored
+              : BrowseText.hiddenNotice)(context)),
+          action: restore
+              ? null
+              : SnackBarAction(
+                  label: BrowseText.restore(context),
+                  onPressed: () async {
+                    if (await cubit.trackCard(id, action: 'restore') &&
+                        mounted) {
+                      _switch(DiscoveryLane.fresh);
+                    }
+                  })));
   }
 
   // Build
@@ -346,7 +372,6 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
               current.kind != AccountStandingKind.unavailable &&
               previous.blocksDiscovery != current.blocksDiscovery,
           listener: (context, standing) {
-            _recordedViewIds.clear();
             _currentPage = 0;
             final feed = context.read<DiscoveryFeedCubit>();
             if (standing.blocksDiscovery) {
@@ -359,13 +384,21 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
       ],
       child: BlocConsumer<DiscoveryFeedCubit, DiscoveryFeedState>(
         listenWhen: (previous, current) =>
+            previous.lane != current.lane ||
+            (previous.status == FeedStatus.refreshing &&
+                current.status == FeedStatus.loaded) ||
             previous.activeFilter != current.activeFilter ||
             previous.profiles != current.profiles,
         listener: (context, state) {
-          if (_lastObservedFilter != state.activeFilter) {
+          if (_lastObservedFilter != state.activeFilter ||
+              state.status == FeedStatus.loading ||
+              (state.status == FeedStatus.loaded &&
+                  state.profiles.isNotEmpty &&
+                  _firstVisibleId != state.profiles.first.profile.id)) {
             _lastObservedFilter = state.activeFilter;
             _currentPage = 0;
           }
+          _firstVisibleId = state.profiles.firstOrNull?.profile.id;
           _scheduleRematchCountdown(state.profiles);
           if (_currentPage >= state.profiles.length &&
               state.profiles.isNotEmpty) {
@@ -388,11 +421,17 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
             );
           }
           final restricted = access.restricted;
+          final visible = feedState.profiles
+              .where((p) => !hiddenProfileIds.contains(p.profile.id))
+              .toList();
+          final lane = feedState.lane;
+          final cardId = _currentPage < visible.length
+              ? visible[_currentPage].profile.id
+              : null;
           return RefreshIndicator(
             color: AppColors.champagneGold,
             backgroundColor: AppColors.obsidianNight,
             onRefresh: () async {
-              _recordedViewIds.clear();
               await context.read<DiscoveryFeedCubit>().loadInitial(force: true);
             },
             child: CustomScrollView(
@@ -408,45 +447,46 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
                     ),
                     child: Row(
                       children: [
-                        // The wordmark is the logo: it keeps its size at
-                        // large system text sizes so the counter beside it
-                        // still has room (it collapsed to an empty pill).
-                        UiText('سيلارا',
-                            textScaler: TextScaler.noScaling,
-                            style:
-                                AppTypography.wordmark.copyWith(fontSize: 26)),
-                        const SizedBox(width: AppDimensions.space8),
-                        UiText('SILARAH',
-                            textScaler: TextScaler.noScaling,
-                            style: AppTypography.wordmark),
-                        const SizedBox(width: AppDimensions.space8),
-                        // Free-tier counter badge. It takes the leftover
-                        // width so long translations shrink instead of
-                        // pushing the header buttons off narrow screens.
-                        Expanded(
-                          child: Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: !restricted &&
-                                    (feedState.status == FeedStatus.loaded ||
-                                        feedState.status ==
-                                            FeedStatus.refreshing ||
-                                        feedState.status ==
-                                            FeedStatus.loadingMore) &&
-                                    feedState.dailyLimit < 1000000
-                                ? _FreeTierCounter(
-                                    remaining: feedState.remainingToday)
-                                : const SizedBox.shrink(),
-                          ),
-                        ),
-                        const SizedBox(width: AppDimensions.space8),
-                        if (!restricted) ...[
-                          ViewedProfilesButton(
-                            highlighted: feedState.profilesViewedToday > 0 ||
-                                _recordedViewIds.isNotEmpty,
-                          ),
-                          const SizedBox(width: AppDimensions.space8),
+                        if (lane == DiscoveryLane.fresh)
+                          Expanded(
+                              child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(children: [
+                                        UiText('سيلارا',
+                                            textScaler: TextScaler.noScaling,
+                                            style: AppTypography.wordmark
+                                                .copyWith(fontSize: 26)),
+                                        const SizedBox(
+                                            width: AppDimensions.space8),
+                                        UiText('SILARAH',
+                                            textScaler: TextScaler.noScaling,
+                                            style: AppTypography.wordmark),
+                                      ]))))
+                        else ...[
+                          BackButton(
+                              onPressed: () => _switch(DiscoveryLane.fresh)),
+                          Expanded(
+                              child: UiText.verbatim(
+                                  (lane == DiscoveryLane.revisit
+                                      ? BrowseText.revisit
+                                      : BrowseText.hidden)(context),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.body)),
                         ],
-                        _NotificationButton(),
+                        if (!restricted) ...[
+                          const ViewedProfilesButton(highlighted: false),
+                          _NotificationButton(),
+                          DiscoveryOptions(
+                              lane: lane,
+                              onSwitch: _switch,
+                              onHide: cardId == null ||
+                                      feedState.status != FeedStatus.loaded
+                                  ? null
+                                  : () => _toggleHidden(cardId, lane)),
+                        ],
                       ],
                     ),
                   ),
@@ -499,17 +539,16 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
       return _InitialShimmer();
     }
 
-    final isLimited =
-        feedState.isFreeTierLimitReached && feedState.dailyLimit < 1000000;
-
-    if (isLimited) {
-      return _FreeTierLimitReached(
-        onUpgrade: () =>
-            PaywallGateSheet.show(context, gate: PremiumGate.feature),
-      );
-    }
-
+    final cubit = context.read<DiscoveryFeedCubit>();
+    Widget finish() => DiscoveryFinish(
+        lane: feedState.lane,
+        onSwitch: _switch,
+        onAdjust: () =>
+            showDiscoveryFilterSheet(context, initial: feedState.activeFilter));
     if (feedState.status == FeedStatus.empty) {
+      if (feedState.lane != DiscoveryLane.fresh) {
+        return finish();
+      }
       return _EmptyFeed(filter: feedState.activeFilter);
     }
 
@@ -531,6 +570,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
     }
     final isLoadingMore = feedState.status == FeedStatus.loadingMore;
 
+    final done = !feedState.hasMore && feedState.lane == DiscoveryLane.fresh;
     final itemCount = profiles.length + (isLoadingMore ? 1 : 0);
 
     final carousel = PageView.builder(
@@ -550,7 +590,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
         final p = fp.profile;
         final action = _profileAction(index, fp, interests, canMessage);
 
-        return _scaledCard(
+        final card = _scaledCard(
           index,
           _cardPadding(
             child: Stack(
@@ -572,8 +612,11 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
                   isPhotoPrivate: p.isPhotoPrivate,
                   isVerified: p.isVerified,
                   isGuardianManaged: p.isGuardianProfile,
-                  lastActiveLabel:
-                      _localizedLastActive(context, fp.lastActiveAt),
+                  lastActiveLabel: cubit.isEarlier(p.id)
+                      ? BrowseText.earlier(context)
+                      : cubit.isUpdated(p.id)
+                          ? BrowseText.updated(context)
+                          : _localizedLastActive(context, fp.lastActiveAt),
                   isFocused: true, // Scale handled externally now
                   cardScale: 1,
                   isBookmarked: _bookmarked.contains(p.id),
@@ -612,11 +655,31 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
             ),
           ),
         );
+        // Keep the last card visible. A restart is explicit, never a loop.
+        if (!done || index != profiles.length - 1 || profiles.length == 1) {
+          return card;
+        }
+        return Column(children: [
+          Expanded(child: card),
+          TextButton.icon(
+              onPressed: () {
+                if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
+              },
+              icon: const Icon(Icons.replay_rounded, size: 18),
+              label: UiText.verbatim(BrowseText.restart(context)))
+        ]);
       },
     );
     return Stack(
       children: [
-        carousel,
+        DiscoveryExposure(
+            profileId: feedState.lane == DiscoveryLane.fresh &&
+                    (feedState.status == FeedStatus.loaded || isLoadingMore) &&
+                    _currentPage < profiles.length
+                ? profiles[_currentPage].profile.id
+                : null,
+            onSeen: (id) => cubit.trackCard(id),
+            child: carousel),
         if (feedState.status == FeedStatus.refreshing)
           Positioned(
             top: 0,
@@ -876,58 +939,6 @@ class _WildCardLabel extends StatelessWidget {
   }
 }
 
-// Free-Tier Counter Badge
-class _FreeTierCounter extends StatelessWidget {
-  const _FreeTierCounter({required this.remaining});
-  final int remaining;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    // Shrinks as a whole when the header is tight (large text on a narrow
-    // phone) instead of ellipsizing its text away inside an empty pill.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Tooltip(
-          message: l10n.discovery_remaining_profiles(remaining.toString()),
-          triggerMode: TooltipTriggerMode.tap,
-          excludeFromSemantics: true,
-          child: _counterPill(context, l10n)),
-    );
-  }
-
-  Widget _counterPill(BuildContext context, AppLocalizations l10n) {
-    return AnimatedContainer(
-      duration: AppDimensions.durationTransition,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space10,
-        vertical: AppDimensions.space4,
-      ),
-      decoration: BoxDecoration(
-        color: remaining <= 3
-            ? AppColors.errorRed.withValues(alpha: 0.15)
-            : AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusChip),
-        border: Border.all(
-          color: remaining <= 3 ? AppColors.errorRed : AppColors.cardBorder,
-        ),
-      ),
-      // Short on screen ("15 left") so it fits beside the header buttons in
-      // every language; screen readers still hear the full sentence.
-      child: UiText.verbatim(
-        context.uiCopyWith('{count} left', {'count': remaining}),
-        semanticsLabel: l10n.discovery_remaining_profiles(remaining.toString()),
-        maxLines: 1,
-        softWrap: false,
-        style: AppTypography.caption.copyWith(
-          color: remaining <= 3 ? AppColors.errorRed : AppColors.slateMist,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
-}
-
 // Notification Button
 class _NotificationButton extends StatelessWidget {
   @override
@@ -964,6 +975,24 @@ class _EmptyFeed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<DiscoveryFeedCubit>();
+    if (!filter.isAcrossIndia) {
+      return Center(
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                UiText.verbatim(BrowseText.empty(context),
+                    style: AppTypography.screenTitle,
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(
+                    onPressed: () => cubit.applyFilter(filter.acrossIndia()),
+                    child: UiText.verbatim(BrowseText.allIndia(context))),
+                TextButton(
+                    onPressed: () =>
+                        showDiscoveryFilterSheet(context, initial: filter),
+                    child: UiText.verbatim(BrowseText.adjust(context))),
+              ])));
+    }
     return DiscoveryEmptyState(
       filter: filter,
       onRefresh: () => cubit.loadInitial(force: true),
@@ -974,78 +1003,6 @@ class _EmptyFeed extends StatelessWidget {
         scrollToSection: section,
       ),
       onViewHistory: () => ViewedProfilesScreen.open(context),
-    );
-  }
-}
-
-// M9: Free-Tier Browse Limit
-class _FreeTierLimitReached extends StatelessWidget {
-  const _FreeTierLimitReached({required this.onUpgrade});
-  final VoidCallback onUpgrade;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.space40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: AppColors.champagneGold.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.goldBorder),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.goldGlow,
-                    blurRadius: 24,
-                    spreadRadius: 4,
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.lock_clock_rounded,
-                color: AppColors.champagneGold,
-                size: 44,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space28),
-            UiText(
-              l10n.discovery_limit_title,
-              style: AppTypography.screenTitle.copyWith(fontSize: 22),
-            ),
-            const SizedBox(height: AppDimensions.space12),
-            UiText(
-              l10n.discovery_limit_subtitle,
-              style: AppTypography.bodyMuted,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppDimensions.space24),
-            GestureDetector(
-              onTap: onUpgrade,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.space24,
-                  vertical: AppDimensions.space14,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.champagneGold,
-                  borderRadius:
-                      BorderRadius.circular(AppDimensions.radiusButton),
-                ),
-                child: UiText(l10n.discovery_limit_button,
-                    style: AppTypography.button),
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            const SeeViewedProfilesAction(),
-          ],
-        ),
-      ),
     );
   }
 }

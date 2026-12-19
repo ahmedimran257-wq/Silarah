@@ -1098,8 +1098,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'يجب أن يكون عمرك 18 عامًا أو أكثر لاستخدام سيلارا. ونحن نتطلع إلى الترحيب بك بعد ذلك.',
       'You\'re all caught up': 'أنتم جميعًا محاصرون',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'لقد تصفحت 15 ملفًا شخصيًا اليوم.\nقم بالترقية لفتح تصفح غير محدود.',
       'You\'ve seen everyone nearby': 'لقد رأيت الجميع في مكان قريب',
       'Your Islamic identity': 'هويتك الإسلامية',
       'Your background': 'الخلفية الخاصة بك',
@@ -2160,8 +2158,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Silarah ব্যবহার করার জন্য আপনার বয়স 18 বা তার বেশি হতে হবে। আমরা তখন আপনাকে স্বাগত জানাতে উন্মুখ।',
       'You\'re all caught up': 'আপনি সব ধরা হয়েছে',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'আপনি আজ 15টি প্রোফাইল ব্রাউজ করেছেন।\nআনলিমিটেড ব্রাউজিং আনলক করতে আপগ্রেড করুন।',
       'You\'ve seen everyone nearby': 'আপনি কাছাকাছি সবাইকে দেখেছেন',
       'Your Islamic identity': 'আপনার ইসলামিক পরিচয়',
       'Your background': 'আপনার পটভূমি',
@@ -3231,8 +3227,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Sie müssen mindestens 18 Jahre alt sein, um Silarah verwenden zu können. Wir freuen uns, Sie dann bei uns begrüßen zu dürfen.',
       'You\'re all caught up': 'Ihr seid alle beschäftigt',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'Sie haben heute 15 Profile durchsucht.\nFühren Sie ein Upgrade durch, um unbegrenztes Surfen freizuschalten.',
       'You\'ve seen everyone nearby': 'Du hast jeden in der Nähe gesehen',
       'Your Islamic identity': 'Ihre islamische Identität',
       'Your background': 'Dein Hintergrund',
@@ -4308,8 +4302,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Vous devez avoir 18 ans ou plus pour utiliser Silarah. Nous nous réjouissons alors de vous accueillir.',
       'You\'re all caught up': 'Vous êtes tous rattrapés',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'Vous avez parcouru 15 profils aujourd\'hui.\nMettez à niveau pour débloquer une navigation illimitée.',
       'You\'ve seen everyone nearby': 'Vous avez vu tout le monde à proximité',
       'Your Islamic identity': 'Votre identité islamique',
       'Your background': 'Votre parcours',
@@ -5376,8 +5368,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Silarah का उपयोग करने के लिए आपकी आयु 18 वर्ष या उससे अधिक होनी चाहिए। हम तब आपका स्वागत करने के लिए उत्सुक हैं।',
       'You\'re all caught up': 'आप सब फंस गए हैं',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'आपने आज 15 प्रोफ़ाइलें ब्राउज़ कीं।\nअसीमित ब्राउज़िंग अनलॉक करने के लिए अपग्रेड करें।',
       'You\'ve seen everyone nearby': 'आपने सभी को आस-पास देखा है',
       'Your Islamic identity': 'आपकी इस्लामी पहचान',
       'Your background': 'आपकी पृष्ठभूमि',
@@ -6444,8 +6434,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Anda harus berusia 18 tahun ke atas untuk menggunakan Silarah. Kami menantikan kedatangan Anda pada saat itu.',
       'You\'re all caught up': 'Anda semua terjebak',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'Anda telah menjelajahi 15 profil hari ini.\nTingkatkan untuk membuka kunci penjelajahan tanpa batas.',
       'You\'ve seen everyone nearby':
           'Anda telah melihat semua orang di sekitar',
       'Your Islamic identity': 'Identitas Islam Anda',
@@ -7517,8 +7505,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Anda mesti berumur 18 tahun ke atas untuk menggunakan Silarah. Kami tidak sabar-sabar untuk mengalu-alukan anda.',
       'You\'re all caught up': 'Anda semua terperangkap',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'Anda telah menyemak imbas 15 profil hari ini.\nTingkatkan untuk membuka kunci penyemakan imbas tanpa had.',
       'You\'ve seen everyone nearby':
           'Anda telah melihat semua orang yang berdekatan',
       'Your Islamic identity': 'Identiti Islam anda',
@@ -8577,8 +8563,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Silarah\'ı kullanabilmek için 18 yaşında veya daha büyük olmanız gerekir. O zaman sizi ağırlamayı sabırsızlıkla bekliyoruz.',
       'You\'re all caught up': 'Hepiniz yakalandınız',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'Bugün 15 profile göz attınız.\nSınırsız taramanın kilidini açmak için yükseltin.',
       'You\'ve seen everyone nearby': 'Yakındaki herkesi gördün',
       'Your Islamic identity': 'İslami Kimliğiniz',
       'Your background': 'Geçmişiniz',
@@ -9640,8 +9624,6 @@ class UiCopy {
       'You must be 18 or older to use Silarah. We look forward to welcoming you then.':
           'Silarah استعمال کرنے کے لیے آپ کی عمر 18 سال یا اس سے زیادہ ہونی چاہیے۔ تب ہم آپ کا استقبال کرنے کے منتظر ہیں۔',
       'You\'re all caught up': 'آپ سب پکڑے گئے ہیں۔',
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.':
-          'آپ نے آج 15 پروفائلز براؤز کیے ہیں۔\nلامحدود براؤزنگ کو غیر مقفل کرنے کے لیے اپ گریڈ کریں۔',
       'You\'ve seen everyone nearby': 'آپ نے آس پاس کے سبھی لوگوں کو دیکھا ہے۔',
       'Your Islamic identity': 'آپ کی اسلامی شناخت',
       'Your background': 'آپ کا پس منظر',

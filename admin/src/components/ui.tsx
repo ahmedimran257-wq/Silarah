@@ -94,7 +94,7 @@ const toneByStatus: Record<string, string> = {
 export function StatusPill({ status, label }: { status: string; label?: string }) {
   const key = status.toLowerCase();
   const tone = toneByStatus[key] ?? "plain";
-  return <span className={`pill ${tone}`}>{label ?? status.replaceAll("_", " ")}</span>;
+  return <span className={`pill ${tone}`}>{label ?? (key === "test_premium" ? "Complimentary Premium" : status.replaceAll("_", " "))}</span>;
 }
 
 const dateTime = new Intl.DateTimeFormat("en-IN", {

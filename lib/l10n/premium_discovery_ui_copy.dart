@@ -3,6 +3,8 @@
 /// directly in [UiCopy].
 const premiumDiscoveryUiCopy = <String, Map<String, String>>{
   'ar': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'يمكنك اختيار خطة مدفوعة بعد انتهاء الفترة المجانية.',
     'India': 'الهند',
     'Choose a place': 'اختر مكانًا',
     'Search for a city or village': 'ابحث عن مدينة أو قرية',
@@ -51,6 +53,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'كل الهند والولاية والمدينة وفلاتر الثقة',
   },
   'bn': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'বিনামূল্যের মেয়াদ শেষ হলে আপনি পেইড প্ল্যান বেছে নিতে পারবেন।',
     'India': 'ভারত',
     'Choose a place': 'জায়গা বেছে নিন',
     'Search for a city or village': 'শহর বা গ্রাম খুঁজুন',
@@ -99,6 +103,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'সমগ্র ভারত, রাজ্য, শহর ও ট্রাস্ট ফিল্টার',
   },
   'de': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'Nach dem Ende deines kostenlosen Zugangs kannst du ein kostenpflichtiges Abo wählen.',
     'India': 'Indien',
     'Choose a place': 'Ort auswählen',
     'Search for a city or village': 'Stadt oder Dorf suchen',
@@ -149,6 +155,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'Ganz Indien, Bundesstaat, Stadt und Vertrauensfilter',
   },
   'fr': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'Vous pourrez choisir une offre payante à la fin de votre accès gratuit.',
     'India': 'Inde',
     'Choose a place': 'Choisir un lieu',
     'Search for a city or village': 'Rechercher une ville ou un village',
@@ -200,6 +208,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         "Toute l'Inde, État, ville et filtres de confiance",
   },
   'hi': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'निःशुल्क अवधि समाप्त होने के बाद आप सशुल्क प्लान चुन सकते हैं।',
     'India': 'भारत',
     'Choose a place': 'जगह चुनें',
     'Search for a city or village': 'शहर या गाँव खोजें',
@@ -249,6 +259,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'पूरा भारत, राज्य, शहर और ट्रस्ट फ़िल्टर',
   },
   'id': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'Anda bisa memilih paket berbayar setelah masa gratis berakhir.',
     'India': 'India',
     'Choose a place': 'Pilih tempat',
     'Search for a city or village': 'Cari kota atau desa',
@@ -298,6 +310,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'Seluruh India, negara bagian, kota, dan filter kepercayaan',
   },
   'ms': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'Anda boleh memilih pelan berbayar selepas tempoh percuma tamat.',
     'India': 'India',
     'Choose a place': 'Pilih tempat',
     'Search for a city or village': 'Cari bandar atau kampung',
@@ -348,6 +362,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'Seluruh India, negeri, bandar dan penapis kepercayaan',
   },
   'tr': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'Ücretsiz erişiminiz sona erdiğinde ücretli bir plan seçebilirsiniz.',
     'India': 'Hindistan',
     'Choose a place': 'Yer seçin',
     'Search for a city or village': 'Şehir veya köy ara',
@@ -397,6 +413,8 @@ const premiumDiscoveryUiCopy = <String, Map<String, String>>{
         'Tüm Hindistan, eyalet, şehir ve güven filtreleri',
   },
   'ur': {
+    'You can choose a paid plan once your complimentary access ends.':
+        'مفت مدت ختم ہونے پر آپ ادائیگی والا پلان منتخب کر سکتے ہیں۔',
     'India': 'بھارت',
     'Choose a place': 'جگہ منتخب کریں',
     'Search for a city or village': 'شہر یا گاؤں تلاش کریں',

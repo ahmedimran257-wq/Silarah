@@ -51,6 +51,7 @@ opencode.json
 /tmp_hardcoded.txt
 /firebase-debug.log
 /supabase/.temp/
+/android/app/src/debug/google-services.json
 
 # Local device-test captures and Android UI hierarchy dumps.
 /*.png

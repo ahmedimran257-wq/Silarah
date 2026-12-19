@@ -428,26 +428,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'कोई ऐसा व्यक्ति जिसके साथ आप जुड़ सकते हैं';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return '$count प्रोफ़ाइल आज शेष हैं';
-  }
-
-  @override
-  String get discovery_limit_button => 'अभी अपग्रेड करें';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'आपने आज 15 प्रोफ़ाइलें ब्राउज़ कीं।\nअसीमित ब्राउज़िंग अनलॉक करने के लिए अपग्रेड करें।';
-
-  @override
-  String get discovery_limit_title => 'दैनिक सीमा पूरी हो गई';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count प्रोफ़ाइल शेष हैं';
-  }
-
-  @override
   String get discovery_wildcard_label =>
       'कोई ऐसा व्यक्ति जिसके साथ आप जुड़ सकते हैं';
 

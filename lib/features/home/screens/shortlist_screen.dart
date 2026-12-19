@@ -191,15 +191,11 @@ class _ShortlistScreenState extends State<ShortlistScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      AppColors.champagneGold.withValues(alpha: 0.16),
-                      AppColors.verifiedTeal.withValues(alpha: 0.08),
-                    ]),
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusCard),
-                    border: Border.all(color: AppColors.goldBorder),
+                    color: AppColors.surfaceGlass,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,41 +313,33 @@ class _LockedShortlist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceGlass,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            border: Border.all(color: AppColors.goldBorder),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.bookmarks_outlined,
-                  color: AppColors.champagneGold, size: 42),
-              const SizedBox(height: 14),
-              UiText(context.uiCopy('Plan privately with Premium'),
-                  style: AppTypography.userName.copyWith(fontSize: 24),
-                  textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              UiText(
-                context.uiCopy(
-                    'Organize saved profiles, add private family notes and set gentle follow-up reminders.'),
-                style: AppTypography.bodyMedium.copyWith(height: 1.5),
-                textAlign: TextAlign.center,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.bookmarks_outlined,
+                color: AppColors.champagneGold, size: 24),
+            const SizedBox(height: 14),
+            UiText(context.uiCopy('Plan privately with Premium'),
+                style: AppTypography.userName.copyWith(fontSize: 19),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            UiText(
+              context.uiCopy(
+                  'Organize saved profiles, add private family notes and set gentle follow-up reminders.'),
+              style: AppTypography.bodyMedium.copyWith(height: 1.5),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: onUpgrade,
+                child: UiText(context.uiCopy('Explore Premium')),
               ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: onUpgrade,
-                  child: UiText(context.uiCopy('Explore Premium')),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -409,8 +397,8 @@ class _ShortlistProfileCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               child: profile.photoUrl == null
                   ? Container(
-                      width: 76,
-                      height: 92,
+                      width: 60,
+                      height: 74,
                       color: AppColors.surfaceGlassHover,
                       child: Icon(Icons.person_outline_rounded,
                           color: AppColors.slateMist),
@@ -418,8 +406,8 @@ class _ShortlistProfileCard extends StatelessWidget {
                   : SilarahBlurImage(
                       imageUrl: profile.photoUrl!,
                       blurhash: profile.blurhash,
-                      width: 76,
-                      height: 92,
+                      width: 60,
+                      height: 74,
                     ),
             ),
           ),

@@ -10,6 +10,10 @@
 // Bottom: "Clear All" + "Apply Filters" buttons.
 // Presented through Silarah's shared modal route from discovery filter chips.
 import 'package:silarah/l10n/ui_copy.dart';
+import 'package:silarah/l10n/member_copy.dart';
+import '../../../core/services/supabase_service.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import 'package:silarah/features/pilot/search_alerts.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -74,11 +78,167 @@ class DiscoveryFilterSheet extends StatefulWidget {
   State<DiscoveryFilterSheet> createState() => _DiscoveryFilterSheetState();
 }
 
-class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
+class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet>
+    with WidgetsBindingObserver {
   late DiscoveryFilter _draft;
   bool _loadingPresets = true;
   bool _saving = false;
   List<FilterPreset> _presets = [];
+  final _alerts = SearchAlerts();
+  Map<String, dynamic> _filters(FilterPreset p) =>
+      context.read<DiscoveryFeedCubit>().savedAlertFilters(p.filter);
+  bool _checkingAlerts = false;
+  bool _alertLoadFailed = false;
+  final _cityLabels = <String, String>{};
+  List<Map<String, dynamic>> _otherAlerts() {
+    if (_loadingPresets || !_alerts.ready) return const [];
+    return _alerts.unmatched(_presets.map(_filters));
+  }
+
+  Future<void> _readAlerts() async {
+    if (_checkingAlerts || _saving || !mounted) return;
+    setState(() => _checkingAlerts = true);
+    try {
+      await _alerts.refresh();
+      if (!mounted) return;
+      setState(() => _alertLoadFailed = false);
+    } catch (_) {
+      if (mounted) setState(() => _alertLoadFailed = true);
+    } finally {
+      if (mounted) setState(() => _checkingAlerts = false);
+    }
+    if (mounted) await _resolveAlertCities();
+  }
+
+  Future<void> _resolveAlertCities() async {
+    final ids = _otherAlerts()
+        .map((f) => int.tryParse('${f['city_id']}'))
+        .whereType<int>()
+        .where((id) => !_cityLabels.containsKey('$id'))
+        .toSet();
+    if (ids.isEmpty) return;
+    try {
+      final cities = await SupabaseService.client
+          .from('cities')
+          .select('id,name')
+          .inFilter('id', ids.toList());
+      if (mounted && _alerts.ready) {
+        setState(() {
+          for (final city in cities) {
+            _cityLabels['${city['id']}'] = city['name'] as String;
+          }
+        });
+      }
+    } catch (_) {
+      // The user must still be able to stop an alert if a city was retired.
+    }
+  }
+
+  Future<void> _stopOtherAlert(Map<String, dynamic> filters) async {
+    if (!mounted || _saving || !_alerts.ready) return;
+    setState(() => _saving = true);
+    try {
+      await _alerts.change(filters, false);
+    } catch (_) {
+      if (mounted) _feedback(AppLocalizations.of(context).search_failed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _describeAlert(Map<String, dynamic> filters) {
+    final l = AppLocalizations.of(context);
+    final state = filters['state_name'];
+    final city = filters['city_id'];
+    final distance = filters['max_distance_km'];
+    final values = <String>[
+      if (city != null) _cityLabels['$city'] ?? l.preview_city_label,
+      if (state != null) state.toString(),
+      if (distance != null)
+        context.uiCopyWith('Within {km} km', {'km': distance})
+      else if (city == null && state == null)
+        context.uiCopy(switch (filters['location_scope']) {
+          'same_city' => 'Same City',
+          'same_region' => 'Same State / Region',
+          _ => 'Across India'
+        }),
+      if (filters['age_min'] != null || filters['age_max'] != null)
+        '${l.preview_age_label} ${filters['age_min'] ?? '…'}–${filters['age_max'] ?? '…'}',
+      for (final entry in filters.entries)
+        if (entry.key == 'active_days' || entry.key == 'joined_days')
+          '${entry.key == 'active_days' ? l.search_recent : l.search_joined} · ${switch (entry.value) {
+            7 => l.search_week,
+            14 => l.search_fortnight,
+            _ => l.search_month
+          }}'
+        else if (entry.key == 'marriage_timeline')
+          switch (entry.value) {
+            'asap' => l.search_asap,
+            '6_months' => l.search_sixMonths,
+            '1_year' => l.search_year,
+            '2_plus_years' => l.search_twoYears,
+            _ => l.search_unsure
+          }
+        else if (entry.key == 'education_min' && entry.value is int)
+          context.uiCopy(educationLabelForRank(entry.value) ?? l.search_details)
+        else if (entry.key == 'willing_to_relocate')
+          '${l.search_relocate} · ${entry.value == 'open_to_discussion' ? l.search_discuss : context.uiCopy(entry.value == 'yes' ? 'Yes' : 'No')}'
+        else if (entry.key == 'has_children')
+          '${context.uiCopy('HAS CHILDREN')} · ${context.uiCopy(entry.value == 'yes' ? 'Yes' : 'No')}'
+        else if (const {
+          'sect',
+          'family_type',
+          'deen_level',
+          'trust_filter',
+          'living_expectation',
+          'gender_pref',
+          'quran_memorization',
+          'marital_status',
+          'community',
+          'mother_tongue'
+        }.contains(entry.key))
+          context.uiCopy(discoveryFacetLabel(entry.value.toString()))
+    ];
+    return values.join(' · ');
+  }
+
+  Future<bool> _changeAlert(FilterPreset p, bool? on) async {
+    if (_saving || !mounted) return false;
+    final filters = _filters(p);
+    setState(() => _saving = true);
+    try {
+      if (!_alerts.ready) await _alerts.refresh();
+      if (!mounted) return false;
+      if (on == true && !await confirmAlert(context, p.name)) return false;
+      if (!mounted) return false;
+      await _alerts.change(filters, on);
+      return true;
+    } catch (_) {
+      if (mounted) _feedback(AppLocalizations.of(context).search_failed);
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _bell(FilterPreset p) {
+    final key = alertKey(_filters(p));
+    final enabled = _alerts.enabled.containsKey(key);
+    return AlertBell(
+        name: p.name,
+        enabled: enabled,
+        fresh: _alerts.enabled[key] == true,
+        onToggle: _saving || _checkingAlerts
+            ? null
+            : () {
+                if (!_alerts.ready) {
+                  unawaited(_readAlerts());
+                } else {
+                  unawaited(_changeAlert(p, !enabled));
+                }
+              });
+  }
+
   bool _showSaveField = false;
   final _presetNameCtrl = TextEditingController();
   DiscoveryFilterOptions _options = DiscoveryFilterOptions.empty;
@@ -113,6 +273,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
     super.initState();
     _draft = widget.initial;
     _loadPresets();
+    if (pilotEnabled) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_readAlerts());
+    }
     _loadLiveOptions();
     _loadLaunchConfiguration();
     if (widget.scrollToSection != null) {
@@ -122,7 +286,13 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_readAlerts());
+  }
+
+  @override
   void dispose() {
+    if (pilotEnabled) WidgetsBinding.instance.removeObserver(this);
     _presetNameCtrl.dispose();
     super.dispose();
   }
@@ -135,8 +305,10 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
           _presets = presets;
           _loadingPresets = false;
         });
+        if (pilotEnabled) unawaited(_resolveAlertCities());
       }
     } catch (_) {
+      if (mounted) setState(() => _loadingPresets = false);
       if (mounted) _feedback(AppLocalizations.of(context).search_failed);
     }
   }
@@ -299,11 +471,19 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
     );
     if (confirmed == true && mounted) {
       final updated = List<FilterPreset>.from(_presets)..removeAt(index);
+      if (pilotEnabled &&
+          !updated.any((other) =>
+              alertKey(_filters(other)) == alertKey(_filters(preset)))) {
+        if (!await _changeAlert(preset, false) || !mounted) return;
+      }
       await _persist(updated);
     }
   }
 
   void _applyPreset(FilterPreset preset) {
+    if (pilotEnabled && _alerts.enabled[alertKey(_filters(preset))] == true) {
+      unawaited(_changeAlert(preset, null));
+    }
     setState(() {
       _choosingPlace = false;
       _draft = preset.filter.isAcrossIndia
@@ -683,18 +863,22 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
                       for (var i = 0; i < _presets.length; i++)
                         Padding(
                           padding: const EdgeInsetsDirectional.only(end: 8),
-                          child: InputChip(
-                            label: UiText.verbatim(_presets[i].name,
-                                style: AppTypography.chipLabel),
-                            avatar: Icon(Icons.bookmark_outline_rounded,
-                                size: 18, color: AppColors.champagneGold),
-                            backgroundColor: AppColors.surfaceGlass,
-                            deleteButtonTooltipMessage: l.search_remove,
-                            onPressed: _saving
-                                ? null
-                                : () => _applyPreset(_presets[i]),
-                            onDeleted: _saving ? null : () => _deletePreset(i),
-                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            InputChip(
+                              label: UiText.verbatim(_presets[i].name,
+                                  style: AppTypography.chipLabel),
+                              avatar: Icon(Icons.bookmark_outline_rounded,
+                                  size: 18, color: AppColors.champagneGold),
+                              backgroundColor: AppColors.surfaceGlass,
+                              deleteButtonTooltipMessage: l.search_remove,
+                              onPressed: _saving
+                                  ? null
+                                  : () => _applyPreset(_presets[i]),
+                              onDeleted:
+                                  _saving ? null : () => _deletePreset(i),
+                            ),
+                            if (pilotEnabled) _bell(_presets[i])
+                          ]),
                         ),
                     ]),
                   ),
@@ -722,7 +906,25 @@ class _DiscoveryFilterSheetState extends State<DiscoveryFilterSheet> {
               Expanded(
                 child: Builder(
                   builder: (context) {
+                    final other = pilotEnabled
+                        ? _otherAlerts()
+                        : const <Map<String, dynamic>>[];
                     final sections = <Widget>[
+                      if (pilotEnabled && _alertLoadFailed)
+                        TextButton.icon(
+                            icon: const Icon(Icons.refresh),
+                            label: UiText.verbatim(
+                                '${MemberCopy.alertLoadFailed(context)} ${l.common_button_retry}'),
+                            onPressed: _checkingAlerts || _saving
+                                ? null
+                                : _readAlerts),
+                      if (other.isNotEmpty)
+                        OtherSearchAlerts(
+                            alerts: other,
+                            describe: _describeAlert,
+                            onDisable: _saving || _checkingAlerts
+                                ? null
+                                : _stopOtherAlert),
                       group(
                           'location', l.search_location, Icons.place_outlined, {
                         'location',

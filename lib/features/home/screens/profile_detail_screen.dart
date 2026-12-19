@@ -10,6 +10,8 @@
 //   • Compatibility indicator: "You match N of their M preferences"
 //   • Sticky bottom bar: bookmark + gold "Send Interest"
 import 'package:silarah/l10n/ui_copy.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import 'package:silarah/features/pilot/profile_tools.dart';
 import 'package:silarah/l10n/premium_relationship_ui_copy.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -22,7 +24,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/models/discovery_profile.dart';
 import '../../../core/cubits/block_report/block_report_cubit.dart';
-import '../../../core/cubits/chat/chat_cubit.dart';
 import '../../../core/cubits/interests/interests_cubit.dart';
 import '../../../core/cubits/interests/interests_state.dart';
 import '../../../core/cubits/subscription/subscription_cubit.dart';
@@ -46,7 +47,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../widgets/interest_ceremony_overlay.dart';
 import '../widgets/interest_note_sheet.dart';
 import '../widgets/report_bottom_sheet.dart';
-import 'chat_screen.dart';
+import 'chat_navigation.dart';
 import 'paywall_gate_screen.dart';
 import 'shortlist_screen.dart';
 import '../../../core/router/home_tab.dart';
@@ -101,6 +102,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   late final ValueNotifier<_GallerySnapshot> _gallery;
   Timer? _rematchCountdownTimer;
 
+  PhotoAudience _audience = PhotoAudience.owner;
   int get _totalPhotos => _photoUrls.length;
 
   bool get _requiresPhotoAuthorization =>
@@ -479,48 +481,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     }
   }
 
-  Future<void> _openMatchedConversation() async {
-    final chatCubit = context.read<ChatCubit>();
-    final conversationId = await chatCubit.openOrCreateConversation(
-      widget.profile.id,
-      widget.profile.firstName,
-      widget.profile.lastNameInitial,
-    );
-    if (!mounted) return;
-    if (conversationId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: UiText(context
-            .uiCopy('Your conversation is still being prepared. Try again.')),
-      ));
-      return;
-    }
-    final access = await chatCubit.checkChatAccess(conversationId);
-    if (!mounted) return;
-    if (access.requiresSubscription) {
-      await PaywallGateSheet.show(context);
-      return;
-    }
-    if (!access.allowed) {
-      final message = switch (access.reason) {
-        ChatAccessReason.suspended =>
-          'Messaging is temporarily restricted on this account.',
-        ChatAccessReason.guardianApprovalRequired =>
-          'An active Guardian must approve this match before messaging opens. Your match remains safely saved.',
-        _ => 'This conversation is not available right now.',
-      };
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: UiText(context.uiCopy(message)),
-      ));
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatScreen(conversationId: conversationId),
-      ),
-    );
-  }
+  Future<void> _openMatchedConversation() =>
+      openChatForProfile(context, widget.profile);
 
   Future<void> _handleShare() async {
     HapticFeedback.selectionClick();
@@ -680,31 +642,47 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   // the opaque page so the route owns the entire movement.
                   background: HeroMode(
                     enabled: false,
-                    child: _PhotoCarousel(
-                      profile: p,
-                      controller: _photoController,
-                      photoUrls: _photoUrls,
-                      totalPhotos: _totalPhotos,
-                      currentPage: _photoPage,
-                      onPageChanged: (i) => setState(() => _photoPage = i),
-                      canViewPhotos: _canViewPhotos,
-                      privacy: _photoAccess?.privacy ??
-                          ProfilePhotoPrivacy.fromDatabase(
-                            p.effectivePhotoPrivacy,
+                    child: pilotEnabled &&
+                            widget.isOwnProfile &&
+                            !photoVisibleTo(p.effectivePhotoPrivacy, _audience)
+                        ? ColoredBox(
+                            color: AppColors.obsidianDeep,
+                            child: Center(
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                  Icon(Icons.lock_outline_rounded,
+                                      color: AppColors.champagneGold, size: 36),
+                                  const SizedBox(height: 8),
+                                  UiText.verbatim(PilotText.hidden(context),
+                                      style: AppTypography.body),
+                                ])))
+                        : _PhotoCarousel(
+                            profile: p,
+                            controller: _photoController,
+                            photoUrls: _photoUrls,
+                            totalPhotos: _totalPhotos,
+                            currentPage: _photoPage,
+                            onPageChanged: (i) =>
+                                setState(() => _photoPage = i),
+                            canViewPhotos: _canViewPhotos,
+                            privacy: _photoAccess?.privacy ??
+                                ProfilePhotoPrivacy.fromDatabase(
+                                  p.effectivePhotoPrivacy,
+                                ),
+                            requestStatus: _photoAccess?.requestStatus,
+                            accessLoading: _photoAccessLoading,
+                            requestUpdating: _photoRequestUpdating,
+                            accessError: _photoAccessError,
+                            onRequestAccess: _requestPhotoAccess,
+                            onCancelRequest: _cancelPhotoRequest,
+                            onRetryAccess: _loadPhotoAccessContext,
+                            isLoading: _isGalleryLoading,
+                            retryAt: _galleryRetryAt,
+                            onRetry: _loadAuthorizedGallery,
+                            onPhotoLoadError: _refreshExpiredPhoto,
+                            gallery: _gallery,
                           ),
-                      requestStatus: _photoAccess?.requestStatus,
-                      accessLoading: _photoAccessLoading,
-                      requestUpdating: _photoRequestUpdating,
-                      accessError: _photoAccessError,
-                      onRequestAccess: _requestPhotoAccess,
-                      onCancelRequest: _cancelPhotoRequest,
-                      onRetryAccess: _loadPhotoAccessContext,
-                      isLoading: _isGalleryLoading,
-                      retryAt: _galleryRetryAt,
-                      onRetry: _loadAuthorizedGallery,
-                      onPhotoLoadError: _refreshExpiredPhoto,
-                      gallery: _gallery,
-                    ),
                   ),
                 ),
               ),
@@ -730,7 +708,12 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                     const SizedBox(height: AppDimensions.space20),
 
                     // Compatibility indicator
-                    if (widget.isOwnProfile)
+                    if (widget.isOwnProfile && pilotEnabled)
+                      AudienceSelector(
+                          viewer: _audience,
+                          privacy: p.effectivePhotoPrivacy,
+                          onChange: (v) => setState(() => _audience = v))
+                    else if (widget.isOwnProfile)
                       _OwnProfilePreviewNotice(photoCount: _totalPhotos)
                     else
                       _CompatibilityIndicator(profile: p),

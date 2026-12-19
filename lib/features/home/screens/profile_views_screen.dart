@@ -427,8 +427,9 @@ class _PremiumViewerGate extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SilarahEntrance(child: _HiddenViewersPreview()),
-            const SizedBox(height: AppDimensions.space24),
+            Icon(Icons.visibility_outlined,
+                color: AppColors.champagneGold, size: 26),
+            const SizedBox(height: 12),
             SilarahEntrance(
               delay: const Duration(milliseconds: 80),
               child: UiText.verbatim(
@@ -458,75 +459,6 @@ class _PremiumViewerGate extends StatelessWidget {
                   icon: const Icon(Icons.workspace_premium_outlined),
                   label: UiText(context.uiCopy('Explore Premium')),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Three veiled members with a lock: who viewed you is waiting behind Premium.
-class _HiddenViewersPreview extends StatelessWidget {
-  const _HiddenViewersPreview();
-
-  @override
-  Widget build(BuildContext context) {
-    final gold = AppColors.premiumGold;
-    Widget face(double size, double strength) => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(AppColors.surfaceElevated, gold, 0.26 * strength)!,
-                Color.lerp(AppColors.surfaceElevated, gold, 0.08 * strength)!,
-              ],
-            ),
-            border: Border.all(
-              color: gold.withValues(alpha: 0.5 * strength),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: gold.withValues(alpha: 0.14 * strength),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Icon(
-            Icons.person_rounded,
-            size: size * 0.52,
-            color: gold.withValues(alpha: 0.55 * strength),
-          ),
-        );
-
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: 188,
-        height: 104,
-        child: Stack(
-          alignment: Alignment.topCenter,
-          children: [
-            Positioned(left: 0, top: 14, child: face(64, 0.6)),
-            Positioned(right: 0, top: 14, child: face(64, 0.6)),
-            face(88, 1),
-            Positioned(
-              bottom: 0,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surfaceElevated,
-                  border: Border.all(color: gold.withValues(alpha: 0.6)),
-                ),
-                child: Icon(Icons.lock_outline_rounded, size: 17, color: gold),
               ),
             ),
           ],
@@ -606,25 +538,14 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.space40),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(AppDimensions.space24),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.cardBorder, width: 2),
-                color: AppColors.surfaceGlass,
-              ),
-              child: Icon(
-                Icons.remove_red_eye_outlined,
-                color: AppColors.slateMist,
-                size: 48,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space24),
+            Icon(Icons.visibility_outlined,
+                size: 28, color: AppColors.slateMist),
+            const SizedBox(height: 12),
             UiText(
               context.uiCopy('No Views Yet'),
               style: AppTypography.screenTitle.copyWith(fontSize: 20),
@@ -676,7 +597,7 @@ class _ViewerTile extends StatelessWidget {
         onTap: onOpen,
         borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
         child: Container(
-          padding: const EdgeInsets.all(AppDimensions.space16),
+          padding: const EdgeInsets.all(AppDimensions.space12),
           decoration: BoxDecoration(
             color: AppColors.surfaceGlass,
             borderRadius: BorderRadius.circular(AppDimensions.radiusButton),

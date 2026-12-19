@@ -191,17 +191,16 @@ class CallMinutesCard extends StatelessWidget {
     // provisional balance can be zero even after a few seconds of talk.
     if (overview.settling) {
       return _frame(
-        accent: true,
         child: Semantics(
           liveRegion: true,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 108),
+            constraints: const BoxConstraints(minHeight: 52),
             child: Row(
               children: [
                 SizedBox(
-                  width: 64,
+                  width: 30,
                   child: Icon(Icons.hourglass_top_rounded,
-                      size: 30, color: AppColors.champagneGold),
+                      size: 20, color: AppColors.champagneGold),
                 ),
                 const SizedBox(width: AppDimensions.space16),
                 Expanded(
@@ -217,21 +216,12 @@ class CallMinutesCard extends StatelessWidget {
     return _premium(context);
   }
 
-  Widget _frame({required Widget child, bool accent = false}) => Container(
-        padding: const EdgeInsets.all(AppDimensions.space16),
+  Widget _frame({required Widget child}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-          gradient: LinearGradient(
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-            colors: [
-              AppColors.surfacePanelTop,
-              AppColors.surfaceGlass,
-            ],
-          ),
-          border: Border.all(
-              color: accent ? AppColors.goldBorder : AppColors.cardBorder),
-        ),
+            color: AppColors.surfaceGlass,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.cardBorder)),
         child: child,
       );
 
@@ -242,7 +232,6 @@ class CallMinutesCard extends StatelessWidget {
     final negative = overview.packMinutes < 0;
     final total = overview.availableMinutes;
     return _frame(
-      accent: true,
       child: Semantics(
         container: true,
         label: context
@@ -253,50 +242,19 @@ class CallMinutesCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SilarahProgressRing(
-                        value: granted == 0 ? 0 : included / granted,
-                        size: 64,
-                        strokeWidth: 4,
-                        trackColor: AppColors.progressBarBase,
-                      ),
-                      // The ring is a fixed picture: its number shrinks to fit
-                      // inside it at large text sizes. The same numbers are
-                      // spelled out beside it and in the card's label.
-                      ExcludeSemantics(
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                UiText.verbatim(
-                                  '$total',
-                                  style: AppTypography.screenTitle.copyWith(
-                                    fontSize: 20,
-                                    height: 1,
-                                    color: AppColors.pearlWhite,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                UiText('min',
-                                    style: AppTypography.caption
-                                        .copyWith(fontSize: 10, height: 1)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.space16),
+                ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 66),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: UiText.verbatim('$total',
+                              style: AppTypography.userName.copyWith(
+                                  fontSize: 22,
+                                  height: 1.15,
+                                  color: AppColors.champagneGold))),
+                      UiText('min', style: AppTypography.caption)
+                    ])),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,18 +347,8 @@ class CallMinutesCard extends StatelessWidget {
     return _frame(
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.goldGlow,
-              border: Border.all(color: AppColors.goldBorder),
-            ),
-            child: Icon(Icons.workspace_premium_rounded,
-                color: AppColors.champagneGold, size: 24),
-          ),
-          const SizedBox(width: AppDimensions.space14),
+          Icon(Icons.call_outlined, size: 20, color: AppColors.champagneGold),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1426,36 +1374,19 @@ class CallMinutesCardPlaceholder extends StatelessWidget {
     return ExcludeSemantics(
       child: SilarahBreathing(
         builder: (context, pulse) => Container(
-          padding: const EdgeInsets.all(AppDimensions.space16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: [AppColors.surfacePanelTop, AppColors.surfaceGlass],
-            ),
-            border: Border.all(color: AppColors.goldBorder),
-          ),
+              color: AppColors.surfaceGlass,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.cardBorder)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        width: 4,
-                        color: AppColors.champagneGold
-                            .withValues(alpha: .14 + pulse * .14),
-                      ),
-                    ),
-                    child: _GoldMark(pulse: pulse),
-                  ),
-                  const SizedBox(width: AppDimensions.space16),
+                  SilarahLoaderBar(
+                      width: 38, height: 24, opacity: .28 + pulse * .1),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

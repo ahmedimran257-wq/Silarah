@@ -33,7 +33,8 @@ void main() {
     PaywallGateSheet.show(context, gate: PremiumGate.feature);
     await tester.pumpAndSettle();
     expect(find.text('Unlock Silarah Premium'), findsOneWidget);
-    expect(find.text('Unlimited profile browsing'), findsOneWidget);
+    expect(find.text('Unlimited profile browsing'), findsNothing);
+    expect(find.text('25 interests per day'), findsOneWidget);
     expect(find.text('Continue your conversation'), findsNothing);
     // Only one Premium sheet may be open at a time; close it so the next
     // test starts clean.
@@ -66,14 +67,8 @@ void main() {
     final detail = read('lib/features/home/screens/profile_detail_screen.dart');
     final viewed =
         read('lib/features/home/screens/viewed_profiles_screen.dart');
-    // Daily view limit: opening a profile, saving a card, and the
-    // "Upgrade Now" button.
-    expect(
-      RegExp(r'PaywallGateSheet\.show\(context, gate: PremiumGate\.feature\)')
-          .allMatches(discovery)
-          .length,
-      3,
-    );
+    // Viewing, saving and revisiting cards remain available on the free plan.
+    expect(discovery, isNot(contains('PaywallGateSheet.show')));
     // Private shortlist and compatibility insights.
     expect(
       RegExp(r'PaywallGateSheet\.show\(context, gate: PremiumGate\.feature\)')
@@ -81,7 +76,8 @@ void main() {
           .length,
       2,
     );
-    expect(viewed, contains('gate: PremiumGate.feature'));
+    expect(viewed, isNot(contains('ProfileViewResult.limitReached')));
+    expect(viewed, contains('ProfileViewResult.unavailable'));
   });
 
   testWidgets('a man sees the Premium sheet for a Premium feature too',
@@ -109,7 +105,7 @@ void main() {
       expect(paid.canMessage('male'), isTrue);
     });
 
-    test('only a real daily limit opens the Premium sheet', () {
+    test('profile access never opens the Premium sheet', () {
       final cubit = read('lib/core/cubits/discovery/discovery_feed_cubit.dart');
       expect(cubit, contains('enum ProfileViewResult'));
       expect(cubit, contains('return ProfileViewResult.unavailable;'));
@@ -118,7 +114,7 @@ void main() {
         'lib/features/home/screens/viewed_profiles_screen.dart',
       ]) {
         final screen = read(path);
-        expect(screen, contains('result == ProfileViewResult.limitReached'),
+        expect(screen, isNot(contains('ProfileViewResult.limitReached')),
             reason: path);
         expect(screen, contains('result == ProfileViewResult.unavailable'),
             reason: path);
@@ -157,13 +153,15 @@ void main() {
               'onTap: () => openChatForProfile(context, profile.profile)'));
     });
 
-    test('women see unlimited browsing on the plans screen', () {
+    test('browsing is clearly free for both plans', () {
       final plans = read('lib/features/home/screens/subscription_screen.dart');
       final female = plans.substring(plans.indexOf('_femaleFeatures = ['));
       expect(
         female.substring(0, female.indexOf('];')),
-        contains('Unlimited profile browsing'),
+        isNot(contains('Unlimited profile browsing')),
       );
+      expect(plans, contains('BrowseText.free(context)'));
+      expect(plans, isNot(contains('Unlimited profile browsing')));
     });
 
     test('saving a Discover card counts as a view; unsaving never does', () {
@@ -202,27 +200,32 @@ void main() {
     });
 
     test('guardian approval is explained wherever a chat is opened', () {
-      for (final path in [
-        'lib/features/home/screens/chat_list_screen.dart',
-        'lib/features/home/screens/interests_screen.dart',
-        'lib/features/home/screens/profile_detail_screen.dart',
+      const screens = 'lib/features/home/screens';
+      expect(
+          read('$screens/chat_navigation.dart'),
+          matches(RegExp(
+            r"ChatAccessReason\s*\.guardianApprovalRequired\s*=>\s*"
+            r"'An active Guardian must approve this match before messaging opens\.",
+          )));
+      for (final page in [
+        'discovery_feed',
+        'interests',
+        'profile_detail',
+        'chat_list'
       ]) {
+        final source = read('$screens/${page}_screen.dart');
         expect(
-            read(path),
-            matches(RegExp(
-              r"ChatAccessReason\s*\.guardianApprovalRequired\s*=>\s*"
-              r"'An active Guardian must approve this match before messaging opens\.",
-            )),
-            reason: path);
+            source,
+            contains(
+                page == 'chat_list' ? 'openChatById(' : 'openChatForProfile('),
+            reason: page);
+        expect(source, isNot(contains('ChatScreen(')), reason: page);
       }
     });
 
     test('free women get a Premium invitation worded for them', () {
       final card = read('lib/features/home/widgets/profile_quality_card.dart');
-      expect(
-          card,
-          contains(
-              "'Unlimited browsing, private shortlist and profile boosts'"));
+      expect(card, contains('BrowseText.premium(context)'));
     });
 
     test('guardians read exactly what their member may read', () {

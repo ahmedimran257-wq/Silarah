@@ -52,6 +52,15 @@ class NotificationsState extends Equatable {
   });
 
   final List<NotificationItem> items;
+  Set<String> get unreadIntroductions => {
+        for (final item in items)
+          if (!item.isRead &&
+              item.type == 'pilot_reply' &&
+              item.deepLink != null &&
+              DateTime.now().difference(item.time) < const Duration(hours: 24))
+            item.deepLink!,
+      };
+
   int get unreadCount => items.where((n) => !n.isRead).length;
   int get bellUnreadCount =>
       items.where((n) => !n.isRead && n.type != 'profile_view').length;
@@ -285,6 +294,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           'Match ended',
           'You can reconnect after the 7-day cooling-off period.'
         );
+      case 'pilot_reply':
+        return ('Silarah', 'You have a new message.');
       case 'new_message':
         return ('New message', 'You have a new message.');
       case 'profile_view':

@@ -1,3 +1,5 @@
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import 'package:silarah/features/pilot/match_tools.dart';
 // SILARAH — GoRouter Configuration
 // Auth-gated routing:
 //   • Unauthenticated → /splash
@@ -175,6 +177,9 @@ GoRouter buildAppRouter(
           if (location == AppRoutes.photoRequests ||
               location == AppRoutes.shortlist ||
               location.startsWith('/profile/')) {
+            return null;
+          }
+          if (pilotEnabled && location.startsWith('/before-nikah/')) {
             return null;
           }
           if (location.startsWith('/chat/')) return null;
@@ -412,6 +417,16 @@ GoRouter buildAppRouter(
           child: const ReferralScreen(),
         ),
       ),
+      if (pilotEnabled)
+        GoRoute(
+            path: '/before-nikah/:id',
+            pageBuilder: (context, state) => _slidePage(
+                key: state.pageKey,
+                child: NotificationRouteBackScope(
+                    fallbackPath: HomeTab.chats.path,
+                    child: MatchTools(
+                        pair: state.pathParameters['id']!,
+                        name: PilotText.questions(context))))),
       GoRoute(
         path: '/chat/:id',
         pageBuilder: (context, state) {

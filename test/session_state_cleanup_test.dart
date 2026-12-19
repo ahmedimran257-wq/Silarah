@@ -94,8 +94,8 @@ void main() {
     cubit.seed(const DiscoveryFeedState(
       status: FeedStatus.error,
       errorMessage: 'private account state',
-      profilesViewedToday: 9,
-      dailyLimit: 10,
+      lane: DiscoveryLane.passed,
+      caughtUp: true,
       hasMore: false,
     ));
 
@@ -103,7 +103,8 @@ void main() {
 
     expect(cubit.state.status, FeedStatus.initial);
     expect(cubit.state.errorMessage, isNull);
-    expect(cubit.state.profilesViewedToday, 0);
+    expect(cubit.state.lane, DiscoveryLane.fresh);
+    expect(cubit.state.caughtUp, isFalse);
   });
 
   test('InterestsCubit.clear removes session-scoped interest state', () {

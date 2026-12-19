@@ -1,3 +1,4 @@
+import 'package:silarah/l10n/member_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,7 +77,7 @@ void main() {
             ),
             PremiumIncludedFeatures(isFemale: i.isEven),
             ProfileMembershipStrip(
-              detail: context.uiCopy('Test Premium'),
+              detail: MemberCopy.complimentary(context),
               actionLabel:
                   AppLocalizations.of(context).referral_premiumFeaturesUnlocked,
               onTap: () => action = 'benefits',

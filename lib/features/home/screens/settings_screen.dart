@@ -1,3 +1,4 @@
+import 'package:silarah/l10n/browse_copy.dart';
 // SILARAH — Settings Screen
 // Sections:
 //   1. ACCOUNT   — identity and photo privacy
@@ -392,13 +393,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             .toggleFestivalGreetings(v),
                       ),
                       _Divider(),
-                      _NavTile(
+                      _ToggleTile(
                         icon: Icons.bedtime_outlined,
                         label: l10n.settings_notify_quietHours,
-                        value:
-                            '${_fmtHour(context, prefs.quietStartHour)} – ${_fmtHour(context, prefs.quietEndHour)}',
-                        onTap: () => _changeQuietHours(context, prefs),
+                        caption: (prefs.quietHoursEnabled
+                            ? BrowseText.quietOn
+                            : BrowseText.quietOff)(context),
+                        value: prefs.quietHoursEnabled,
+                        onChanged: context
+                            .read<NotificationPrefsCubit>()
+                            .toggleQuietHours,
                       ),
+                      if (prefs.quietHoursEnabled)
+                        _NavTile(
+                          icon: Icons.schedule,
+                          label: BrowseText.times(context),
+                          value:
+                              '${_fmtHour(context, prefs.quietStartHour, prefs.quietStartMinute)} – ${_fmtHour(context, prefs.quietEndHour, prefs.quietEndMinute)}',
+                          onTap: () => _changeQuietHours(context, prefs),
+                        ),
                     ]),
                   ),
                 ]),
@@ -628,9 +641,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// An hour in the phone's own time format (12 or 24 hours), the same
   /// as the Calls section's quiet-hours line.
-  static String _fmtHour(BuildContext context, int h) =>
+  static String _fmtHour(BuildContext context, int h, int m) =>
       MaterialLocalizations.of(context).formatTimeOfDay(
-        TimeOfDay(hour: h % 24, minute: 0),
+        TimeOfDay(hour: h % 24, minute: m),
         alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
       );
 
@@ -703,7 +716,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) async {
     final start = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: prefs.quietStartHour, minute: 0),
+      initialTime:
+          TimeOfDay(hour: prefs.quietStartHour, minute: prefs.quietStartMinute),
       helpText: AppLocalizations.of(context).settings_quietHoursStart,
       initialEntryMode: TimePickerEntryMode.dialOnly,
     );
@@ -711,13 +725,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final end = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: prefs.quietEndHour, minute: 0),
+      initialTime:
+          TimeOfDay(hour: prefs.quietEndHour, minute: prefs.quietEndMinute),
       helpText: AppLocalizations.of(context).settings_quietHoursEnd,
       initialEntryMode: TimePickerEntryMode.dialOnly,
     );
     if (end == null || !context.mounted) return;
 
+    if (start == end) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: UiText.verbatim(BrowseText.distinct(context))));
+      return;
+    }
     context.read<NotificationPrefsCubit>().setQuietHours(
+          startMinute: start.minute,
+          endMinute: end.minute,
           startHour: start.hour,
           endHour: end.hour,
         );

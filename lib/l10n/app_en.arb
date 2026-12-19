@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -864,11 +853,6 @@
   "discovery_header_title": "Silarah",
   "discovery_label_interestSent": "Interest Sent ✓",
   "discovery_label_outsidePrefs": "Someone you might connect with",
-  "discovery_label_profilesRemaining": "{count} profiles remaining today",
-  "discovery_limit_button": "Upgrade Now",
-  "discovery_limit_subtitle": "You've browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.",
-  "discovery_limit_title": "Daily limit reached",
-  "discovery_remaining_profiles": "{count} profiles remaining",
   "discovery_wildcard_label": "Someone you might connect with",
   "family_children_no": "No",
   "family_children_yes": "Yes",

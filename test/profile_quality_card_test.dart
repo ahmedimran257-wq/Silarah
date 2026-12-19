@@ -99,7 +99,8 @@ void main() {
     );
   });
 
-  testWidgets('ring counts up to the score and the next step adds points',
+  testWidgets(
+      'profile shows completion and one action without points or rankings',
       (tester) async {
     useTallPhone(tester);
     final calls = _Calls();
@@ -113,8 +114,8 @@ void main() {
     expect(find.text('Khatun Khatun'), findsOneWidget);
     expect(find.text('Add family background'), findsOneWidget);
     expect(find.text('Next step · reach 93%'), findsOneWidget);
-    expect(find.text('+10%'), findsOneWidget);
-    expect(find.textContaining('Almost there'), findsOneWidget);
+    expect(find.text('+10%'), findsNothing);
+    expect(find.textContaining('Almost there'), findsNothing);
     expect(find.bySemanticsLabel('Profile 83% complete'), findsOneWidget);
 
     await tester.tap(find.text('Add family background'));
@@ -157,7 +158,7 @@ void main() {
     expect(find.text('Add family background'), findsOneWidget);
   });
 
-  testWidgets('a complete profile gets a calm celebration, not a next step',
+  testWidgets('a complete profile shows a compact confirmation',
       (tester) async {
     useTallPhone(tester);
     await tester.pumpWidget(_host(_card(

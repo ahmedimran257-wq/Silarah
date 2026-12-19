@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:silarah/l10n/browse_copy.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -98,8 +99,8 @@ class ProfileQualityCard extends StatefulWidget {
   });
 
   /// Diameter the [avatar] is laid out at, inside the ring.
-  static const avatarSize = 64.0;
-  static const _ringSize = 84.0;
+  static const avatarSize = 56.0;
+  static const _ringSize = 68.0;
 
   final int score;
 
@@ -133,7 +134,6 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
     with TickerProviderStateMixin {
   late final AnimationController _ring;
   late final AnimationController _entrance;
-  late final AnimationController _sweep;
   double _ringFrom = 0;
   bool _reduceMotion = false;
 
@@ -148,15 +148,11 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
     super.initState();
     _ring = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 520),
     );
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _sweep = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 300),
     );
   }
 
@@ -167,23 +163,15 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
     if (_reduceMotion) {
       _ring.value = 1;
       _entrance.value = 1;
-      _sweep.value = 1;
     } else if (_entrance.isDismissed) {
       _ring.forward();
       _entrance.forward();
-      if (widget.stepsKnown && widget.nextStep == null) _sweep.forward();
     }
   }
 
   @override
   void didUpdateWidget(covariant ProfileQualityCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.stepsKnown &&
-        !oldWidget.stepsKnown &&
-        widget.nextStep == null &&
-        !_reduceMotion) {
-      _sweep.forward(from: 0);
-    }
     if (oldWidget.score == widget.score) return;
     if (_reduceMotion) {
       _ringFrom = _target;
@@ -194,16 +182,12 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
     _ringFrom = _ringFrom +
         (oldTarget - _ringFrom) * AppCurves.reveal.transform(_ring.value);
     _ring.forward(from: 0);
-    if (widget.nextStep == null && oldWidget.nextStep != null) {
-      _sweep.forward(from: 0);
-    }
   }
 
   @override
   void dispose() {
     _ring.dispose();
     _entrance.dispose();
-    _sweep.dispose();
     super.dispose();
   }
 
@@ -225,14 +209,6 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
     );
   }
 
-  String _tier(AppLocalizations l10n) {
-    final score = widget.score;
-    if (score >= 100) return l10n.profile_quality_tier_complete;
-    if (score >= 80) return l10n.profile_quality_tier_strong;
-    if (score >= 50) return l10n.profile_quality_tier_good;
-    return l10n.profile_quality_tier_start;
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -240,132 +216,65 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
     final step = widget.nextStep;
     final gold = AppColors.premiumGold;
 
-    return DecoratedBox(
+    return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.cardBorder),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.surfaceElevated,
-            Color.lerp(AppColors.surfaceElevated, gold, 0.035)!,
+          color: AppColors.surfaceGlass,
+          border: Border.all(color: AppColors.cardBorder),
+          borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(context, l10n),
+          if (widget.membership != null) _reveal(0.15, widget.membership!),
+          if (!widget.stepsKnown && widget.loadingSteps)
+            const ExcludeSemantics(
+              child: Padding(
+                key: ValueKey('profile-step-loading'),
+                padding: EdgeInsets.only(top: 10),
+                child: SilarahShimmer(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ShimmerBox(
+                            width: double.infinity, height: 60, radius: 10),
+                        SizedBox(
+                            height: 48,
+                            child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: ShimmerBox(
+                                    width: 112, height: 16, radius: 8))),
+                      ]),
+                ),
+              ),
+            ),
+          if (widget.stepsKnown) ...[
+            const SizedBox(height: 10),
+            _reveal(
+              0.25,
+              step == null
+                  ? const _CompleteTile()
+                  : _NextStepTile(
+                      step: step,
+                      reach: widget.score + step.points,
+                      onTap: () => widget.onNextStep(step),
+                    ),
+            ),
           ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.champagneGold.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
+          if (widget.stepsKnown && tips != null) ...[
+            ExpansionTile(
+              dense: true,
+              minTileHeight: 48,
+              tilePadding: EdgeInsets.zero,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              iconColor: gold,
+              collapsedIconColor: gold,
+              title: UiText('Profile tips', style: AppTypography.bodyMedium),
+              children: [_RankChecklist(tips: tips)],
+            ),
+          ],
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        child: Stack(
-          children: [
-            // Faint khatam watermark, half off the top-right corner.
-            Positioned(
-              top: -34,
-              right: -34,
-              child: IgnorePointer(
-                child: CustomPaint(
-                  size: const Size.square(132),
-                  painter: _KhatamWatermarkPainter(
-                    color: gold.withValues(alpha: 0.09),
-                  ),
-                ),
-              ),
-            ),
-            // Hairline gold accent along the top edge.
-            Positioned(
-              top: 0,
-              left: AppDimensions.space32,
-              right: AppDimensions.space32,
-              child: IgnorePointer(
-                child: Container(
-                  height: 1.2,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      gold.withValues(alpha: 0),
-                      gold.withValues(alpha: 0.7),
-                      gold.withValues(alpha: 0),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space20,
-                AppDimensions.space20,
-                AppDimensions.space20,
-                AppDimensions.space16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(context, l10n),
-                  if (widget.membership != null)
-                    _reveal(0.15, widget.membership!),
-                  if (!widget.stepsKnown && widget.loadingSteps)
-                    const ExcludeSemantics(
-                      child: Padding(
-                        key: ValueKey('profile-step-loading'),
-                        padding: EdgeInsets.only(top: AppDimensions.space20),
-                        child: SilarahShimmer(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ShimmerBox(
-                                    width: double.infinity,
-                                    height: 58,
-                                    radius: 14),
-                                SizedBox(height: AppDimensions.space8),
-                                SizedBox(
-                                    height: 56,
-                                    child: Align(
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        child: ShimmerBox(
-                                            width: 112,
-                                            height: 16,
-                                            radius: 8))),
-                              ]),
-                        ),
-                      ),
-                    ),
-                  if (widget.stepsKnown) ...[
-                    const SizedBox(height: AppDimensions.space20),
-                    _reveal(
-                      0.25,
-                      step == null
-                          ? _CompleteTile(sweep: _sweep)
-                          : _NextStepTile(
-                              step: step,
-                              reach: widget.score + step.points,
-                              onTap: () => widget.onNextStep(step),
-                            ),
-                    ),
-                  ],
-                  if (widget.stepsKnown && tips != null) ...[
-                    const SizedBox(height: AppDimensions.space8),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      shape: const Border(),
-                      collapsedShape: const Border(),
-                      iconColor: gold,
-                      collapsedIconColor: gold,
-                      title: UiText('Profile tips',
-                          style: AppTypography.bodyMedium),
-                      children: [_RankChecklist(tips: tips)],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -426,40 +335,9 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  CustomPaint(
-                    size: const Size.square(9),
-                    painter: _KhatamGlyphPainter(color: gold),
-                  ),
-                  const SizedBox(width: AppDimensions.space6),
-                  // One run that wraps: two one-line halves were both
-                  // cut ("Profile quali… · Good pro…") at large text sizes.
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(
-                          text: context.uiCopy('Profile quality'),
-                          style: AppTypography.sectionLabel.copyWith(
-                            color: gold,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        if (widget.stepsKnown)
-                          TextSpan(
-                            text: '  ·  ${_tier(l10n)}',
-                            style: AppTypography.sectionLabel.copyWith(
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                      ]),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+              UiText(context.uiCopy('Profile quality'),
+                  style: AppTypography.captionMedium
+                      .copyWith(color: AppColors.champagneGold)),
               const SizedBox(height: AppDimensions.space6),
               Row(children: [
                 Flexible(
@@ -530,10 +408,13 @@ class _PercentBadge extends StatelessWidget {
 class ProfileMembershipStrip extends StatelessWidget {
   const ProfileMembershipStrip({
     super.key,
+    this.compact = false,
     required this.detail,
     required this.actionLabel,
     required this.onTap,
   });
+
+  final bool compact;
 
   /// The renewal or end date line.
   final String detail;
@@ -543,6 +424,35 @@ class ProfileMembershipStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gold = AppColors.premiumGold;
+    if (compact) {
+      return SilarahPressable(
+          onTap: onTap,
+          semanticLabel: '$detail. $actionLabel',
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(children: [
+                    Icon(Icons.card_giftcard_rounded,
+                        size: 18, color: AppColors.champagneGold),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                          UiText.verbatim(detail,
+                              style: AppTypography.bodyMedium
+                                  .copyWith(fontSize: 14, height: 1.3)),
+                          const SizedBox(height: 2),
+                          UiText.verbatim(actionLabel,
+                              style: AppTypography.caption
+                                  .copyWith(fontSize: 12, height: 1.3)),
+                        ])),
+                    Icon(Icons.chevron_right_rounded,
+                        size: 18, color: AppColors.slateMist),
+                  ]))));
+    }
     return SilarahPressable(
       onTap: onTap,
       semanticLabel: 'Silarah Premium. $detail. $actionLabel',
@@ -657,310 +567,95 @@ class ProfilePremiumInvite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gold = AppColors.premiumGold;
-    final radius = BorderRadius.circular(AppDimensions.radiusCard);
     return SilarahPressable(
       onTap: onTap,
       semanticLabel: context.uiCopy('Upgrade to Silarah Premium'),
-      child: DecoratedBox(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: gold.withValues(alpha: 0.38)),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.surfaceElevated,
-              Color.lerp(AppColors.surfaceElevated, gold, 0.12)!,
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: gold.withValues(alpha: 0.10),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: Stack(
-            children: [
-              PositionedDirectional(
-                top: -38,
-                end: -30,
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    size: const Size.square(124),
-                    painter: _KhatamWatermarkPainter(
-                      color: gold.withValues(alpha: 0.12),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppDimensions.space16),
-                child: Row(
+            color: AppColors.surfaceGlass,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.cardBorder)),
+        child: Row(children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (MediaQuery.sizeOf(context).width >= 350 &&
-                        MediaQuery.textScalerOf(context).scale(14) <= 18) ...[
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: gold.withValues(alpha: 0.14),
-                          border:
-                              Border.all(color: gold.withValues(alpha: 0.4)),
-                        ),
-                        child: Center(
-                          child: CustomPaint(
-                            size: const Size.square(20),
-                            painter: _KhatamGlyphPainter(color: gold),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppDimensions.space12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          UiText.verbatim(
-                            'Silarah Premium',
-                            style: AppTypography.sectionLabel.copyWith(
-                              color: gold,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                          const SizedBox(height: AppDimensions.space4),
-                          UiText(
-                            freeMessaging
-                                ? 'Unlimited browsing, private shortlist and profile boosts'
-                                : 'Unlock messaging and profile boosts',
-                            style: AppTypography.bodyMedium.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppDimensions.space12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.space12,
-                        vertical: AppDimensions.space8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: gold,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: UiText(
-                        context.uiCopy('Plans'),
-                        style: AppTypography.captionMedium.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.readableOn(gold),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+                UiText.verbatim('Silarah Premium',
+                    style: AppTypography.bodyMedium),
+                const SizedBox(height: 3),
+                UiText.verbatim(
+                    freeMessaging
+                        ? BrowseText.premium(context)
+                        : context.uiCopy('Unlock messaging and profile boosts'),
+                    style: AppTypography.caption),
+              ])),
+          const SizedBox(width: 10),
+          ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .22),
+              child: UiText(context.uiCopy('Plans'),
+                  style: AppTypography.captionMedium
+                      .copyWith(color: AppColors.champagneGold))),
+          Icon(Icons.chevron_right_rounded,
+              size: 18, color: AppColors.slateMist)
+        ]),
       ),
     );
   }
 }
 
 class _NextStepTile extends StatelessWidget {
-  const _NextStepTile({
-    required this.step,
-    required this.reach,
-    required this.onTap,
-  });
-
+  const _NextStepTile(
+      {required this.step, required this.reach, required this.onTap});
   final ProfileQualityStep step;
   final int reach;
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final accent = AppColors.champagneGold;
     return SilarahPressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppDimensions.space12,
-          AppDimensions.space10,
-          AppDimensions.space10,
-          AppDimensions.space10,
-        ),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(AppDimensions.space14),
-          border: Border.all(color: accent.withValues(alpha: 0.2)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withValues(alpha: 0.12),
-              ),
-              child: Icon(step.icon, color: accent, size: 18),
-            ),
-            const SizedBox(width: AppDimensions.space12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  UiText.verbatim(
-                    l10n.profile_quality_next_eyebrow(reach.clamp(0, 100)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                      color: AppColors.premiumGold,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space2),
-                  UiText.verbatim(
-                    step.label(l10n),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.captionMedium.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space8),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.space8,
-                vertical: AppDimensions.space4,
-              ),
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: UiText.verbatim(
-                l10n.profile_quality_points(step.points),
-                style: AppTypography.captionMedium.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.readableOn(accent),
-                  height: 1.2,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space2),
-            Icon(Icons.chevron_right_rounded,
-                color: AppColors.slateMist, size: 20),
-          ],
-        ),
-      ),
-    );
+        onTap: onTap,
+        child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.cardBorder))),
+            child: Row(children: [
+              Icon(step.icon, size: 18, color: AppColors.champagneGold),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    UiText.verbatim(
+                        l10n.profile_quality_next_eyebrow(reach.clamp(0, 100)),
+                        style: AppTypography.caption),
+                    const SizedBox(height: 2),
+                    UiText.verbatim(step.label(l10n),
+                        style: AppTypography.bodyMedium.copyWith(fontSize: 14)),
+                  ])),
+              Icon(Icons.chevron_right_rounded,
+                  color: AppColors.slateMist, size: 18)
+            ])));
   }
 }
 
-/// Shown at 100%: a quiet gold medallion and one slow light sweep.
 class _CompleteTile extends StatelessWidget {
-  const _CompleteTile({required this.sweep});
-
-  final Animation<double> sweep;
-
+  const _CompleteTile();
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final gold = AppColors.premiumGold;
-    final radius = BorderRadius.circular(AppDimensions.space14);
-    return ClipRRect(
-      borderRadius: radius,
-      child: Stack(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space12),
-            decoration: BoxDecoration(
-              color: gold.withValues(alpha: 0.07),
-              borderRadius: radius,
-              border: Border.all(color: gold.withValues(alpha: 0.28)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: gold.withValues(alpha: 0.14),
-                  ),
-                  child: Center(
-                    child: CustomPaint(
-                      size: const Size.square(18),
-                      painter: _KhatamGlyphPainter(color: gold),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.space12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      UiText.verbatim(
-                        l10n.profile_quality_complete_title,
-                        style: AppTypography.captionMedium.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: AppDimensions.space2),
-                      UiText.verbatim(
-                        l10n.profile_quality_complete_body,
-                        style: AppTypography.caption.copyWith(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: sweep,
-                builder: (context, _) {
-                  final t = sweep.value;
-                  if (t <= 0 || t >= 1) return const SizedBox.shrink();
-                  return CustomPaint(
-                    painter: _SweepPainter(
-                      t: AppCurves.breathe.transform(t),
-                      color: gold.withValues(alpha: 0.18),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        Icon(Icons.check_circle_outline_rounded,
+            color: AppColors.verifiedTeal, size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+            child: UiText.verbatim(
+                AppLocalizations.of(context).profile_quality_complete_title,
+                style: AppTypography.bodyMedium.copyWith(fontSize: 14))),
+      ]));
 }
 
 class _RankChecklist extends StatelessWidget {
@@ -1190,59 +885,4 @@ class _KhatamGlyphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_KhatamGlyphPainter old) => old.color != color;
-}
-
-class _KhatamWatermarkPainter extends CustomPainter {
-  const _KhatamWatermarkPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = color;
-    canvas
-      ..drawPath(SilarahOrnament.khatam(center, radius), stroke)
-      ..drawPath(
-        SilarahOrnament.khatam(center, radius * 0.62, rotation: math.pi / 8),
-        stroke,
-      )
-      ..drawCircle(center, radius * 0.3, stroke);
-  }
-
-  @override
-  bool shouldRepaint(_KhatamWatermarkPainter old) => old.color != color;
-}
-
-class _SweepPainter extends CustomPainter {
-  const _SweepPainter({required this.t, required this.color});
-
-  final double t;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final band = size.width * 0.35;
-    final left = -band + (size.width + band * 2) * t - band;
-    final rect = Rect.fromLTWH(left, 0, band * 2, size.height);
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            color.withValues(alpha: 0),
-            color,
-            color.withValues(alpha: 0)
-          ],
-          transform: const GradientRotation(0.35),
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SweepPainter old) => old.t != t || old.color != color;
 }

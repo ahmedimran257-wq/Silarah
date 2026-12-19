@@ -160,7 +160,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       emit(state.copyWith(
         isLoading: false,
         error:
-            'Test Premium is active on this device. Store purchases are disabled until the test grant ends or is revoked.',
+            'You can choose a paid plan once your complimentary access ends.',
       ));
       return false;
     }

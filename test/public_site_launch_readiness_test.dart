@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,46 @@ void main() {
 
   setUpAll(() {
     home = File('site/index.html').readAsStringSync();
+  });
+
+  test('localized previews use the new captures and match their visible FAQs',
+      () {
+    for (final lang in ['en', 'hi', 'ur']) {
+      final file = lang == 'en' ? 'site/index.html' : 'site/$lang/index.html';
+      final html = File(file).readAsStringSync();
+      final json =
+          RegExp(r'<script type="application/ld\+json">([\s\S]+?)</script>')
+              .firstMatch(html)!
+              .group(1)!;
+      final graph = (jsonDecode(json)['@graph'] as List).cast<Map>();
+      final images =
+          graph.singleWhere((item) => item['@type'] == 'ImageGallery')['image']
+              as List;
+      expect(images, hasLength(4));
+      final markup = html.split('<body>').last;
+      expect(markup, contains('Android 1.2.0'));
+      expect(markup, isNot(contains('In testing')));
+      expect(markup, isNot(contains('/assets/screens/')));
+      for (final name in ['questions', 'introduction', 'bio', 'biodata']) {
+        final path = '/assets/tour-53100/$lang-$name';
+        for (final width in [360, 640]) {
+          final url = '$path-$width.webp';
+          expect(markup, contains(url));
+          expect(File('site$url').lengthSync(), greaterThan(1000));
+        }
+        expect(images.map((image) => image['contentUrl']),
+            contains('https://silarah.com$path-640.webp'));
+      }
+      final answers =
+          graph.singleWhere((item) => item['@type'] == 'FAQPage')['mainEntity']
+              as List;
+      expect(answers, hasLength('<details>'.allMatches(markup).length));
+      for (final item in answers) {
+        final name = item['name'];
+        final answer = item['acceptedAnswer']['text'];
+        expect(markup, contains('<summary>$name</summary><p>$answer</p>'));
+      }
+    }
   });
 
   test('homepage has a real primary conversion path', () {

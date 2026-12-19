@@ -238,7 +238,7 @@ BEGIN
   PERFORM pg_temp.ok('Free active fortnight', cardinality(pg_temp.labels(pg_temp.page('{"active_days":14}'))) = 3);
   PERFORM pg_temp.ok('Free active month excludes unknown and day 31',
     cardinality(pg_temp.labels(pg_temp.page('{"active_days":30}'))) = 4);
-  PERFORM pg_temp.ok('Free quota remains unchanged', public.profile_view_daily_limit(auth.uid()) = 15);
+  PERFORM pg_temp.ok('Free browsing matches the installed Discovery version', public.profile_view_daily_limit(auth.uid()) = CASE WHEN to_regprocedure('public.record_discovery_progress(uuid,text)') IS NULL THEN 15 ELSE 2147483647 END);
   PERFORM pg_temp.sign_in('private');
   PERFORM pg_temp.ok('Premium still has correct access and tier',
     (SELECT allowed AND tier = 'premium' FROM public.get_discovery_filter_access()));
@@ -383,7 +383,7 @@ BEGIN
     pg_temp.labels(pg_temp.page('{"trust_filter":"guardian","active_days":7}')) = ARRAY['viewer']);
   PERFORM pg_temp.ok('Joining and activity are independent for free female viewers',
     pg_temp.page('{"active_days":7,"joined_days":30}') = '[]');
-  PERFORM pg_temp.ok('Free female still has her own daily limit',public.profile_view_daily_limit(auth.uid()) = 15);
+  PERFORM pg_temp.ok('Women have the same browsing access as men',public.profile_view_daily_limit(auth.uid()) = CASE WHEN to_regprocedure('public.record_discovery_progress(uuid,text)') IS NULL THEN 15 ELSE 2147483647 END);
 END $trust$;
 RESET ROLE;
 

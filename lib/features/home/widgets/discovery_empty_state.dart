@@ -169,34 +169,39 @@ class _DiscoveryEmptyStateState extends State<DiscoveryEmptyState>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Semantics(
-                    image: true,
-                    label: filtered
-                        ? l10n.discovery_empty_filtered_title
-                        : l10n.discovery_empty_title,
-                    child: RepaintBoundary(
-                      child: SizedBox(
-                        width: 232,
-                        height: 196,
-                        child: AnimatedBuilder(
-                          animation: Listenable.merge([_entrance, _idle]),
-                          builder: (context, _) => CustomPaint(
-                            painter: DiscoveryArchPainter(
-                              entrance: _entrance.value,
-                              idle: _idle.value,
-                              accent: AppColors.champagneGold,
-                              accentHighlight: AppColors.champagneLight,
-                              ornament: AppColors.inkTeal,
-                              glow: AppColors.goldGlow,
-                              hairline: AppColors.cardBorder,
-                              surface: AppColors.surfaceElevated,
-                              background: AppColors.obsidianNight,
+                      image: true,
+                      label: filtered
+                          ? l10n.discovery_empty_filtered_title
+                          : l10n.discovery_empty_title,
+                      child: RepaintBoundary(
+                        child: SizedBox(
+                          width: 150,
+                          height: 127,
+                          child: FittedBox(
+                            child: SizedBox(
+                              width: 232,
+                              height: 196,
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge([_entrance, _idle]),
+                                builder: (context, _) => CustomPaint(
+                                  painter: DiscoveryArchPainter(
+                                    entrance: _entrance.value,
+                                    idle: _idle.value,
+                                    accent: AppColors.champagneGold,
+                                    accentHighlight: AppColors.champagneLight,
+                                    ornament: AppColors.inkTeal,
+                                    glow: AppColors.goldGlow,
+                                    hairline: AppColors.cardBorder,
+                                    surface: AppColors.surfaceElevated,
+                                    background: AppColors.obsidianNight,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space24),
+                      )),
+                  const SizedBox(height: 14),
                   SilarahEntrance(
                     delay: const Duration(milliseconds: 520),
                     duration: const Duration(milliseconds: 620),

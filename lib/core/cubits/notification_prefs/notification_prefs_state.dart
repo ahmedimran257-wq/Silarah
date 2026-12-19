@@ -44,6 +44,9 @@ class NotificationPrefsState extends Equatable {
   final bool missedCall;
 
   /// Quiet hours — 23:00 to 08:00 (database defaults)
+  final bool quietHoursEnabled;
+  final int quietStartMinute;
+  final int quietEndMinute;
   final int quietStartHour; // 23
   final int quietEndHour; // 8
   final bool isLoaded;
@@ -64,6 +67,9 @@ class NotificationPrefsState extends Equatable {
     this.boostAvailable = true,
     this.festivalGreetings = true,
     this.missedCall = true,
+    this.quietHoursEnabled = true,
+    this.quietStartMinute = 0,
+    this.quietEndMinute = 0,
     this.quietStartHour = 23,
     this.quietEndHour = 8,
     this.isLoaded = false,
@@ -85,6 +91,9 @@ class NotificationPrefsState extends Equatable {
     bool? boostAvailable,
     bool? festivalGreetings,
     bool? missedCall,
+    bool? quietHoursEnabled,
+    int? quietStartMinute,
+    int? quietEndMinute,
     int? quietStartHour,
     int? quietEndHour,
     bool? isLoaded,
@@ -107,6 +116,9 @@ class NotificationPrefsState extends Equatable {
       boostAvailable: boostAvailable ?? this.boostAvailable,
       festivalGreetings: festivalGreetings ?? this.festivalGreetings,
       missedCall: missedCall ?? this.missedCall,
+      quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
+      quietStartMinute: quietStartMinute ?? this.quietStartMinute,
+      quietEndMinute: quietEndMinute ?? this.quietEndMinute,
       quietStartHour: quietStartHour ?? this.quietStartHour,
       quietEndHour: quietEndHour ?? this.quietEndHour,
       isLoaded: isLoaded ?? this.isLoaded,
@@ -132,6 +144,9 @@ class NotificationPrefsState extends Equatable {
         boostAvailable,
         festivalGreetings,
         missedCall,
+        quietHoursEnabled,
+        quietStartMinute,
+        quietEndMinute,
         quietStartHour,
         quietEndHour,
         isLoaded,

@@ -23,8 +23,9 @@ The Android asset link contains both the upload-certificate and Play App Signing
 
 ## Localisation and edge personalisation
 
-- `/hi/` and `/ur/` are built by `python tool/build_site_languages.py`; policies
-  stay in English, which governs.
+- Maintain the English, Hindi and Urdu homepages directly. The historical
+  language generator does not preserve the current pages. Policies stay in
+  English, which governs.
 - `_worker.js` names an Indian visitor's state on the home pages, explains to
   visitors outside India that Silarah is India-only, and offers Hindi or Urdu
   to matching browsers. Crawlers receive the unpersonalised page.

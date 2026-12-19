@@ -8,6 +8,8 @@
 // Save triggers OnboardingCubit.saveAndAdvance and shows
 // a success SnackBar before popping.
 import 'package:silarah/l10n/ui_copy.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import 'package:silarah/features/pilot/profile_tools.dart';
 import 'dart:async';
 import '../../../core/data/country_languages_data.dart';
 import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
@@ -771,6 +773,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 onChanged: (_) => setState(() {}),
                               ),
                               const SizedBox(height: AppDimensions.space12),
+                              if (pilotEnabled)
+                                TextButton.icon(
+                                    icon: const Icon(Icons.edit_note_rounded),
+                                    label:
+                                        UiText.verbatim(PilotText.bio(context)),
+                                    onPressed: () async {
+                                      final draft = await showDialog<String>(
+                                          context: context,
+                                          builder: (_) => const BioHelper());
+                                      if (mounted && draft != null) {
+                                        setState(() => _bioCtrl.text = draft);
+                                      }
+                                    }),
                               if (_bioCtrl.text.trim().runes.length < 50)
                                 Padding(
                                     padding: const EdgeInsets.only(bottom: 16),

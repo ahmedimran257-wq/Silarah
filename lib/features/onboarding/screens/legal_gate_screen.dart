@@ -397,7 +397,7 @@ class _TermsSummaryCard extends StatelessWidget {
     ];
 
     return Container(
-      padding: const EdgeInsets.all(AppDimensions.space20),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surfaceGlass,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),

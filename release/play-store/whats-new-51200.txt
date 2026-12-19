@@ -1,0 +1,15 @@
+<en-US>
+Browse without a daily profile limit. Revisit profiles, hide suggestions and set alerts for saved searches. Explore Before Nikah questions and create a family biodata PDF. Chats now save drafts and let you edit sent messages for 15 minutes. We also fixed a bug that could open a chat twice.
+
+Silarah is still growing. You may see few or no profiles. Please browse for free and wait for more members to join before buying Premium.
+</en-US>
+<hi-IN>
+अब रोज़ाना प्रोफ़ाइल देखने की कोई सीमा नहीं है। देखी हुई प्रोफ़ाइल फिर देखें, सुझाव छिपाएँ और सेव की गई खोजों के लिए अलर्ट पाएँ। निकाह से पहले के सवालों पर बात करें और परिवार के लिए बायोडाटा PDF बनाएँ। चैट में ड्राफ़्ट सेव होते हैं और भेजे गए संदेश 15 मिनट तक बदल सकते हैं। चैट दो बार खुलने की समस्या भी ठीक की गई है।
+
+अभी कम या कोई प्रोफ़ाइल नहीं दिख सकती है। मुफ़्त में देखें और प्रीमियम खरीदने से पहले और सदस्यों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+اب روزانہ پروفائلز دیکھنے کی کوئی حد نہیں۔ پہلے دیکھے ہوئے پروفائلز دوبارہ دیکھیں، تجاویز چھپائیں اور محفوظ تلاشوں کے لیے اطلاع پائیں۔ نکاح سے پہلے کے سوالات پر بات کریں اور گھر والوں کے لیے بائیو ڈیٹا کی PDF بنائیں۔ چیٹ کے مسودے محفوظ رہتے ہیں اور بھیجا ہوا پیغام 15 منٹ تک بدل سکتے ہیں۔ چیٹ دو بار کھلنے کا مسئلہ بھی حل ہو گیا ہے۔
+
+ابھی کم یا کوئی پروفائل نظر نہ آئے تو مفت دیکھتے رہیں اور پریمیم خریدنے سے پہلے مزید اراکین کا انتظار کریں۔
+</ur>

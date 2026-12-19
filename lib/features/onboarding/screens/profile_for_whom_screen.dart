@@ -491,7 +491,7 @@ class _SelectionCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: AppDimensions.durationTransition,
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.all(AppDimensions.space20),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.champagneGold.withValues(alpha: 0.08)
@@ -504,23 +504,11 @@ class _SelectionCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.champagneGold.withValues(alpha: 0.15)
-                    : AppColors.surfaceGlassHover,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                icon,
+            Icon(icon,
                 color:
                     isSelected ? AppColors.champagneGold : AppColors.slateMist,
-                size: AppDimensions.iconSizeLarge,
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space16),
+                size: 22),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

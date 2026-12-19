@@ -28,9 +28,9 @@ void main() {
     expect(cubit, contains("error.code != 'PGRST202'"));
   });
 
-  test('quota and readiness no longer gate the feed request', () {
-    expect(cubit,
-        contains('final quotaLoad = _Outcome.of(_loadServerViewQuota());'));
+  test('feed checks readiness without any quota lookup', () {
+    expect(cubit, isNot(contains('get_profile_view_quota')));
+    expect(cubit, contains("'continuous'"));
     expect(
       cubit,
       contains(

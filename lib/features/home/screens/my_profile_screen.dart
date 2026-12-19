@@ -1,7 +1,10 @@
+import 'package:silarah/l10n/member_copy.dart';
 // SILARAH — My Profile Screen
 // Self-view: completeness bar, boost section, profile views
 // row, saved profiles, settings sections, sign out.
 import 'package:silarah/l10n/ui_copy.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import 'package:silarah/features/pilot/profile_tools.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -728,6 +731,20 @@ class _MyProfileScreenState extends State<MyProfileScreen>
 
             const SizedBox(height: AppDimensions.space16),
 
+            if (pilotEnabled)
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: OutlinedButton.icon(
+                      icon: const Icon(Icons.description_outlined),
+                      label: UiText.verbatim(PilotText.pdf(context)),
+                      onPressed: () {
+                        final data =
+                            context.read<OnboardingCubit>().currentData;
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                                builder: (_) => BiodataSheet(data: data)));
+                      })),
             const _SubscriptionCard.upgrade(),
 
             Padding(
@@ -770,38 +787,18 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                 semanticLabel: context.uiCopy('Refer a Friend'),
                 onTap: () => context.push(AppRoutes.referral),
                 child: Container(
-                  padding: const EdgeInsets.all(AppDimensions.space16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceGlass,
                     borderRadius:
                         BorderRadius.circular(AppDimensions.radiusButton),
-                    border: Border.all(
-                      color: AppColors.goldBorder.withValues(alpha: 0.5),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.champagneGold.withValues(alpha: 0.02),
-                        blurRadius: 12,
-                        spreadRadius: 1,
-                      ),
-                    ],
+                    border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(AppDimensions.space8),
-                        decoration: BoxDecoration(
-                          color:
-                              AppColors.champagneGold.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.goldBorder),
-                        ),
-                        child: Icon(
-                          Icons.card_giftcard_rounded,
-                          color: AppColors.champagneGold,
-                          size: AppDimensions.iconSizeMedium,
-                        ),
-                      ),
+                      Icon(Icons.person_add_alt_rounded,
+                          color: AppColors.champagneGold, size: 20),
                       const SizedBox(width: AppDimensions.space12),
                       Expanded(
                         child: Column(
@@ -907,28 +904,25 @@ class _ProfilePrimaryActions extends StatelessWidget {
             semanticLabel: context.uiCopy('Edit your profile'),
             onTap: onEdit,
             child: Container(
-              height: 54,
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.champagneLight, AppColors.champagneGold],
-                ),
-                borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.champagneGold.withValues(alpha: 0.16),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
+                  color: AppColors.champagneGold,
+                  borderRadius:
+                      BorderRadius.circular(AppDimensions.radiusButton)),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.edit_rounded,
-                      size: 19, color: AppColors.obsidianNight),
+                      size: 18,
+                      color: AppColors.readableOn(AppColors.champagneGold)),
                   const SizedBox(width: AppDimensions.space8),
-                  UiText(context.uiCopy('Edit profile'),
-                      style: AppTypography.button),
+                  Flexible(
+                      child: UiText(context.uiCopy('Edit profile'),
+                          textAlign: TextAlign.center,
+                          style: AppTypography.button.copyWith(
+                              color: AppColors.readableOn(
+                                  AppColors.champagneGold)))),
                 ],
               ),
             ),
@@ -941,7 +935,8 @@ class _ProfilePrimaryActions extends StatelessWidget {
             semanticLabel: context.uiCopy('View your public profile'),
             onTap: previewOpening ? null : onPreview,
             child: Container(
-              height: 54,
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.surfaceGlass,
                 borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
@@ -964,7 +959,7 @@ class _ProfilePrimaryActions extends StatelessWidget {
                   const SizedBox(width: AppDimensions.space8),
                   Flexible(
                     child: UiText(context.uiCopy('View profile'),
-                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: AppTypography.buttonSecondary),
                   ),
                 ],
@@ -1107,7 +1102,7 @@ class _ProfileLifecycleCard extends StatelessWidget {
       label: '${context.uiCopy(title)}. ${context.uiCopy(body)}',
       child: AnimatedContainer(
         duration: AppDimensions.durationReveal,
-        padding: const EdgeInsets.all(AppDimensions.space16),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
@@ -1687,18 +1682,11 @@ class _BoostSectionState extends State<_BoostSection> {
         }
         return Container(
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-          padding: const EdgeInsets.all(AppDimensions.space16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-            gradient: LinearGradient(
-              colors: [
-                AppColors.champagneGold.withValues(alpha: 0.18),
-                AppColors.champagneGold.withValues(alpha: 0.06),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(color: AppColors.goldBorder),
+            color: AppColors.surfaceGlass,
+            border: Border.all(color: AppColors.cardBorder),
           ),
           child: _BoostActiveOrAvailable(
             isActive: isActive,
@@ -1889,11 +1877,14 @@ class _ReferralPremiumProfileBannerState
     // 30 Nov 2026: time-limited Premium sits inside the profile card, in
     // the same row as paid Premium, with its countdown.
     final title = isTest
-        ? context.uiCopy('Test Premium')
+        ? MemberCopy.complimentary(context)
         : l10n.referral_premiumActiveTitle;
     return ProfileMembershipStrip(
-      detail: '$title · $remainingText',
-      actionLabel: l10n.referral_premiumFeaturesUnlocked,
+      compact: isTest,
+      detail: isTest || remaining == null ? title : '$title · $remainingText',
+      actionLabel: isTest && remaining != null
+          ? remainingText
+          : l10n.referral_premiumFeaturesUnlocked,
       onTap: onTap,
     );
   }
@@ -2026,7 +2017,7 @@ class _PremiumMembership extends StatelessWidget {
         final subscription = state;
         if (subscription.isTemporaryPromotional) {
           return Padding(
-            padding: const EdgeInsets.only(top: AppDimensions.space16),
+            padding: const EdgeInsets.only(top: 8),
             child: _ReferralPremiumProfileBanner(
               expiresAt: subscription.expiresAt,
               isTest: subscription.isTestOnly,

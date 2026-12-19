@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silarah/core/cubits/chat/chat_cubit.dart';
 import 'package:silarah/core/cubits/chat/chat_state.dart';
+import 'package:silarah/core/models/discovery_profile.dart';
+import 'package:silarah/core/widgets/cards/silarah_profile_card.dart';
+import 'package:silarah/features/home/screens/chat_navigation.dart';
 import 'package:silarah/core/widgets/loaders/silarah_blur_image.dart';
 import 'package:silarah/features/home/screens/chat_screen.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
@@ -20,11 +23,13 @@ class _RecordingNavigatorObserver extends NavigatorObserver {
 
 class _TestChatCubit extends ChatCubit {
   Future<ChatAccessDecision>? accessResult;
+  int accessChecks = 0;
   final activatedConversations = <String>[];
   int olderPageRequests = 0;
 
   @override
   Future<ChatAccessDecision> checkChatAccess(String matchId) async {
+    accessChecks++;
     if (accessResult != null) return accessResult!;
     return const ChatAccessDecision(ChatAccessReason.allowed);
   }
@@ -118,7 +123,133 @@ void _expectLatest(WidgetTester tester, int i) {
   }
 }
 
+const _profile = DiscoveryProfile(
+  id: '00000000-0000-0000-0000-000000000456',
+  firstName: 'Amina',
+  lastNameInitial: 'K',
+  age: 29,
+  cityName: 'Hyderabad',
+);
+
+const _action = Key('discovery_interest_action');
+
+Future<(_TestChatCubit, _RecordingNavigatorObserver)> _discover(
+    WidgetTester tester) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(424, 899);
+  addTearDown(tester.view.reset);
+  final cubit = _TestChatCubit()..seed(_thread([_row(0)]));
+  final observer = _RecordingNavigatorObserver();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await cubit.close();
+  });
+  await tester.pumpWidget(BlocProvider<ChatCubit>.value(
+    value: cubit,
+    child: MaterialApp(
+      navigatorObservers: [observer],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+          body: Builder(
+              builder: (context) => SilarahProfileCard(
+                    displayName: _profile.firstName,
+                    age: _profile.age,
+                    cityName: _profile.cityName,
+                    interestActionLabel: 'Open Chat',
+                    onTap: () => fail('Open Chat also opened the profile'),
+                    onSendInterest: () => openChatForProfile(context, _profile),
+                  ))),
+    ),
+  ));
+  await tester.pump();
+  return (cubit, observer);
+}
+
 void main() {
+  for (final taps in [1, 2, 5]) {
+    testWidgets('Discovery Open Chat $taps taps need one Back, then reopen',
+        (tester) async {
+      final (cubit, observer) = await _discover(tester);
+      final access = Completer<ChatAccessDecision>();
+      cubit.accessResult = access.future;
+      for (var i = 0; i < taps; i++) {
+        await tester.tap(find.byKey(_action));
+        await tester.pump(const Duration(milliseconds: 140));
+      }
+      expect(cubit.accessChecks, 1);
+      access.complete(const ChatAccessDecision(ChatAccessReason.allowed));
+      await tester.pumpAndSettle();
+      expect(observer.pushes.length, 2, reason: 'one home plus one chat');
+      expect(find.byType(ChatScreen, skipOffstage: false), findsOneWidget);
+      expect(cubit.activatedConversations, [_conversationId]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_action), findsOneWidget);
+      expect(find.byType(ChatScreen, skipOffstage: false), findsNothing);
+      await tester.tap(find.byKey(_action));
+      await tester.pumpAndSettle();
+      expect(observer.pushes.length, 3);
+      expect(find.byType(ChatScreen), findsOneWidget);
+    });
+  }
+
+  testWidgets('Discovery does not open behind a newer screen', (tester) async {
+    final (cubit, observer) = await _discover(tester);
+    final access = Completer<ChatAccessDecision>();
+    cubit.accessResult = access.future;
+    await tester.tap(find.byKey(_action));
+    await tester.pump();
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(nav.push<void>(MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Another screen')))));
+    await tester.pumpAndSettle();
+    access.complete(const ChatAccessDecision(ChatAccessReason.allowed));
+    await tester.pumpAndSettle();
+    expect(find.text('Another screen'), findsOneWidget);
+    expect(observer.pushes.length, 2);
+    expect(cubit.activatedConversations, isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_action));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsOneWidget);
+  });
+
+  testWidgets('Discovery guardian refusal stays closed and allows a retry',
+      (tester) async {
+    final (cubit, observer) = await _discover(tester);
+    cubit.accessResult = Future.value(
+        const ChatAccessDecision(ChatAccessReason.guardianApprovalRequired));
+    await tester.tap(find.byKey(_action));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('An active Guardian'), findsOneWidget);
+    expect(observer.pushes.length, 1);
+    expect(cubit.activatedConversations, isEmpty);
+    cubit.accessResult = null;
+    await tester.tap(find.byKey(_action));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsOneWidget);
+  });
+
+  testWidgets('An inbox row tapped twice opens one conversation',
+      (tester) async {
+    final (cubit, observer) = await _discover(tester);
+    final access = Completer<ChatAccessDecision>();
+    cubit.accessResult = access.future;
+    final context = tester.element(find.byKey(_action));
+    unawaited(openChatById(context, _conversationId));
+    unawaited(openChatById(context, _conversationId));
+    await tester.pump();
+    expect(cubit.accessChecks, 1);
+    access.complete(const ChatAccessDecision(ChatAccessReason.allowed));
+    await tester.pumpAndSettle();
+    expect(observer.pushes.length, 2);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(_action), findsOneWidget);
+  });
+
   testWidgets('latest bubble follows each frame of the OnePlus keyboard',
       (tester) async {
     final cubit = await _openThread(tester);

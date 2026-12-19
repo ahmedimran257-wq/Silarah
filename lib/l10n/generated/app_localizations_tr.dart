@@ -434,26 +434,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get discovery_label_outsidePrefs => 'Bağlantı kurabileceğiniz biri';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return 'Bugün $count profil kaldı';
-  }
-
-  @override
-  String get discovery_limit_button => 'Şimdi Yükselt';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'Bugün 15 profile göz attınız.\nSınırsız taramanın kilidini açmak için yükseltin.';
-
-  @override
-  String get discovery_limit_title => 'Günlük sınıra ulaşıldı';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count profil kaldı';
-  }
-
-  @override
   String get discovery_wildcard_label => 'Bağlantı kurabileceğiniz biri';
 
   @override

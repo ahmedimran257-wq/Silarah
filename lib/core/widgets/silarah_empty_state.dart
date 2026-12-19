@@ -98,8 +98,8 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
       primary: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space32,
-          vertical: AppDimensions.space24,
+          horizontal: 24,
+          vertical: 16,
         ),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
@@ -122,8 +122,8 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
                 label: context.uiCopy(widget.title),
                 child: RepaintBoundary(
                   child: SizedBox(
-                    width: 176,
-                    height: 112,
+                    width: 110,
+                    height: 70,
                     child: AnimatedBuilder(
                       animation: _motion,
                       builder: (context, _) => CustomPaint(
@@ -137,10 +137,10 @@ class _SilarahEmptyStateState extends State<SilarahEmptyState>
                   ),
                 ),
               ),
-              const SizedBox(height: AppDimensions.space16),
+              const SizedBox(height: 12),
               UiText(
                 widget.title,
-                style: AppTypography.screenTitle.copyWith(fontSize: 20),
+                style: AppTypography.screenTitle.copyWith(fontSize: 18),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppDimensions.space10),

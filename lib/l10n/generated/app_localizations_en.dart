@@ -424,26 +424,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discovery_label_outsidePrefs => 'Someone you might connect with';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return '$count profiles remaining today';
-  }
-
-  @override
-  String get discovery_limit_button => 'Upgrade Now';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.';
-
-  @override
-  String get discovery_limit_title => 'Daily limit reached';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count profiles remaining';
-  }
-
-  @override
   String get discovery_wildcard_label => 'Someone you might connect with';
 
   @override

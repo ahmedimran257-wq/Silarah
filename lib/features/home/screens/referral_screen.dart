@@ -118,140 +118,79 @@ class _ReferralScreenState extends State<ReferralScreen> {
       body: _isLoading
           ? Center(child: SilarahPulseLoader(label: l10n.referral_loading))
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(AppDimensions.space24),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: AppDimensions.space12),
-                  // Trophy / Gift Icon Illustration
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: AppColors.champagneGold.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.goldBorder, width: 2),
-                    ),
-                    child: Icon(
-                      Icons.card_giftcard_rounded,
-                      color: AppColors.champagneGold,
-                      size: 48,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space24),
-                  UiText(
-                    l10n.referral_heading,
-                    style: AppTypography.screenTitle,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  UiText(
-                    l10n.referral_body,
-                    style: AppTypography.bodyMuted,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppDimensions.space32),
-
-                  // Referral Code Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppDimensions.space24),
-                    decoration: BoxDecoration(
+                  UiText.verbatim(l10n.referral_heading,
+                      style: AppTypography.screenTitle.copyWith(fontSize: 20),
+                      textAlign: TextAlign.start),
+                  const SizedBox(height: 8),
+                  UiText.verbatim(l10n.referral_body,
+                      style: AppTypography.bodyMuted),
+                  const SizedBox(height: 20),
+                  UiText.verbatim(l10n.referral_codeLabel,
+                      style: AppTypography.captionMedium),
+                  const SizedBox(height: 6),
+                  Material(
                       color: AppColors.surfaceGlass,
-                      borderRadius:
-                          BorderRadius.circular(AppDimensions.radiusCard),
-                      border: Border.all(color: AppColors.goldBorder, width: 1),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              AppColors.champagneGold.withValues(alpha: 0.03),
-                          blurRadius: 24,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        UiText(
-                          l10n.referral_codeLabel,
-                          style: AppTypography.captionMedium,
-                        ),
-                        const SizedBox(height: AppDimensions.space16),
-                        GestureDetector(
+                      shape: RoundedRectangleBorder(
+                          side: BorderSide(color: AppColors.cardBorder),
+                          borderRadius: BorderRadius.circular(12)),
+                      child: InkWell(
                           onTap: _copyToClipboard,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppDimensions.space24,
-                              vertical: AppDimensions.space12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.inputSurface,
-                              borderRadius: BorderRadius.circular(
-                                  AppDimensions.radiusButton),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                UiText(
-                                  _code,
-                                  style: AppTypography.screenTitle.copyWith(
-                                    color: AppColors.champagneGold,
-                                    letterSpacing: 4,
-                                    fontSize: 26,
-                                  ),
-                                ),
-                                const SizedBox(width: AppDimensions.space16),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              child: Row(children: [
+                                Expanded(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      UiText.verbatim(_code,
+                                          style: AppTypography.bodyMedium
+                                              .copyWith(
+                                                  fontSize: 18,
+                                                  letterSpacing: 1.4)),
+                                      UiText.verbatim(l10n.referral_tapToCopy,
+                                          style: AppTypography.caption),
+                                    ])),
                                 Icon(Icons.copy_rounded,
                                     color: AppColors.champagneGold, size: 20),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppDimensions.space12),
-                        UiText(
-                          l10n.referral_tapToCopy,
-                          style: AppTypography.caption,
-                        ),
-                      ],
+                              ])))),
+                  const SizedBox(height: 16),
+                  for (final row in [
+                    (l10n.referral_totalInvited, '${_stats.totalReferrals}'),
+                    (
+                      l10n.referral_rewardsEarned,
+                      '${_stats.rewardsEarned} · ${l10n.referral_premiumDays(_stats.premiumDaysEarned)}'
                     ),
-                  ),
-
-                  const SizedBox(height: AppDimensions.space28),
-
-                  // Stats Section
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _StatCard(
-                          label: l10n.referral_totalInvited,
-                          value: '${_stats.totalReferrals}',
-                        ),
-                      ),
-                      const SizedBox(width: AppDimensions.space12),
-                      Expanded(
-                        child: _StatCard(
-                          label: l10n.referral_rewardsEarned,
-                          value: '${_stats.rewardsEarned}',
-                          subtitle: l10n
-                              .referral_premiumDays(_stats.premiumDaysEarned),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  _StatCard(
-                    label: l10n.referral_pending,
-                    value: '${_stats.pendingReferrals}',
-                    alignment: Alignment.center,
-                  ),
-
-                  const SizedBox(height: AppDimensions.space40),
+                    (l10n.referral_pending, '${_stats.pendingReferrals}')
+                  ])
+                    Container(
+                        decoration: BoxDecoration(
+                            border: Border(
+                                bottom:
+                                    BorderSide(color: AppColors.cardBorder))),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(children: [
+                          Expanded(
+                              child: UiText.verbatim(row.$1,
+                                  style: AppTypography.bodyMuted)),
+                          const SizedBox(width: 10),
+                          Flexible(
+                              child: UiText.verbatim(row.$2,
+                                  style: AppTypography.bodyMedium,
+                                  textAlign: TextAlign.end)),
+                        ])),
+                  const SizedBox(height: 22),
 
                   // Share CTA button
-                  SizedBox(
+                  Container(
                     width: double.infinity,
-                    height: AppDimensions.buttonHeight,
+                    constraints: const BoxConstraints(minHeight: 48),
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.champagneGold,
@@ -271,58 +210,6 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 ],
               ),
             ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    this.subtitle,
-    this.alignment = Alignment.centerLeft,
-  });
-
-  final String label;
-  final String value;
-  final String? subtitle;
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: alignment == Alignment.center
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
-        children: [
-          UiText(label,
-              style: AppTypography.captionMedium.copyWith(fontSize: 11)),
-          const SizedBox(height: 8),
-          UiText(
-            value,
-            style: AppTypography.screenTitle.copyWith(
-              fontSize: 24,
-              color: AppColors.pearlWhite,
-            ),
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            UiText(
-              subtitle!,
-              style: AppTypography.caption
-                  .copyWith(color: AppColors.champagneGold, fontSize: 10),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

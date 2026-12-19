@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgeCheck, Camera, Flag, Phone, ShieldAlert, UserRoundSearch } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Camera, Flag, Gift, Phone, ShieldAlert, UserRoundSearch } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SubmitButton } from "@/components/client-ui";
@@ -320,28 +320,42 @@ export default async function MemberReviewPage({
                   <Fact label="Paid Premium" value={accountState.paidStatus && accountState.paidStatus !== "none"
                     ? `${words(accountState.paidStatus)}${accountState.paidUntil ? ` until ${formatDate(accountState.paidUntil)}` : ""}`
                     : "None"} />
-                  <Fact label="Test Premium" value={accountState.testPremiumUntil ? `Until ${formatDateTime(accountState.testPremiumUntil)}` : "None"} />
+                  <Fact label="Complimentary Premium" value={accountState.testPremiumUntil ? `Until ${formatDateTime(accountState.testPremiumUntil)}` : "None"} />
                 </dl>
 
                 {can(admin.role, "grantTestPremium") && accountState.deletionStatus === "active" && !review.isBanned ? (
-                  <div className="action-row">
-                    <form action={grantTestPremium} className="action-row">
-                      <input type="hidden" name="userId" value={review.userId} />
-                      <input type="hidden" name="returnTo" value={returnTo} />
-                      <label className="sr-only" htmlFor="test-premium-days">Days of test Premium</label>
-                      <select id="test-premium-days" name="days" className="select" defaultValue="7">
-                        {[1, 2, 3, 5, 7].map((days) => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}
-                      </select>
-                      <SubmitButton className="btn">{accountState.testPremiumUntil ? "Renew test Premium" : "Give test Premium"}</SubmitButton>
-                    </form>
-                    {accountState.testPremiumUntil ? (
-                      <form action={revokeTestPremium}>
+                  <section className="premium-gift" aria-labelledby="premium-gift-title">
+                    <div className="premium-gift-heading">
+                      <Gift aria-hidden="true" size={20} />
+                      <h3 id="premium-gift-title">Gift Premium access</h3>
+                    </div>
+                    <p id="premium-gift-help">
+                      {accountState.testPremiumUntil
+                        ? "Replacing this gift starts the selected duration today. It can shorten the current gift."
+                        : "Choose how long this member gets Premium at no charge."}
+                      {" "}The member receives a notification. Google Play billing stays unchanged.
+                    </p>
+                    <div className="premium-gift-actions">
+                      <form action={grantTestPremium} className="action-row">
                         <input type="hidden" name="userId" value={review.userId} />
                         <input type="hidden" name="returnTo" value={returnTo} />
-                        <SubmitButton className="btn" confirm="Remove this member's test Premium now?">Remove test Premium</SubmitButton>
+                        <label htmlFor="premium-gift-days">Duration</label>
+                        <select id="premium-gift-days" aria-describedby="premium-gift-help" name="days" className="select" defaultValue="7">
+                          {[1, 2, 3, 4, 5, 6, 7].map((days) => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}
+                        </select>
+                        <SubmitButton className="btn btn-primary" confirm={accountState.testPremiumUntil ? "Replace the current gift and start the selected duration now?" : "Give this member complimentary Premium and notify them?"}>
+                          {accountState.testPremiumUntil ? "Replace gift" : "Give Premium"}
+                        </SubmitButton>
                       </form>
-                    ) : null}
-                  </div>
+                      {accountState.testPremiumUntil ? (
+                        <form action={revokeTestPremium}>
+                          <input type="hidden" name="userId" value={review.userId} />
+                          <input type="hidden" name="returnTo" value={returnTo} />
+                          <SubmitButton className="btn btn-danger" confirm="End this gift now? Any paid subscription stays unchanged.">End gift</SubmitButton>
+                        </form>
+                      ) : null}
+                    </div>
+                  </section>
                 ) : null}
 
                 {can(admin.role, "removeGuardian") && review.guardianMode && review.guardianMode !== "none" ? (

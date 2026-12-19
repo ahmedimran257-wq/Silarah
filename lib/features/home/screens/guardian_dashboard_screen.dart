@@ -1015,7 +1015,7 @@ class _ChatTile extends StatelessWidget {
           children: [
             // Main chat info row
             Padding(
-              padding: const EdgeInsets.all(AppDimensions.space16),
+              padding: const EdgeInsets.all(AppDimensions.space12),
               child: Row(
                 children: [
                   // Avatar placeholder or photo
@@ -1288,26 +1288,14 @@ class _EmptyDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.space40),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.goldBorder, width: 2),
-                color: AppColors.goldGlow,
-              ),
-              child: Icon(
-                Icons.shield_outlined,
-                color: AppColors.champagneGold,
-                size: 36,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space24),
+            Icon(Icons.shield_outlined,
+                color: AppColors.champagneGold, size: 28),
+            const SizedBox(height: 12),
             UiText(
               context.uiCopy('No Active Conversations'),
               style: AppTypography.screenTitle.copyWith(fontSize: 20),

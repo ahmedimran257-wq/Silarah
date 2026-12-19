@@ -15,7 +15,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/cubits/interests/interests_cubit.dart';
 import '../../../core/cubits/interests/interests_state.dart';
-import '../../../core/cubits/chat/chat_cubit.dart';
 import '../../../core/models/discovery_profile.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
@@ -25,61 +24,7 @@ import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import 'chat_screen.dart';
-import 'paywall_gate_screen.dart';
-
-/// Opens the chat with a matched member after the server confirms access:
-/// the messaging paywall only for a real `subscription_required`, so a
-/// paying man is never shown it from stale local state.
-Future<void> openChatForProfile(
-  BuildContext context,
-  DiscoveryProfile profile,
-) async {
-  final chatCubit = context.read<ChatCubit>();
-  final navigator = Navigator.of(context);
-  final convId = await chatCubit.openOrCreateConversation(
-    profile.id,
-    profile.firstName,
-    profile.lastNameInitial,
-  );
-  if (!context.mounted) return;
-  if (convId.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: UiText(context
-          .uiCopy('Your conversation is still being prepared. Try again.')),
-      behavior: SnackBarBehavior.floating,
-    ));
-    return;
-  }
-
-  final access = await chatCubit.checkChatAccess(convId);
-  if (!context.mounted) return;
-  if (access.requiresSubscription) {
-    await PaywallGateSheet.show(context);
-    return;
-  }
-  if (!access.allowed) {
-    final message = switch (access.reason) {
-      ChatAccessReason.suspended =>
-        'Messaging is temporarily restricted on this account.',
-      ChatAccessReason.closed => 'This conversation has ended.',
-      ChatAccessReason.guardianApprovalRequired =>
-        'An active Guardian must approve this match before messaging opens. Your match remains safely saved.',
-      _ => 'We could not open this conversation. Please try again.',
-    };
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: UiText(message),
-      behavior: SnackBarBehavior.floating,
-    ));
-    return;
-  }
-
-  navigator.push(
-    MaterialPageRoute<void>(
-      builder: (_) => ChatScreen(conversationId: convId),
-    ),
-  );
-}
+import 'chat_navigation.dart';
 
 class InterestsScreen extends StatefulWidget {
   const InterestsScreen({super.key, this.onExplore});
@@ -122,36 +67,22 @@ class _InterestsScreenState extends State<InterestsScreen>
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-            child: Container(
-              padding: const EdgeInsets.all(AppDimensions.space32),
+            child: SingleChildScrollView(
+                child: Container(
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-                border: Border.all(color: AppColors.goldBorder, width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.goldGlow,
-                    blurRadius: 40,
-                    spreadRadius: 8,
-                  ),
-                ],
-              ),
+                  color: AppColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.cardBorder)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Overlapping avatars + heart centre badge
-                  _MatchAvatarPair(),
-                  const SizedBox(height: AppDimensions.space24),
-
-                  // Gold title
-                  UiText(
-                    context.uiCopy('Mabrook!'),
-                    style: AppTypography.screenTitle
-                        .copyWith(color: AppColors.champagneGold, fontSize: 28),
-                  ),
-                  const SizedBox(height: AppDimensions.space4),
+                  Icon(Icons.forum_outlined,
+                      size: 24, color: AppColors.champagneGold),
+                  const SizedBox(height: 12),
                   UiText(
                     context.uiCopy('You have a mutual interest.'),
+                    textAlign: TextAlign.center,
                     style: AppTypography.screenTitle
                         .copyWith(color: AppColors.pearlWhite, fontSize: 18),
                   ),
@@ -162,7 +93,7 @@ class _InterestsScreenState extends State<InterestsScreen>
                     style: AppTypography.bodyMuted.copyWith(height: 1.6),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: AppDimensions.space28),
+                  const SizedBox(height: AppDimensions.space16),
 
                   // Message Now CTA — gold, full width
                   SizedBox(
@@ -200,7 +131,7 @@ class _InterestsScreenState extends State<InterestsScreen>
                   ),
                 ],
               ),
-            ),
+            )),
           ),
         ),
       ),
@@ -513,66 +444,6 @@ class _DailyLimitBanner extends StatelessWidget {
   }
 }
 
-// Avatar pair widget for match modal
-class _MatchAvatarPair extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 80,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(
-            left: 30,
-            child: _Avatar(border: AppColors.champagneGold),
-          ),
-          Positioned(
-            right: 30,
-            child: _Avatar(border: AppColors.champagneGold),
-          ),
-          // Heart badge
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.champagneGold, width: 2),
-            ),
-            child: Icon(
-              Icons.favorite_rounded,
-              color: AppColors.champagneGold,
-              size: 20,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.border});
-  final Color border;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 60,
-      height: 60,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceGlassHover,
-        border: Border.all(color: border, width: 2),
-      ),
-      child: Icon(
-        Icons.person_rounded,
-        color: AppColors.slateMist,
-        size: 30,
-      ),
-    );
-  }
-}
-
 // Received list
 class _ReceivedList extends StatelessWidget {
   const _ReceivedList({
@@ -639,7 +510,7 @@ class _ReceivedTile extends StatelessWidget {
 
     return AnimatedContainer(
       duration: AppDimensions.durationTransition,
-      padding: const EdgeInsets.all(AppDimensions.space16),
+      padding: const EdgeInsets.all(AppDimensions.space12),
       decoration: BoxDecoration(
         color: AppColors.surfaceGlass,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
@@ -935,7 +806,7 @@ class _SentTile extends StatelessWidget {
 
     return AnimatedContainer(
       duration: AppDimensions.durationTransition,
-      padding: const EdgeInsets.all(AppDimensions.space16),
+      padding: const EdgeInsets.all(AppDimensions.space12),
       decoration: BoxDecoration(
         color: AppColors.surfaceGlass,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),

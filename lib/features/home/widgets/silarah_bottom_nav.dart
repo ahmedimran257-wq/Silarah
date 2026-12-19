@@ -1,3 +1,5 @@
+import 'package:silarah/core/cubits/notifications/notifications_cubit.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
 // SILARAH — Bottom Navigation Bar
 // Tabs: Discover / Interests / Chat / Calls (while calling is on) / Profile,
 // passed by name (HomeTab).
@@ -57,6 +59,10 @@ class SilarahBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final introductions = pilotEnabled
+        ? context.select<NotificationsCubit, int>(
+            (n) => n.state.unreadIntroductions.length)
+        : 0;
     return BlocSelector<InterestsCubit, InterestsState, int>(
       selector: (state) => state.unreadCount,
       builder: (context, interestUnread) {
@@ -93,7 +99,7 @@ class SilarahBottomNav extends StatelessWidget {
                                 isActive: tab == current,
                                 badgeCount: switch (tab) {
                                   HomeTab.interests => interestUnread,
-                                  HomeTab.chats => chatUnread,
+                                  HomeTab.chats => chatUnread + introductions,
                                   HomeTab.calls => missedCalls,
                                   _ => 0,
                                 },

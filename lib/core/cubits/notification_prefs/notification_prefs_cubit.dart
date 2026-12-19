@@ -25,8 +25,8 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
   // Load prefs from DB on login
   /// Load notification preferences from Supabase for the current user.
   Future<void> loadPrefs() async {
-    if (!_isRealMode) return;
-
+    if (!_isRealMode || state.isSaving) return;
+    final version = _persistVersion;
     final userId = SupabaseService.currentUserId;
     if (userId == null) return;
 
@@ -37,12 +37,14 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
             'new_interest, interest_accepted, new_message, profile_view, profile_live, '
             'new_compatible_profiles, discovery_digest_frequency, '
             'interest_expiring, inactive_nudge, boost_available, '
-            'festival_greetings, missed_call, quiet_start, quiet_end',
+            'festival_greetings, missed_call, quiet_start, quiet_end, quiet_hours_enabled',
           )
           .eq('user_id', userId)
           .maybeSingle();
 
-      if (!isClosed) {
+      if (!isClosed &&
+          version == _persistVersion &&
+          userId == SupabaseService.currentUserId) {
         final data = row ?? const <String, dynamic>{};
         final loaded = NotificationPrefsState(
           newInterest: (data['new_interest'] as bool?) ?? true,
@@ -60,6 +62,9 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
           boostAvailable: (data['boost_available'] as bool?) ?? true,
           festivalGreetings: (data['festival_greetings'] as bool?) ?? true,
           missedCall: (data['missed_call'] as bool?) ?? true,
+          quietHoursEnabled: (data['quiet_hours_enabled'] as bool?) ?? true,
+          quietStartMinute: _minute(data['quiet_start'] as String?),
+          quietEndMinute: _minute(data['quiet_end'] as String?),
           quietStartHour: _timeToHour(data['quiet_start'] as String?, 23),
           quietEndHour: _timeToHour(data['quiet_end'] as String?, 8),
           isLoaded: true,
@@ -139,8 +144,26 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
   }
 
   // Quiet hours
-  void setQuietHours({required int startHour, required int endHour}) {
+  void toggleQuietHours(bool enabled) {
+    final equal = state.quietStartHour == state.quietEndHour &&
+        state.quietStartMinute == state.quietEndMinute;
+    if (enabled && equal) {
+      setQuietHours(startHour: 23, endHour: 8);
+      return;
+    }
+    _emitChange(state.copyWith(quietHoursEnabled: enabled));
+  }
+
+  void setQuietHours(
+      {required int startHour,
+      required int endHour,
+      int startMinute = 0,
+      int endMinute = 0}) {
+    if (startHour == endHour && startMinute == endMinute) return;
     _emitChange(state.copyWith(
+      quietHoursEnabled: true,
+      quietStartMinute: startMinute,
+      quietEndMinute: endMinute,
       quietStartHour: startHour,
       quietEndHour: endHour,
     ));
@@ -204,9 +227,10 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
         'boost_available': snapshot.boostAvailable,
         'festival_greetings': snapshot.festivalGreetings,
         'missed_call': snapshot.missedCall,
+        'quiet_hours_enabled': snapshot.quietHoursEnabled,
         'quiet_start':
-            '${snapshot.quietStartHour.toString().padLeft(2, '0')}:00',
-        'quiet_end': '${snapshot.quietEndHour.toString().padLeft(2, '0')}:00',
+            quietTime(snapshot.quietStartHour, snapshot.quietStartMinute),
+        'quiet_end': quietTime(snapshot.quietEndHour, snapshot.quietEndMinute),
       }, onConflict: 'user_id');
       if (version != _persistVersion || isClosed) return;
       final saved = snapshot.copyWith(
@@ -229,6 +253,10 @@ class NotificationPrefsCubit extends Cubit<NotificationPrefsState> {
     }
   }
 
+  static String quietTime(int hour, int minute) =>
+      "${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}";
+  int _minute(String? time) =>
+      int.tryParse(time?.split(':').elementAtOrNull(1) ?? '') ?? 0;
   // Helpers
   /// Parse a time string like "23:00:00" → 23
   int _timeToHour(String? timeStr, int fallback) {

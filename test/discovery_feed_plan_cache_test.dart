@@ -21,9 +21,21 @@ void main() {
         .toList();
     expect(touching, isNotEmpty);
     final latest = touching.last;
+    // pg_get_functiondef emits SET ... TO 'value' for a stored setting.
+    // Check the feed's own header, so a nearby function cannot mask a reset.
+    final header = RegExp(
+      r'(?:CREATE(?: OR REPLACE)?|ALTER) FUNCTION public\.get_discovery_feed\('
+      r'[\s\S]*?(?=\bAS\s+\$|;)',
+      caseSensitive: false,
+    ).allMatches(latest.readAsStringSync()).last.group(0)!;
     expect(
-      latest.readAsStringSync(),
-      contains('plan_cache_mode = force_custom_plan'),
+      header,
+      matches(RegExp(
+        r"\bSET\s+plan_cache_mode\s*(?:=|TO\b)\s*"
+        r"(?:'force_custom_plan'|force_custom_plan)\s*$",
+        caseSensitive: false,
+        multiLine: true,
+      )),
       reason: '${latest.path} redefines get_discovery_feed without '
           'force_custom_plan; Discovery will slow down sharply at scale.',
     );

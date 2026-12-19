@@ -32,6 +32,12 @@ const knownActions = [
   "member_signed_out_everywhere",
 ];
 
+function actionLabel(action: string) {
+  if (action === "test_premium_granted") return "Complimentary Premium granted";
+  if (action === "test_premium_revoked") return "Complimentary Premium ended";
+  return action.replaceAll("_", " ");
+}
+
 function href(action: string, after?: string) {
   const params = new URLSearchParams();
   if (action) params.set("action", action);
@@ -86,7 +92,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   <tr key={event.audit_id}>
                     <td className="num">{formatDateTime(event.created_at)}</td>
                     <td><span className="cell-main">{event.admin_email ?? "System"}</span><span className="cell-sub">{event.actor_role?.replaceAll("_", " ") ?? "unknown role"}</span></td>
-                    <td><Link href={href(event.action_type)} prefetch={false} className="pill info plain">{event.action_type.replaceAll("_", " ")}</Link></td>
+                    <td><Link href={href(event.action_type)} prefetch={false} className="pill info plain">{actionLabel(event.action_type)}</Link></td>
                     <td className="mono">{event.target_user_id ? event.target_user_id.slice(0, 8) : "—"}</td>
                     <td className="muted wrap-anywhere">{details(event.details) ?? "—"}</td>
                   </tr>

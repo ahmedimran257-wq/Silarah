@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -857,11 +846,6 @@
   "discovery_header_title": "Silarah",
   "discovery_label_interestSent": "रुचि भेजी गई ✓",
   "discovery_label_outsidePrefs": "कोई ऐसा व्यक्ति जिसके साथ आप जुड़ सकते हैं",
-  "discovery_label_profilesRemaining": "{count} प्रोफ़ाइल आज शेष हैं",
-  "discovery_limit_button": "अभी अपग्रेड करें",
-  "discovery_limit_subtitle": "आपने आज 15 प्रोफ़ाइलें ब्राउज़ कीं।\nअसीमित ब्राउज़िंग अनलॉक करने के लिए अपग्रेड करें।",
-  "discovery_limit_title": "दैनिक सीमा पूरी हो गई",
-  "discovery_remaining_profiles": "{count} प्रोफ़ाइल शेष हैं",
   "discovery_wildcard_label": "कोई ऐसा व्यक्ति जिसके साथ आप जुड़ सकते हैं",
   "family_children_no": "नहीं",
   "family_children_yes": "हाँ",

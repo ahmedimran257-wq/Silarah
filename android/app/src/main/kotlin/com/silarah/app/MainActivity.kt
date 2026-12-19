@@ -46,6 +46,24 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        if (packageName == "com.silarah.app" || packageName == "com.silarah.app.staging") {
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.silarah.app/family_print")
+                .setMethodCallHandler { call, reply ->
+                    val lines = call.arguments as? List<*>
+                    if (call.method != "print" || lines == null || lines.size !in 3..13 ||
+                        lines.size % 2 == 0 || lines.any { it !is String || it.length > 1200 }) {
+                        reply.error("invalid", null, null)
+                    } else {
+                        try {
+                            val manager = getSystemService(android.print.PrintManager::class.java)
+                            manager.print("Silarah", FamilyPrint(this, lines.filterIsInstance<String>()),
+                                android.print.PrintAttributes.Builder()
+                                    .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build())
+                            reply.success(null)
+                        } catch (_: Exception) { reply.error("print", null, null) }
+                    }
+                }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             lifecycleChannel,

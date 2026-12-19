@@ -433,26 +433,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Seseorang yang mungkin terhubung dengan Anda';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return '$count profil tersisa hari ini';
-  }
-
-  @override
-  String get discovery_limit_button => 'Tingkatkan Sekarang';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'Anda telah menjelajahi 15 profil hari ini.\nTingkatkan untuk membuka kunci penjelajahan tanpa batas.';
-
-  @override
-  String get discovery_limit_title => 'Batas harian tercapai';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count profil tersisa';
-  }
-
-  @override
   String get discovery_wildcard_label =>
       'Seseorang yang mungkin terhubung dengan Anda';
 

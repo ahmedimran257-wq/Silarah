@@ -3,6 +3,9 @@
 //   • _EndMatchSheet: 5 pre-written Islamic closure messages
 //   • Closed conversation shows banner + disables input
 import 'package:silarah/l10n/ui_copy.dart';
+import 'package:silarah/l10n/member_copy.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -80,12 +83,14 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final TextEditingController _inputCtrl = TextEditingController();
   final ScrollController _scrollCtrl =
       ScrollController(keepScrollOffset: false);
   late final ChatCubit _chatCubit;
   bool _canSend = false;
+  String? _draftOwner;
+  bool _restoring = false;
   final Set<String> _freshMessageIds = {};
   final Set<String> _knownMessageIds = {};
   bool _messageSnapshotReady = false;
@@ -118,8 +123,7 @@ class _ChatScreenState extends State<ChatScreen>
   bool get _activationSlow => _activationAttempts >= _maxActivationAttempts;
 
   bool _showSuggestedOpeners = true;
-  late final ChatCallControls _callControls =
-      ChatCallControls(widget.conversationId);
+  late ChatCallControls _callControls = ChatCallControls(widget.conversationId);
   late final AnimationController _openersAnim;
   late final Animation<double> _openersSize;
 
@@ -131,6 +135,7 @@ class _ChatScreenState extends State<ChatScreen>
   void initState() {
     super.initState();
     _chatCubit = context.read<ChatCubit>();
+    WidgetsBinding.instance.addObserver(this);
     _openersAnim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -144,8 +149,6 @@ class _ChatScreenState extends State<ChatScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _authorizeAndOpen();
       unawaited(_callControls.refresh());
-      final draft = widget.draft;
-      if (mounted && draft != null && draft.isNotEmpty) _useOpener(draft);
     });
   }
 
@@ -172,6 +175,24 @@ class _ChatScreenState extends State<ChatScreen>
     final conversationId = widget.conversationId;
     final decision = await _chatCubit.checkChatAccess(conversationId);
     if (!mounted || generation != _openGeneration) return;
+    if (decision.allowed && !decision.readOnly && _draftOwner == null) {
+      final owner = await _chatCubit.prepareDrafts();
+      if (!mounted || generation != _openGeneration) return;
+      _draftOwner = owner;
+      final stored =
+          owner == null ? null : _chatCubit.drafts.read(owner, conversationId);
+      final text = stored ?? widget.draft;
+      if (text != null && text.isNotEmpty && _inputCtrl.text.isEmpty) {
+        _restoring = true;
+        _inputCtrl.value = TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length));
+        _restoring = false;
+        if (stored == null && owner != null) {
+          _chatCubit.drafts.save(owner, conversationId, text);
+        }
+      }
+    }
     setState(() => _accessDecision = decision);
     if (decision.reason == ChatAccessReason.subscriptionRequired &&
         _activationAttempts == 0) {
@@ -251,8 +272,18 @@ class _ChatScreenState extends State<ChatScreen>
     if (oldWidget.conversationId == widget.conversationId) return;
     _chatCubit.updateTyping(oldWidget.conversationId, isTyping: false);
     _chatCubit.leaveConversation(oldWidget.conversationId);
+    unawaited(_chatCubit.drafts.flush());
+    _draftOwner = null;
     _messageSnapshotReady = false;
     _accessDecision = null;
+    _activationRetry?.cancel();
+    _activationAttempts = 0;
+    _inputCtrl.clear();
+    _showSuggestedOpeners = true;
+    _openersAnim.value = 1;
+    _callControls.dispose();
+    _callControls = ChatCallControls(widget.conversationId);
+    unawaited(_callControls.refresh());
     _freshMessageIds.clear();
     _knownMessageIds.clear();
     _authorizeAndOpen();
@@ -261,8 +292,27 @@ class _ChatScreenState extends State<ChatScreen>
   void _handleComposerChanged() {
     final can = _inputCtrl.text.trim().isNotEmpty;
     if (can != _canSend && mounted) setState(() => _canSend = can);
-    if (_accessDecision?.allowed != true) return;
+    if (_restoring ||
+        _accessDecision?.allowed != true ||
+        _accessDecision!.readOnly) {
+      return;
+    }
+    final owner = _draftOwner;
+    if (owner != null &&
+        _chatCubit.state.conversations.any((item) =>
+            item.id == widget.conversationId &&
+            !item.contentLocked &&
+            !item.isMatchClosed)) {
+      _chatCubit.drafts.save(owner, widget.conversationId, _inputCtrl.text);
+    }
     _chatCubit.updateTyping(widget.conversationId, isTyping: can);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      unawaited(_chatCubit.drafts.flush());
+    }
   }
 
   void _handleScroll() {
@@ -296,6 +346,8 @@ class _ChatScreenState extends State<ChatScreen>
   @override
   void dispose() {
     _activationRetry?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_chatCubit.drafts.flush());
     _notificationsSubscription?.cancel();
     _openGeneration++;
     _chatCubit.updateTyping(widget.conversationId, isTyping: false);
@@ -353,9 +405,63 @@ class _ChatScreenState extends State<ChatScreen>
     });
   }
 
+  Future<void> _editSent(ChatMessage msg) async {
+    final pair = widget.conversationId;
+    var draft = msg.text;
+    final change = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                scrollable: true,
+                title: UiText.verbatim(AppLocalizations.of(ctx).preview_edit),
+                content: TextFormField(
+                    initialValue: msg.text,
+                    decoration: InputDecoration(
+                        helperText: MemberCopy.editWindow(ctx),
+                        helperMaxLines: 4),
+                    autofocus: true,
+                    minLines: 1,
+                    maxLines: 6,
+                    maxLength: 2000,
+                    onChanged: (v) => draft = v),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: UiText.verbatim(
+                          MaterialLocalizations.of(ctx).cancelButtonLabel)),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, draft.trim()),
+                      child: UiText.verbatim(
+                          MaterialLocalizations.of(ctx).okButtonLabel)),
+                ]));
+    if (change == null ||
+        !mounted ||
+        change == msg.text ||
+        widget.conversationId != pair) {
+      return;
+    }
+    String outcome;
+    try {
+      outcome = await _chatCubit.editSent(pair, msg, change);
+    } catch (_) {
+      outcome = 'failed';
+    }
+    if (!mounted || widget.conversationId != pair) return;
+    if (outcome == 'blocked') {
+      _showContactDetailsRefused();
+      return;
+    }
+    if (outcome != 'ok' && outcome != 'unchanged') {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: UiText.verbatim(msg.editWindowExpired(DateTime.now())
+              ? MemberCopy.editExpired(context)
+              : AppLocalizations.of(context).common_error_generic)));
+    }
+  }
+
   Future<void> _sendMessage() async {
     final text = _inputCtrl.text.trim();
     if (text.isEmpty) return;
+    final pair = widget.conversationId;
     _inputCtrl.clear();
     _chatCubit.updateTyping(widget.conversationId, isTyping: false);
     HapticFeedback.selectionClick();
@@ -363,7 +469,7 @@ class _ChatScreenState extends State<ChatScreen>
     final sent = await context
         .read<ChatCubit>()
         .sendMessage(widget.conversationId, text);
-    if (!mounted) return;
+    if (!mounted || widget.conversationId != pair) return;
     if (!sent) _explainSendFailure();
     _scrollToBottom();
   }
@@ -762,7 +868,7 @@ class _ChatScreenState extends State<ChatScreen>
         }
 
         final hasMessages = conv.messages.isNotEmpty;
-        final isClosed = conv.isMatchClosed;
+        final isClosed = conv.isMatchClosed || access.readOnly;
         final isTyping = state.isUserTyping(widget.conversationId) && !isClosed;
         if (!_messageSnapshotReady && hasMessages) {
           _messageSnapshotReady = true;
@@ -877,10 +983,16 @@ class _ChatScreenState extends State<ChatScreen>
                                               .toggleTimestamp(
                                                   widget.conversationId,
                                                   msg.id),
-                                          onLongPress: () => msg.status ==
-                                                  MessageStatus.failed
-                                              ? _retryMessage(msg)
-                                              : _showReportSheet(context, msg),
+                                          onLongPress: () =>
+                                              msg.status == MessageStatus.failed
+                                                  ? _retryMessage(msg)
+                                                  : pilotEnabled &&
+                                                          !isClosed &&
+                                                          msg.editableAt(
+                                                              DateTime.now())
+                                                      ? _editSent(msg)
+                                                      : _showReportSheet(
+                                                          context, msg),
                                           onRetry:
                                               msg.status == MessageStatus.failed
                                                   ? () => _retryMessage(msg)
@@ -890,7 +1002,8 @@ class _ChatScreenState extends State<ChatScreen>
                                     },
                                   )
                                 : _SuggestedOpenersArea(
-                                    showOpeners: _showSuggestedOpeners,
+                                    showOpeners:
+                                        _showSuggestedOpeners && !_canSend,
                                     sizeAnim: _openersSize,
                                     onSelect: _useOpener,
                                     matchName: conv.matchName,
@@ -2042,7 +2155,7 @@ class _MessageBubble extends StatelessWidget {
                           ? null
                           : Border.all(color: AppColors.cardBorder, width: 0.8),
                     ),
-                    child: UiText(
+                    child: UiText.verbatim(
                       message.text,
                       style: isMe
                           ? AppTypography.chatMessage
@@ -2058,19 +2171,25 @@ class _MessageBubble extends StatelessWidget {
               ],
             ),
           ),
-          AnimatedSize(
-            duration: AppDimensions.durationTransition,
-            child: message.isTimestampVisible
-                ? Padding(
-                    padding: const EdgeInsets.only(
-                        top: AppDimensions.space4,
-                        left: AppDimensions.space4,
-                        right: AppDimensions.space4),
-                    child: UiText(_formatTime(context, message.sentAt),
-                        style: AppTypography.chatTimestamp),
-                  )
-                : const SizedBox.shrink(),
-          ),
+          if (pilotEnabled && message.editedAt != null)
+            EditedMessageDetails(
+                time: message.isTimestampVisible
+                    ? _formatTime(context, message.sentAt)
+                    : null)
+          else
+            AnimatedSize(
+              duration: AppDimensions.durationTransition,
+              child: message.isTimestampVisible
+                  ? Padding(
+                      padding: const EdgeInsets.only(
+                          top: AppDimensions.space4,
+                          left: AppDimensions.space4,
+                          right: AppDimensions.space4),
+                      child: UiText(_formatTime(context, message.sentAt),
+                          style: AppTypography.chatTimestamp),
+                    )
+                  : const SizedBox.shrink(),
+            ),
         ],
       ),
     );
@@ -2084,6 +2203,29 @@ class _MessageBubble extends StatelessWidget {
     if (diff.inDays == 0) return '$h:$m';
     if (diff.inDays == 1) return context.uiYesterdayTime('$h:$m');
     return '${dt.day}/${dt.month} $h:$m';
+  }
+}
+
+/// Message metadata stays separate from selectable, reportable message text.
+class EditedMessageDetails extends StatelessWidget {
+  const EditedMessageDetails({super.key, this.time});
+  final String? time;
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTypography.chatTimestamp
+        .copyWith(color: AppColors.slateMist, fontWeight: FontWeight.w500);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(5, 4, 5, 1),
+      child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 5,
+          runSpacing: 2,
+          children: [
+            Icon(Icons.edit_outlined, size: 12, color: AppColors.slateMist),
+            UiText.verbatim(PilotText.edited(context), style: style),
+            if (time != null) UiText.verbatim(time!, style: style),
+          ]),
+    );
   }
 }
 

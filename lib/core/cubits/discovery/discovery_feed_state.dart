@@ -5,6 +5,8 @@ import 'discovery_filter.dart';
 
 export 'discovery_filter.dart';
 
+enum DiscoveryLane { fresh, revisit, passed }
+
 enum FeedStatus {
   initial,
   loading,
@@ -56,8 +58,8 @@ class DiscoveryFeedState extends Equatable {
     this.errorMessage,
     this.failureKind,
     this.hasMore = true,
-    this.profilesViewedToday = 0,
-    this.dailyLimit = 15,
+    this.lane = DiscoveryLane.fresh,
+    this.caughtUp = false,
     this.activeFilter = DiscoveryFilter.empty,
   });
 
@@ -66,13 +68,9 @@ class DiscoveryFeedState extends Equatable {
   final String? errorMessage;
   final DiscoveryFailureKind? failureKind;
   final bool hasMore;
-  final int profilesViewedToday;
-  final int dailyLimit;
+  final DiscoveryLane lane;
+  final bool caughtUp;
   final DiscoveryFilter activeFilter;
-
-  int get remainingToday =>
-      (dailyLimit - profilesViewedToday).clamp(0, dailyLimit);
-  bool get isFreeTierLimitReached => profilesViewedToday >= dailyLimit;
 
   DiscoveryFeedState copyWith({
     FeedStatus? status,
@@ -81,8 +79,8 @@ class DiscoveryFeedState extends Equatable {
     DiscoveryFailureKind? failureKind,
     bool clearFailure = false,
     bool? hasMore,
-    int? profilesViewedToday,
-    int? dailyLimit,
+    DiscoveryLane? lane,
+    bool? caughtUp,
     DiscoveryFilter? activeFilter,
   }) {
     return DiscoveryFeedState(
@@ -91,8 +89,8 @@ class DiscoveryFeedState extends Equatable {
       errorMessage: clearFailure ? null : errorMessage ?? this.errorMessage,
       failureKind: clearFailure ? null : failureKind ?? this.failureKind,
       hasMore: hasMore ?? this.hasMore,
-      profilesViewedToday: profilesViewedToday ?? this.profilesViewedToday,
-      dailyLimit: dailyLimit ?? this.dailyLimit,
+      lane: lane ?? this.lane,
+      caughtUp: caughtUp ?? this.caughtUp,
       activeFilter: activeFilter ?? this.activeFilter,
     );
   }
@@ -104,8 +102,8 @@ class DiscoveryFeedState extends Equatable {
         errorMessage,
         failureKind,
         hasMore,
-        profilesViewedToday,
-        dailyLimit,
+        lane,
+        caughtUp,
         activeFilter,
       ];
 }

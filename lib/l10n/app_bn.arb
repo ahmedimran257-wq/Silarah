@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -857,11 +846,6 @@
   "discovery_header_title": "Silarah",
   "discovery_label_interestSent": "আগ্রহ পাঠানো হয়েছে ✓",
   "discovery_label_outsidePrefs": "এমন কেউ যার সাথে আপনি সংযোগ করতে পারেন৷",
-  "discovery_label_profilesRemaining": "{count} প্রোফাইল আজ বাকি আছে",
-  "discovery_limit_button": "এখন আপগ্রেড করুন",
-  "discovery_limit_subtitle": "আপনি আজ 15টি প্রোফাইল ব্রাউজ করেছেন।\nআনলিমিটেড ব্রাউজিং আনলক করতে আপগ্রেড করুন।",
-  "discovery_limit_title": "দৈনিক সীমা পৌঁছেছে",
-  "discovery_remaining_profiles": "{count} প্রোফাইল বাকি",
   "discovery_wildcard_label": "এমন কেউ যার সাথে আপনি সংযোগ করতে পারেন৷",
   "family_children_no": "না",
   "family_children_yes": "হ্যাঁ",

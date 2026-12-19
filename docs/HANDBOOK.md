@@ -33,7 +33,25 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (18 December 2026)
+## 2. Status (19 December 2026)
+
+**India 1.2.0 (51200).** Owner approved the India rollout. Check Play
+Console for review and availability before describing the update as live.
+This supersedes earlier pilot holds. The matching backend is
+`373_india_member_tools.sql`. Staging already contains its definitions.
+Verify all 34 routines, both scheduled jobs and the recorded migration.
+Never replay the staging fixture scripts in production.
+
+Discovery has no daily profile cap. Preserve the separate interest and
+messaging rules. The update adds saved search alerts, revisiting and hiding
+profiles, guided bios, family PDFs, mutual Before Nikah answers and limited
+introductions. Chat has on-device drafts, a 15-minute edit window and a
+single route when opened from Discovery. Staff access to reported edits
+requires MFA and an audit entry. See [release checks](india_member_pilot.md)
+for eligibility, language, device, billing and privacy results. The public
+site and Play copy identify the app version while rollout is pending.
+
+### Earlier releases
 
 **Android 1.1.9 (51100) chat keyboard fix.** Client only. The newest
 message stays above the composer as the keyboard opens and a draft grows.

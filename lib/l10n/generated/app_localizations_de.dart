@@ -435,26 +435,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Jemand, mit dem Sie in Kontakt treten könnten';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return 'Heute verbleiben noch $count-Profile';
-  }
-
-  @override
-  String get discovery_limit_button => 'Jetzt upgraden';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'Sie haben heute 15 Profile durchsucht.\nFühren Sie ein Upgrade durch, um unbegrenztes Surfen freizuschalten.';
-
-  @override
-  String get discovery_limit_title => 'Tageslimit erreicht';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count-Profile verbleiben';
-  }
-
-  @override
   String get discovery_wildcard_label =>
       'Jemand, mit dem Sie in Kontakt treten könnten';
 

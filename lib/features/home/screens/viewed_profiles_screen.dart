@@ -5,7 +5,7 @@
 //   • Grouped by Today / Yesterday / This week / Earlier
 //   • Two-column portrait tiles with the card's photo, scrim and type
 //   • Staggered entrance that respects reduce-motion
-//   • Opening a tile goes through the same daily view check as Discover
+//   • Opening a tile goes through the same access check as Discover
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,7 +25,7 @@ import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/silarah_empty_state.dart';
-import 'paywall_gate_screen.dart';
+
 import 'profile_detail_screen.dart';
 
 enum ViewedPeriod { today, yesterday, thisWeek, earlier }
@@ -105,16 +105,11 @@ class _ViewedProfilesScreenState extends State<ViewedProfilesScreen> {
     HapticFeedback.selectionClick();
     setState(() => _openingId = entry.userId);
     try {
-      // The same daily check as Discover: a profile already opened today is
-      // free, anything else counts as one of today's views.
+      // Refresh profile access before resolving the history entry.
       final result = await context
           .read<DiscoveryFeedCubit>()
           .recordProfileView(entry.userId);
       if (!mounted) return;
-      if (result == ProfileViewResult.limitReached) {
-        await PaywallGateSheet.show(context, gate: PremiumGate.feature);
-        return;
-      }
       if (result == ProfileViewResult.unavailable) {
         // Blocked, deleted or hidden since it was viewed, or offline.
         _showUnavailable();

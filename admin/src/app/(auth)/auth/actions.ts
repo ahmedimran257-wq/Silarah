@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { requireStaffSession } from "@/lib/auth";
 import { adminSiteUrl, allowPasswordSetup, clearPasswordSetup, passwordSetupFor } from "@/lib/staff-access";
@@ -71,8 +71,11 @@ export async function setStaffPassword(formData: FormData) {
       : "The password could not be saved. Please try again.")}`);
   }
   await clearPasswordSetup();
-  // Next: set up or confirm the authenticator.
-  redirect("/mfa");
+  // Changing a password can invalidate the one-time setup session.
+  // End only this browser's session and use the normal login + MFA flow.
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?setup=password-saved", RedirectType.replace);
 }
 
 // ---------------------------------------------------------------------------

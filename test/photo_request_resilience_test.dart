@@ -22,7 +22,7 @@ class _PhotoFeed extends DiscoveryFeedCubit {
     emit(DiscoveryFeedState(
       status: FeedStatus.loaded,
       activeFilter: const DiscoveryFilter(stateName: 'Telangana'),
-      profilesViewedToday: 6,
+      lane: DiscoveryLane.revisit,
       profiles: [
         for (final id in ids)
           FeedProfile(
@@ -67,7 +67,7 @@ void main() {
     expect(feed.state.profiles[1].profile.photoUrl, isNull);
     expect(feed.state.profiles[1].profile.isPhotoPrivate, isTrue);
     expect(feed.state.profiles[3].profile.photoUrl, 'keep');
-    expect(feed.state.profilesViewedToday, 6);
+    expect(feed.state.lane, DiscoveryLane.revisit);
     expect(feed.state.activeFilter.stateName, 'Telangana');
   });
 

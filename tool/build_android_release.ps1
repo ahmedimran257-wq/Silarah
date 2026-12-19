@@ -9,6 +9,11 @@ Set-Location $workspace
 
 $configPath = Resolve-Path -LiteralPath $Config -ErrorAction Stop
 $defines = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+foreach ($disallowed in @('SILARAH_PERF_LOG', 'SILARAH_INDIA_PILOT', 'SILARAH_INDIA_MEMBER_TOOLS', 'SILARAH_MEMBER_STAGING_REF', 'SILARAH_MEMBER_RELEASE_REF')) {
+    if ($defines.PSObject.Properties.Name -contains $disallowed) {
+        throw "Unexpected build override in release config: $disallowed"
+    }
+}
 foreach ($key in @(
     'SUPABASE_URL',
     'SUPABASE_ANON_KEY',
@@ -30,7 +35,7 @@ foreach ($key in @(
     }
 }
 $productionSupabaseRef = 'jukpscfxzwttgtxvrbmj'
-if ([string]$defines.SUPABASE_URL -ne "https://$productionSupabaseRef.supabase.co") {
+if ([string]$defines.SUPABASE_URL -cne "https://$productionSupabaseRef.supabase.co") {
     throw "Release builds must target the production Supabase project ($productionSupabaseRef)."
 }
 # Legacy anon keys are JWTs whose payload names the project; a staging key
@@ -73,6 +78,8 @@ $arguments = @(
     'build',
     'appbundle',
     '--release',
+    '--dart-define=SILARAH_INDIA_MEMBER_TOOLS=true',
+    "--dart-define=SILARAH_MEMBER_RELEASE_REF=$productionSupabaseRef",
     "--dart-define-from-file=$configPath",
     "--split-debug-info=$symbolDirectory"
 )

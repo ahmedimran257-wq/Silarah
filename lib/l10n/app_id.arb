@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -857,11 +846,6 @@
   "discovery_header_title": "Silarah",
   "discovery_label_interestSent": "Bunga Terkirim ✓",
   "discovery_label_outsidePrefs": "Seseorang yang mungkin terhubung dengan Anda",
-  "discovery_label_profilesRemaining": "{count} profil tersisa hari ini",
-  "discovery_limit_button": "Tingkatkan Sekarang",
-  "discovery_limit_subtitle": "Anda telah menjelajahi 15 profil hari ini.\nTingkatkan untuk membuka kunci penjelajahan tanpa batas.",
-  "discovery_limit_title": "Batas harian tercapai",
-  "discovery_remaining_profiles": "{count} profil tersisa",
   "discovery_wildcard_label": "Seseorang yang mungkin terhubung dengan Anda",
   "family_children_no": "TIDAK",
   "family_children_yes": "Ya",

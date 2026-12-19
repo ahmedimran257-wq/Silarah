@@ -56,12 +56,12 @@ void main() {
         ),
       ],
       activeFilter: filter,
-      profilesViewedToday: 4,
+      lane: DiscoveryLane.revisit,
     ));
     feed.discardViewerCards();
     expect(feed.state.profiles, isEmpty);
     expect(feed.state.hasMore, isFalse);
-    expect(feed.state.remainingToday, 11);
+    expect(feed.state.lane, DiscoveryLane.revisit);
     expect(feed.state.activeFilter, filter);
     expect(feed.loads, 0);
     await feed.refreshAfterViewerPublication();

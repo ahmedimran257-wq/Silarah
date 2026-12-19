@@ -852,36 +852,6 @@ abstract class AppLocalizations {
   /// **'Someone you might connect with'**
   String get discovery_label_outsidePrefs;
 
-  /// No description provided for @discovery_label_profilesRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} profiles remaining today'**
-  String discovery_label_profilesRemaining(int count);
-
-  /// No description provided for @discovery_limit_button.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade Now'**
-  String get discovery_limit_button;
-
-  /// No description provided for @discovery_limit_subtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ve browsed 15 profiles today.\nUpgrade to unlock unlimited browsing.'**
-  String get discovery_limit_subtitle;
-
-  /// No description provided for @discovery_limit_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily limit reached'**
-  String get discovery_limit_title;
-
-  /// No description provided for @discovery_remaining_profiles.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} profiles remaining'**
-  String discovery_remaining_profiles(Object count);
-
   /// No description provided for @discovery_wildcard_label.
   ///
   /// In en, this message translates to:

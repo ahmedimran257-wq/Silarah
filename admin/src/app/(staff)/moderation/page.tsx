@@ -11,6 +11,7 @@ import {
   getDiscoveryEligibility,
   getSafetyClock,
   getMessageReports,
+  getReportEditHistory,
   getPhotos,
   getReportsByReason,
   type PhotoRow,
@@ -28,7 +29,7 @@ function riskOf(photo: PhotoRow) {
   return { label: "Routine review", tone: "info" };
 }
 
-export default async function ModerationPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; reason?: string }> }) {
+export default async function ModerationPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; reason?: string; history?: string }> }) {
   const { admin, allowed } = await requireArea("moderation");
   if (!allowed) return <NoAccess area="Moderation" />;
   const params = await searchParams;
@@ -73,7 +74,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
       </nav>
 
       {tab === "reports" ? <ReportsQueue returnTo={returnTo} reason={reason} /> : null}
-      {tab === "messages" ? <MessagesQueue returnTo={returnTo} /> : null}
+      {tab === "messages" ? <MessagesQueue returnTo={returnTo} history={params.history} /> : null}
       {tab === "photos" ? <PhotosQueue returnTo={returnTo} /> : null}
       {tab === "discovery" ? <DiscoveryCheck query={(params.q ?? "").slice(0, 120)} /> : null}
     </div>
@@ -177,8 +178,11 @@ async function ReportsQueue({ returnTo, reason }: { returnTo: string; reason: st
   );
 }
 
-async function MessagesQueue({ returnTo }: { returnTo: string }) {
+async function MessagesQueue({ returnTo, history }: { returnTo: string; history?: string }) {
   const reports = await getMessageReports();
+  // Never preload evidence. Even a direct link must be in the current pending queue.
+  const selected = reports.find((r) => r.report_id === history && (r.edit_count ?? 0) > 0);
+  const versions = selected ? await getReportEditHistory(selected.report_id) : [];
   return (
     <section className="card">
       {reports.length === 0 ? (
@@ -191,7 +195,30 @@ async function MessagesQueue({ returnTo }: { returnTo: string }) {
                 <h3>{report.reported_name || "Reported sender"} <StatusPill status="pending" label={messageReason(report.reason)} /></h3>
                 <Urgency due={report.due_at} reference={report.report_id} />
                 {report.on_hold ? <strong>On hold · staff copy</strong> : null}
-                <blockquote className="quote">{report.message_content}</blockquote>
+                <blockquote className="quote" dir="auto">{report.message_content}</blockquote>
+                {(report.edit_count ?? 0) > 0 ? (
+                  <div>
+                    <Link
+                      href={`${returnTo}${selected === report ? "" : `&history=${report.report_id}`}#case-${report.report_id}`}
+                      prefetch={false}
+                      className="btn btn-sm"
+                      aria-expanded={selected === report}
+                    >
+                      {selected === report ? "Hide edit history" : `View edit history (${report.edit_count})`}
+                    </Link>
+                    {selected === report && (
+                      <section aria-label="Previous versions">
+                        {versions.length === 0 && <p>History is no longer available. Refresh the queue.</p>}
+                        {versions.map((version) => (
+                          <div key={version.replaced_at}>
+                            <div className="meta">Replaced {formatDateTime(version.replaced_at)}</div>
+                            <blockquote className="quote" dir="auto">{version.text}</blockquote>
+                          </div>
+                        ))}
+                      </section>
+                    )}
+                  </div>
+                ) : null}
                 {report.description ? <p>{report.description}</p> : null}
                 <div className="meta">
                   <span>{formatDateTime(report.created_at)}</span>
@@ -309,7 +336,7 @@ async function DiscoveryCheck({ query }: { query: string }) {
         <div>
           <strong>Across India by default</strong>
           <p>From Android 1.1.5, all filters are free. Each account can save three searches on the member’s device. If a filter is locked, check the app version before suggesting an update.</p>
-          <p>Free members can browse 15 profiles a day. An approved, active main photo is required even when private. Recent activity affects order. Inactivity alone never pauses a profile.</p>
+          <p>Profile browsing has no daily limit. New suggestions, previously seen profiles and hidden profiles are separate. An approved, active main photo is required even when private. Recent activity affects order. Inactivity alone never pauses a profile.</p>
         </div>
       </div>
       <div className="toolbar">

@@ -7,11 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../services/my_account_snapshot.dart';
+import '../../../features/pilot/pilot_copy.dart';
 import '../../services/supabase_service.dart';
 import '../../services/relationship_revision_service.dart';
 import '../../services/profile_photo_service.dart';
 import '../../services/live_refresh_controller.dart';
 import 'chat_state.dart';
+import 'chat_drafts.dart';
 import 'chat_message_page.dart';
 
 enum ChatAccessReason {
@@ -44,6 +46,19 @@ class ChatAccessDecision {
 
 class ChatCubit extends Cubit<ChatState> {
   ChatCubit() : super(const ChatState());
+
+  final drafts = ChatDrafts();
+
+  Future<String?> prepareDrafts() async {
+    final me = SupabaseService.currentUserId;
+    if (me == null || isClosed) return null;
+    await drafts.open(me);
+    return !isClosed &&
+            SupabaseService.currentUserId == me &&
+            drafts.owner == me
+        ? me
+        : null;
+  }
 
   static const int _messagePageSize = 30;
 
@@ -186,6 +201,7 @@ class ChatCubit extends Cubit<ChatState> {
           params: {'p_limit': limit},
         ),
         RelationshipRevisionService.readToken(),
+        drafts.open(me),
       ]);
 
       if (!_isCurrentLoad(loadVersion) || SupabaseService.currentUserId != me) {
@@ -211,6 +227,16 @@ class ChatCubit extends Cubit<ChatState> {
 
       final conversations =
           mergeInbox(state.conversations, loaded, limit: limit);
+      for (final item in loaded.where((c) => c.isMatchClosed)) {
+        drafts.discard(item.id);
+      }
+      if (loaded.length < limit) {
+        final visible = loaded.map((item) => item.id).toSet();
+        for (final old
+            in state.conversations.where((c) => !visible.contains(c.id))) {
+          drafts.discard(old.id);
+        }
+      }
       final active = _activeConversationId;
       if (active != null && !conversations.any((c) => c.id == active)) {
         _disposeRealtime();
@@ -353,7 +379,7 @@ class ChatCubit extends Cubit<ChatState> {
       final before = older ? oldest!.sentAt.toUtc().toIso8601String() : null;
       final beforeId = older ? oldest!.id : null;
       final rows = _asRows(await SupabaseService.client.rpc(
-        'get_chat_messages_v2',
+        pilotEnabled ? 'pilot_messages' : 'get_chat_messages_v2',
         params: {
           'p_match_id': conversationId,
           'p_limit': _messagePageSize,
@@ -650,6 +676,7 @@ class ChatCubit extends Cubit<ChatState> {
       return false;
     }
 
+    drafts.discard(conversationId);
     final updated = state.conversations.map((c) {
       if (c.id != conversationId) return c;
       return c.copyWith(
@@ -682,6 +709,7 @@ class ChatCubit extends Cubit<ChatState> {
         },
       );
       if (response is! Map || response['closed'] != true) return false;
+      drafts.discard(conversationId);
       _closureOperationIds.remove(conversationId);
       await loadConversations(force: true);
       return true;
@@ -704,6 +732,7 @@ class ChatCubit extends Cubit<ChatState> {
         params: {'p_match_id': conversationId},
       );
       if (hidden != true || isClosed) return false;
+      drafts.discard(conversationId);
       emit(state.copyWith(
         conversations: state.conversations
             .where((item) => item.id != conversationId)
@@ -762,6 +791,9 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   void clear() {
+    drafts.signOut();
+    _refusedDraft = null;
+    _lastSendBlockedBySafety = false;
     _sessionEpoch++;
     _loadVersion++;
     _inboxReconcileTimer?.cancel();
@@ -960,6 +992,11 @@ class ChatCubit extends Cubit<ChatState> {
     if (payload.eventType == PostgresChangeEvent.update) {
       final messageId = record['id'] as String?;
       if (messageId == null) return;
+      if (pilotEnabled &&
+          record['pilot_edited_at'] != null &&
+          record['content'] is String) {
+        _replaceEdited(matchId, _messageFromRow(record, me));
+      }
       final status = _messageStatusFromRow(record, record['sender_id'] == me);
       _updateMessageStatus(matchId, messageId, status);
       return;
@@ -996,6 +1033,7 @@ class ChatCubit extends Cubit<ChatState> {
 
   @override
   Future<void> close() {
+    drafts.dispose();
     _inboxReconcileTimer?.cancel();
     _disposeRealtime();
     return super.close();
@@ -1070,6 +1108,32 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
+  void _replaceEdited(String pair, ChatMessage msg) {
+    if (isClosed) return;
+    emit(state.copyWith(
+        conversations: state.conversations.map((c) {
+      if (c.id != pair ||
+          c.contentLocked ||
+          !c.messages.any((m) => m.id == msg.id)) {
+        return c;
+      }
+      return c.copyWith(messages: mergeChatMessagesById(c.messages, [msg]));
+    }).toList()));
+  }
+
+  Future<String> editSent(String pair, ChatMessage msg, String text) async {
+    final me = SupabaseService.currentUserId;
+    if (!pilotEnabled || me == null || !msg.editableAt(DateTime.now())) {
+      return 'unavailable';
+    }
+    final res = await SupabaseService.client.rpc('pilot_edit',
+        params: {'p_id': msg.id, 'p_expected': msg.text, 'p_text': text});
+    if (!isClosed && me == SupabaseService.currentUserId) {
+      if (res == 'ok') await loadMessages(pair);
+    }
+    return res as String;
+  }
+
   ChatMessage _messageFromRow(Map<String, dynamic> row, String me) {
     final isMe = row['sender_id'] == me;
     return ChatMessage(
@@ -1079,6 +1143,7 @@ class ChatCubit extends Cubit<ChatState> {
       isMe: isMe,
       status: _messageStatusFromRow(row, isMe),
       sentByGuardian: row['sent_by_guardian'] == true,
+      editedAt: _parseDate(row['pilot_edited_at']),
     );
   }
 

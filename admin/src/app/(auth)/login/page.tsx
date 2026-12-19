@@ -5,7 +5,7 @@ import { signIn } from "./actions";
 
 export const metadata = { title: "Sign in" };
 
-type LoginPageProps = { searchParams: Promise<{ error?: string }> };
+type LoginPageProps = { searchParams: Promise<{ error?: string; setup?: string }> };
 
 // Only messages this app writes are shown; anything else in the URL is
 // replaced so a crafted link cannot put arbitrary text on the sign-in page.
@@ -29,7 +29,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <span><strong>Silarah</strong><small>Operations</small></span>
         </div>
         <h1 id="login-title">Staff sign in</h1>
-        <p className="lede">For the Silarah team only. You will confirm with your authenticator app next.</p>
+        {!error && params.setup === "password-saved" ? (
+          <p className="lede" role="status">Password saved. Sign in with your new password to continue to your authenticator app.</p>
+        ) : (
+          <p className="lede">For the Silarah team only. You will confirm with your authenticator app next.</p>
+        )}
 
         <form action={signIn} className="auth-form">
           <label className="field" htmlFor="email">Work email

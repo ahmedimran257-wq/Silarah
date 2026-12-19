@@ -214,3 +214,65 @@ const errorHtml = renderToStaticMarkup(errorExports.default({
 assert.ok(!errorHtml.includes("private_table") && !errorHtml.includes("secret@example.invalid"));
 assert.ok(errorHtml.includes("fixture-digest") && errorHtml.includes("Retry"));
 console.log("PASS: rendered error boundary hides raw diagnostics and preserves support digest/retry.");
+
+// A successful invite/reset can invalidate its own short-lived session.
+// End the local session and return to normal login without skipping MFA.
+const setupCode = ts.transpileModule(readFileSync(
+  new URL("../src/app/(auth)/auth/actions.ts", import.meta.url), "utf8",
+), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+for (const scenario of ["invite", "reset", "invalid-link", "mismatch", "save-error"]) {
+  const events = [];
+  const exports = {};
+  const redirect = (url, type) => { throw Object.assign(new Error("redirect"), { url, type }); };
+  vm.runInNewContext(setupCode, { exports, require(name) {
+    if (name === "zod") return zod;
+    if (name === "next/navigation") return { redirect, RedirectType: { replace: "replace" } };
+    if (name === "node:crypto" || name === "next/headers") return {};
+    if (name === "@/lib/auth") return { requireStaffSession: async () => ({ id: "staff" }) };
+    if (name === "@/lib/staff-access") return {
+      passwordSetupFor: async () => scenario === "invalid-link" ? null : scenario === "reset" ? "reset" : "invite",
+      clearPasswordSetup: async () => { events.push("clear"); },
+    };
+    if (name === "@/lib/supabase/admin") return { createAdminClient: () => ({ auth: { admin: {
+      async updateUserById(id) {
+        assert.equal(id, "staff");
+        events.push("update");
+        return { error: scenario === "save-error" ? { message: "private failure" } : null };
+      },
+    } } }) };
+    if (name === "@/lib/supabase/server") return { createClient: async () => ({ auth: {
+      async signOut({ scope }) { events.push(scope); return { error: null }; },
+    } }) };
+    throw new Error("Unexpected setup dependency " + name);
+  } });
+  const form = new FormData();
+  const sample = crypto.randomUUID();
+  form.set("password", sample);
+  form.set("confirm", scenario === "mismatch" ? crypto.randomUUID() : sample);
+  const saved = scenario === "invite" || scenario === "reset";
+  await assert.rejects(exports.setStaffPassword(form), ({ url, type }) => {
+    if (saved) return url === "/login?setup=password-saved" && type === "replace";
+    if (scenario === "invalid-link") return url === "/auth/accept?state=invalid";
+    return url?.startsWith("/auth/set-password?error=") && !url.includes("private") && !url.includes(sample);
+  });
+  assert.deepEqual(events, saved ? ["update", "clear", "local"] : scenario === "save-error" ? ["update"] : []);
+}
+const loginCode = ts.transpileModule(readFileSync(
+  new URL("../src/app/(auth)/login/page.tsx", import.meta.url), "utf8",
+), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+const loginExports = {};
+vm.runInNewContext(loginCode, { exports: loginExports, require(name) {
+  if (name === "react/jsx-runtime") return jsxRuntime;
+  if (name === "lucide-react") return { ArrowRight: () => null, LockKeyhole: () => null };
+  if (name === "next/link") return { default: () => null };
+  if (name === "@/components/client-ui") return { SubmitButton: () => null };
+  if (name === "./actions") return {};
+  throw new Error("Unexpected login dependency " + name);
+} });
+for (const params of [{}, { setup: "password-saved" }, { setup: "private-value" }, { setup: "password-saved", error: "private-value" }]) {
+  const html = renderToStaticMarkup(await loginExports.default({ searchParams: Promise.resolve(params) }));
+  assert.equal(html.includes("Password saved."), params.setup === "password-saved" && !params.error);
+  assert.equal(html.includes("private-value"), false);
+  assert.equal(html.includes('role="alert"'), !!params.error);
+}
+console.log("PASS: invite and reset return to normal sign-in, with a fixed safe confirmation and separate errors.");

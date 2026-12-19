@@ -1,3 +1,4 @@
+import 'package:silarah/l10n/browse_copy.dart';
 // Settings > Calls: Ring / Silent / Calls off (each says exactly what
 // happens, and what a caller sees), missed-call notifications, call minutes,
 // "How calling works", and the two Android helpers (lock-screen calls on
@@ -149,26 +150,33 @@ class _CallSettingsSectionState extends State<CallSettingsSection>
               // callers are told it is quiet hours and when calls ring again.
               BlocBuilder<NotificationPrefsCubit, NotificationPrefsState>(
                 buildWhen: (a, b) =>
+                    a.quietHoursEnabled != b.quietHoursEnabled ||
+                    a.quietStartMinute != b.quietStartMinute ||
+                    a.quietEndMinute != b.quietEndMinute ||
                     a.quietStartHour != b.quietStartHour ||
                     a.quietEndHour != b.quietEndHour,
                 builder: (context, prefs) {
                   final labels = MaterialLocalizations.of(context);
                   final h24 = MediaQuery.alwaysUse24HourFormatOf(context);
-                  String at(int hour) => labels.formatTimeOfDay(
-                      TimeOfDay(hour: hour % 24, minute: 0),
+                  String at(int hour, int minute) => labels.formatTimeOfDay(
+                      TimeOfDay(hour: hour % 24, minute: minute),
                       alwaysUse24HourFormat: h24);
                   return ListTile(
                     leading: Icon(Icons.bedtime_outlined,
                         color: AppColors.champagneGold),
                     title: UiText('Quiet hours', style: AppTypography.body),
                     subtitle: UiText.verbatim(
-                      context.uiCopyWith(
-                        "Calls don't ring from {start} to {end}. Callers are told it's your quiet hours and when calls ring again.",
-                        {
-                          'start': at(prefs.quietStartHour),
-                          'end': at(prefs.quietEndHour)
-                        },
-                      ),
+                      !prefs.quietHoursEnabled
+                          ? BrowseText.quietOff(context)
+                          : context.uiCopyWith(
+                              "Calls don't ring from {start} to {end}. Callers are told it's your quiet hours and when calls ring again.",
+                              {
+                                'start': at(prefs.quietStartHour,
+                                    prefs.quietStartMinute),
+                                'end':
+                                    at(prefs.quietEndHour, prefs.quietEndMinute)
+                              },
+                            ),
                       style: AppTypography.caption
                           .copyWith(color: AppColors.slateMist),
                     ),

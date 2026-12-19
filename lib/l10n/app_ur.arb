@@ -123,17 +123,6 @@
   "@discovery_header_title": {},
   "@discovery_label_interestSent": {},
   "@discovery_label_outsidePrefs": {},
-  "@discovery_label_profilesRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@discovery_limit_button": {},
-  "@discovery_limit_subtitle": {},
-  "@discovery_limit_title": {},
-  "@discovery_remaining_profiles": {},
   "@discovery_wildcard_label": {},
   "@family_children_no": {},
   "@family_children_yes": {},
@@ -857,11 +846,6 @@
   "discovery_header_title": "Silarah",
   "discovery_label_interestSent": "دلچسپی بھیجی گئی ✓",
   "discovery_label_outsidePrefs": "کوئی ایسا شخص جس سے آپ جڑ سکتے ہیں۔",
-  "discovery_label_profilesRemaining": "{count} پروفائلز آج باقی ہیں۔",
-  "discovery_limit_button": "ابھی اپ گریڈ کریں۔",
-  "discovery_limit_subtitle": "آپ نے آج 15 پروفائلز براؤز کیے ہیں۔\nلامحدود براؤزنگ کو غیر مقفل کرنے کے لیے اپ گریڈ کریں۔",
-  "discovery_limit_title": "روزانہ کی حد تک پہنچ گئی۔",
-  "discovery_remaining_profiles": "{count} پروفائلز باقی ہیں۔",
   "discovery_wildcard_label": "کوئی ایسا شخص جس سے آپ جڑ سکتے ہیں۔",
   "family_children_no": "نہیں",
   "family_children_yes": "جی ہاں",

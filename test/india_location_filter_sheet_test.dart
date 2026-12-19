@@ -1,3 +1,4 @@
+import 'package:silarah/l10n/browse_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -336,7 +337,8 @@ void main() {
         expect(find.text(context.uiCopy('Save multiple filter presets')),
             findsNothing);
         expect(find.text(context.uiCopy('Unlimited profile browsing')),
-            findsOneWidget);
+            findsNothing);
+        expect(find.text(BrowseText.free(context)), findsOneWidget);
       }
     });
   }

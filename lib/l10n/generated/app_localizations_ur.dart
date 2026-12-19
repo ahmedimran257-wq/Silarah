@@ -432,26 +432,6 @@ class AppLocalizationsUr extends AppLocalizations {
       'کوئی ایسا شخص جس سے آپ جڑ سکتے ہیں۔';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return '$count پروفائلز آج باقی ہیں۔';
-  }
-
-  @override
-  String get discovery_limit_button => 'ابھی اپ گریڈ کریں۔';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'آپ نے آج 15 پروفائلز براؤز کیے ہیں۔\nلامحدود براؤزنگ کو غیر مقفل کرنے کے لیے اپ گریڈ کریں۔';
-
-  @override
-  String get discovery_limit_title => 'روزانہ کی حد تک پہنچ گئی۔';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count پروفائلز باقی ہیں۔';
-  }
-
-  @override
   String get discovery_wildcard_label => 'کوئی ایسا شخص جس سے آپ جڑ سکتے ہیں۔';
 
   @override

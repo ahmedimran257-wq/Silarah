@@ -2,7 +2,7 @@
 //
 //   • Cursor-based pagination — no offset drift, no duplicates
 //   • Every 10th profile: "Someone you might connect with"
-//   • Free-tier counter
+//   • Fresh, revisited and dismissed cards share the same filters and visibility checks.
 //   • Sect / Deen / Age / Verified / FamilyType filters applied by Supabase
 //
 // The active search belongs to this session. Named presets are stored separately.
@@ -23,27 +23,14 @@ import '../../services/connectivity_service.dart';
 import '../../utils/silarah_compute.dart';
 import 'discovery_feed_state.dart';
 
-class _ProfileViewQuota {
-  const _ProfileViewQuota({
-    required this.viewsToday,
-    required this.dailyLimit,
-  });
+enum ProfileViewResult { allowed, unavailable }
 
-  final int viewsToday;
-  final int dailyLimit;
-}
-
-/// What happened when a profile view was recorded.
-enum ProfileViewResult {
-  /// Counted (or already counted today); the profile may open.
-  allowed,
-
-  /// Today's free limit is used up; this is the only Premium upsell case.
-  limitReached,
-
-  /// Offline, no session, or the profile is no longer available to this
-  /// member (blocked, deleted, hidden). Not a Premium question.
-  unavailable,
+List<DiscoveryProfile> unseenPageEntries(
+  Iterable<DiscoveryProfile> incoming,
+  Iterable<String> existing,
+) {
+  final ids = existing.toSet();
+  return incoming.where((profile) => ids.add(profile.id)).toList();
 }
 
 class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
@@ -53,6 +40,68 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   // enrichment calls. Twenty cards materially lowers requests per viewed
   // profile while staying below every batch RPC's 50-ID safety cap.
   static const _batchSize = 20;
+  final Set<String> _updated = {};
+  final Set<String> _earlier = {};
+  bool isEarlier(String id) => _earlier.contains(id);
+  bool _caughtUp = false;
+  bool isUpdated(String id) => _updated.contains(id);
+
+  Future<void> switchLane(DiscoveryLane lane) async {
+    if (isClosed) return;
+    if (lane != state.lane) {
+      _nextRequestVersion();
+      _resetCursors();
+      emit(state.copyWith(
+          status: FeedStatus.loading,
+          lane: lane,
+          profiles: const [],
+          caughtUp: false,
+          clearFailure: true));
+    }
+    await loadInitial(force: true);
+  }
+
+  Future<bool> trackCard(String id, {String action = 'seen'}) async {
+    final account = SupabaseService.currentUserId;
+    if (isClosed || account == null || id.isEmpty) return false;
+    final version = _requestVersion;
+    try {
+      final ok = await SupabaseService.client.rpc('record_discovery_progress',
+          params: {'p_target': id, 'p_action': action});
+      if (ok != true || isClosed || SupabaseService.currentUserId != account) {
+        return false;
+      }
+      if (action == 'seen') return true;
+      if (!_isCurrentRequest(version)) {
+        if (state.status == FeedStatus.loaded) await loadInitial(force: true);
+        return true;
+      }
+      // A late response cannot put a removed card back or change another account.
+      if ((action == 'restore') != (state.lane == DiscoveryLane.passed)) {
+        return true;
+      }
+      final cards =
+          state.profiles.where((card) => card.profile.id != id).toList();
+      if (cards.length != state.profiles.length) {
+        _nextRequestVersion();
+        emit(state.copyWith(
+            profiles: cards,
+            status: cards.isEmpty ? FeedStatus.empty : FeedStatus.loaded,
+            caughtUp: cards.isEmpty && state.lane == DiscoveryLane.fresh));
+        if (cards.isEmpty || cards.length <= 2 && state.hasMore) {
+          if (cards.isEmpty) {
+            await loadInitial(force: true);
+          } else {
+            await loadMore();
+          }
+        }
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static const _kFilterKey = 'discovery_active_filter';
 
   double? _backendCursorScore;
@@ -91,10 +140,6 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         throw StateError('Please sign in to view discovery profiles.');
       }
 
-      // The daily quota only labels the UI; get_discovery_feed enforces the
-      // limit itself, so the quota read runs beside the feed instead of in
-      // front of it. The revision token arrives with the first page.
-      final quotaLoad = _Outcome.of(_loadServerViewQuota());
       final pendingRevision = _pendingRevisionToken;
       _pendingRevisionToken = null;
       _lastRevisionCheckAt = DateTime.now();
@@ -107,8 +152,6 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
             pendingRevision == null ? (token) => revisionAtStart = token : null,
       );
       if (!_isCurrentRequest(requestVersion)) return;
-      final quota = (await quotaLoad).valueOrThrow;
-      if (!_isCurrentRequest(requestVersion)) return;
       perfMark('discovery: ${profiles.length} cards ready');
       final batch = _toFeedProfiles(profiles, offset: 0);
       if (!isClosed) {
@@ -120,13 +163,12 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           profiles: batch,
           hasMore: profiles.length == _batchSize,
           activeFilter: filter,
-          profilesViewedToday: quota.viewsToday,
-          dailyLimit: quota.dailyLimit,
+          caughtUp: _caughtUp,
           clearFailure: true,
         ));
         unawaited(_recordDiscoveryInventory(
           filter,
-          hasProfiles: batch.isNotEmpty,
+          hasProfiles: batch.isNotEmpty || _caughtUp,
         ));
       }
     } catch (e) {
@@ -145,7 +187,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   }
 
   /// Cancel in-flight pages and drop cached cards on pause, moderation or
-  /// photo removal. The member's chosen filters and daily quota survive.
+  /// photo removal. The member's chosen filters survive.
   void discardViewerCards() {
     if (isClosed) return;
     _nextRequestVersion();
@@ -155,6 +197,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
       status: FeedStatus.empty,
       profiles: const [],
       hasMore: false,
+      caughtUp: false,
       clearFailure: true,
     ));
   }
@@ -168,7 +211,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     await loadInitial(force: true);
   }
 
-  /// Reconciles quota and page inventory after the
+  /// Reconciles access and page inventory after the
   /// effective entitlement changes. Subscription state is deliberately not
   /// part of the shared discovery revision token, so a revision-only refresh
   /// would retain the old free/Premium page until another catalog mutation.
@@ -245,18 +288,23 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     final filter = state.activeFilter;
     emit(state.copyWith(status: FeedStatus.loadingMore));
     try {
-      final profiles =
-          await _getPool(filter: filter, requestVersion: requestVersion);
-      if (!_isCurrentRequest(requestVersion)) return;
-      final batch = _toFeedProfiles(
-        profiles,
-        offset: baseProfiles.length,
-      );
+      List<DiscoveryProfile> profiles;
+      List<DiscoveryProfile> additions;
+      do {
+        final before = (_backendCursorScore, _backendCursorId);
+        profiles =
+            await _getPool(filter: filter, requestVersion: requestVersion);
+        if (!_isCurrentRequest(requestVersion)) return;
+        additions =
+            unseenPageEntries(profiles, baseProfiles.map((p) => p.profile.id));
+        if (before == (_backendCursorScore, _backendCursorId)) break;
+      } while (additions.isEmpty && profiles.length == _batchSize);
+      final batch = _toFeedProfiles(additions, offset: baseProfiles.length);
       if (!isClosed) {
         emit(state.copyWith(
           status: FeedStatus.loaded,
           profiles: [...baseProfiles, ...batch],
-          hasMore: profiles.length == _batchSize,
+          hasMore: batch.isNotEmpty && profiles.length == _batchSize,
           clearFailure: true,
         ));
       }
@@ -309,12 +357,13 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           status: batch.isEmpty ? FeedStatus.empty : FeedStatus.loaded,
           profiles: batch,
           hasMore: profiles.length == _batchSize,
+          caughtUp: _caughtUp,
           clearFailure: true,
         ));
         unawaited(_recordDiscoveryInventory(
           filter,
           explicitSearch: true,
-          hasProfiles: batch.isNotEmpty,
+          hasProfiles: batch.isNotEmpty || _caughtUp,
         ));
       }
     } catch (e) {
@@ -332,12 +381,8 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   /// Clear all filters and reload.
   Future<void> clearFilters() => applyFilter(DiscoveryFilter.empty);
 
-  /// Records a profile view against the daily limit.
+  /// Registers the explicit open or bookmark for existing access checks.
   ///
-  /// Only [ProfileViewResult.limitReached] means the member needs Premium.
-  /// A network error, a missing session, or a profile that blocked the
-  /// member or was deleted is [ProfileViewResult.unavailable]: showing the
-  /// Premium sheet for those told paying members to buy Premium again.
   Future<ProfileViewResult> recordProfileView(String viewedUserId) async {
     if (!SupabaseService.isInitialized || viewedUserId.isEmpty) {
       return ProfileViewResult.unavailable;
@@ -358,17 +403,12 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           ? Map<String, dynamic>.from(rows.first as Map)
           : <String, dynamic>{};
       if (row.isEmpty) return ProfileViewResult.unavailable;
-      final allowed = row['allowed'] == true;
-      if (!isClosed) {
-        emit(state.copyWith(
-          profilesViewedToday: (row['views_today'] as num?)?.toInt() ??
-              state.profilesViewedToday,
-          dailyLimit: (row['daily_limit'] as num?)?.toInt() ?? state.dailyLimit,
-        ));
+      if (isClosed || SupabaseService.currentUserId != currentUserId) {
+        return ProfileViewResult.unavailable;
       }
-      return allowed
+      return row['allowed'] == true
           ? ProfileViewResult.allowed
-          : ProfileViewResult.limitReached;
+          : ProfileViewResult.unavailable;
     } catch (e) {
       debugPrint('DiscoveryFeedCubit: failed to record profile view: $e');
       return ProfileViewResult.unavailable;
@@ -419,38 +459,6 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
     ));
   }
 
-  Future<_ProfileViewQuota> _loadServerViewQuota() async {
-    if (!SupabaseService.isInitialized) {
-      throw StateError('Discovery quota requires an authenticated session.');
-    }
-    final currentUserId = await SupabaseService.currentUserIdOrRefresh();
-    if (currentUserId == null) {
-      throw StateError('Discovery quota requires an authenticated session.');
-    }
-
-    try {
-      final response =
-          await SupabaseService.client.rpc('get_profile_view_quota');
-      final rows = response as List<dynamic>;
-      if (rows.isEmpty) {
-        throw StateError('Profile view quota response was empty.');
-      }
-      final row = Map<String, dynamic>.from(rows.first as Map);
-      final viewsToday = (row['views_today'] as num?)?.toInt();
-      final dailyLimit = (row['daily_limit'] as num?)?.toInt();
-      if (viewsToday == null || dailyLimit == null) {
-        throw StateError('Profile view quota response was incomplete.');
-      }
-      return _ProfileViewQuota(
-        viewsToday: viewsToday,
-        dailyLimit: dailyLimit,
-      );
-    } catch (e) {
-      debugPrint('DiscoveryFeedCubit: failed to load profile view quota: $e');
-      throw StateError('Unable to verify your daily discovery limit.');
-    }
-  }
-
   Future<String?> _readDiscoveryRevisionToken(DiscoveryFilter filter) async {
     if (!SupabaseService.isInitialized) return null;
     final currentUserId = await SupabaseService.currentUserIdOrRefresh();
@@ -482,6 +490,9 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   }
 
   void _resetCursors() {
+    _updated.clear();
+    _earlier.clear();
+    _caughtUp = false;
     _backendCursorScore = null;
     _backendCursorId = null;
     _deferredPhotos.clear();
@@ -517,6 +528,9 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
       _backendCursorId = profileId;
     }
   }
+
+  Map<String, dynamic> savedAlertFilters(DiscoveryFilter f) =>
+      _mapFilterToJson(f.isAcrossIndia ? f.acrossIndia() : f);
 
   Map<String, dynamic> _mapFilterToJson(DiscoveryFilter f) {
     final maxKm = f.effectiveMaxDistanceKm;
@@ -588,6 +602,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
         SupabaseService.currentUserId == null) {
       return;
     }
+    if (state.lane != DiscoveryLane.fresh) return;
     final fingerprint = jsonEncode({
       'user': SupabaseService.currentUserId,
       'explicit': explicitSearch,
@@ -670,6 +685,9 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           payload: payload,
           filter: filter ?? state.activeFilter,
           onRevisionToken: onRevisionToken,
+          onCaughtUp: (v) {
+            if (_isCurrentRequest(requestVersion)) _caughtUp = v;
+          },
         );
       } catch (_) {
         (await readiness).throwIfFailed();
@@ -684,6 +702,18 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
       // or overwrite a newer filter/load request.
       if (!_isCurrentRequest(requestVersion)) return const [];
       _updateBackendCursor(rows);
+      final existing = state.status == FeedStatus.loadingMore
+          ? state.profiles.map((entry) => entry.profile.id).toSet()
+          : const <String>{};
+      for (final row in rows) {
+        if (existing.contains(row['user_id'])) continue;
+        if (row['discovery_earlier'] == true) {
+          _earlier.add(row['user_id'].toString());
+        }
+        if (row['discovery_updated'] == true) {
+          _updated.add(row['user_id'].toString());
+        }
+      }
       final photoOwners = rows
           .where((row) => ((row['photo_count'] as num?)?.toInt() ?? 0) > 0)
           .map((row) => row['user_id']?.toString())
@@ -753,6 +783,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   Future<List<Map<String, dynamic>>> _fetchFeedRows({
     required String viewerId,
     required Map<String, dynamic> payload,
+    required ValueChanged<bool> onCaughtUp,
     required DiscoveryFilter filter,
     ValueChanged<String?>? onRevisionToken,
   }) async {
@@ -761,7 +792,11 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
       'p_cursor_score': _backendCursorScore,
       'p_cursor_id': _backendCursorId,
       'p_page_size': _batchSize,
-      'p_filters': payload,
+      'p_filters': {
+        ...payload,
+        'browse_mode':
+            state.lane == DiscoveryLane.fresh ? 'continuous' : state.lane.name
+      },
     };
     if (_feedPageAvailable) {
       try {
@@ -770,6 +805,9 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           params: {...params, 'p_include_revision': onRevisionToken != null},
         );
         final page = Map<String, dynamic>.from(response as Map);
+        if (params['p_cursor_id'] == null) {
+          onCaughtUp(page['caught_up'] == true);
+        }
         final token = page['revision_token']?.toString();
         onRevisionToken?.call(token == null || token.isEmpty ? null : token);
         return (page['rows'] as List<dynamic>)
@@ -988,6 +1026,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
   /// avoids re-running ranking, pagination and photo signing when a match is
   /// opened/closed or a profile is blocked/reported.
   Future<void> _refreshRelationshipContext(String revisionToken) async {
+    final version = _requestVersion;
     final currentProfiles = state.profiles;
     if (currentProfiles.isEmpty) {
       _loadedRevisionToken = revisionToken;
@@ -1033,7 +1072,7 @@ class DiscoveryFeedCubit extends Cubit<DiscoveryFeedState> {
           lastActiveAt: entry.lastActiveAt,
         ));
       }
-      if (isClosed) return;
+      if (!_isCurrentRequest(version)) return;
       _loadedRevisionToken = revisionToken;
       emit(state.copyWith(
         status: updated.isEmpty ? FeedStatus.empty : FeedStatus.loaded,

@@ -122,27 +122,23 @@ void main() {
         lessThan(fromStore.indexOf('refreshEntitlement()')));
   });
 
-  test('the Discover header keeps its daily counter readable at large text',
+  test('the Discover header keeps the logo and offers options without a quota',
       () {
     final feed = read('lib/features/home/screens/discovery_feed_screen.dart');
     // The logo does not grow with the system text size ...
     expect('textScaler: TextScaler.noScaling'.allMatches(feed).length,
         greaterThanOrEqualTo(2));
-    // ... and the counter shrinks as a whole instead of ellipsizing to an
-    // empty pill.
-    final counter = feed.substring(feed.indexOf('class _FreeTierCounter'));
-    expect(counter, contains('FittedBox('));
-    expect(counter.substring(0, counter.indexOf('// Notification Button')),
-        isNot(contains('TextOverflow.ellipsis')));
+    expect(feed, isNot(contains('_FreeTierCounter')));
+    expect(feed, contains('DiscoveryOptions('));
   });
 
-  test('the profile quality line wraps instead of cutting both halves', () {
+  test('profile quality has a single label with no competing tier or points',
+      () {
     final card = read('lib/features/home/widgets/profile_quality_card.dart');
-    final label = card.substring(
-        card.indexOf("context.uiCopy('Profile quality')") - 400,
-        card.indexOf("context.uiCopy('Profile quality')") + 1200);
-    expect(label, contains('Text.rich('));
-    expect(label, contains('maxLines: 2'));
+    expect("context.uiCopy('Profile quality')".allMatches(card), hasLength(1));
+    expect(card, isNot(contains('profile_quality_tier_')));
+    expect(card, isNot(contains('profile_quality_points(')));
+    // The all-language compact widget test checks actual truncation.
   });
 
   test('one filter or preference is worded in the singular', () {

@@ -62,14 +62,15 @@ void main() {
         File('supabase/migrations/305_my_viewed_profiles_gallery.sql')
             .readAsStringSync();
 
-    test('Discover shows the entry button, limit link and empty-feed link', () {
+    test('Discover offers opened profiles and a separate revisit action', () {
       expect(discovery, contains('ViewedProfilesButton('));
-      expect(discovery, contains('const SeeViewedProfilesAction()'));
+      expect(discovery, contains('DiscoveryOptions('));
+      expect(discovery, contains('DiscoveryFinish('));
       expect(discovery,
           contains('onViewHistory: () => ViewedProfilesScreen.open(context)'));
     });
 
-    test('opening a past profile uses the same daily check as Discover', () {
+    test('opening a past profile uses the same server check as Discover', () {
       final check = screen.indexOf('.recordProfileView(entry.userId)');
       final load =
           screen.indexOf('AuthorizedProfileService.loadDiscoveryProfiles');
@@ -77,7 +78,7 @@ void main() {
       expect(load, greaterThan(check));
       expect(
         screen,
-        contains('PaywallGateSheet.show(context, gate: PremiumGate.feature)'),
+        isNot(contains('PaywallGateSheet.show')),
       );
     });
 

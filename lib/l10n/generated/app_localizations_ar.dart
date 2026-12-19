@@ -422,26 +422,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discovery_label_outsidePrefs => 'شخص قد تتواصل معه';
 
   @override
-  String discovery_label_profilesRemaining(int count) {
-    return '$count الملفات الشخصية المتبقية اليوم';
-  }
-
-  @override
-  String get discovery_limit_button => 'الترقية الآن';
-
-  @override
-  String get discovery_limit_subtitle =>
-      'لقد تصفحت 15 ملفًا شخصيًا اليوم.\nقم بالترقية لفتح تصفح غير محدود.';
-
-  @override
-  String get discovery_limit_title => 'تم الوصول إلى الحد اليومي';
-
-  @override
-  String discovery_remaining_profiles(Object count) {
-    return '$count الملفات الشخصية المتبقية';
-  }
-
-  @override
   String get discovery_wildcard_label => 'شخص قد تتواصل معه';
 
   @override

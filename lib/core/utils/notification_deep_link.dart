@@ -53,7 +53,9 @@ String? _safeInternalNotificationPath(String value) {
   }
   if (uri.pathSegments.length == 2) {
     final section = uri.pathSegments.first;
-    if (section == 'chat' || section == 'profile') {
+    if (section == 'chat' ||
+        section == 'profile' ||
+        (section == 'before-nikah' && !uri.hasQuery)) {
       return _entityPath(section, uri.pathSegments.last);
     }
   }
@@ -83,6 +85,9 @@ String? notificationPathFromDeepLink(String? deepLink) {
   if (host == 'discover') return HomeTab.discover.path;
   if (host == 'interests') return HomeTab.interests.path;
   if (host == 'calls' && uri.pathSegments.isEmpty) return HomeTab.calls.path;
+  if (host == 'before-nikah' && uri.pathSegments.length == 1) {
+    return _entityPath('before-nikah', uri.pathSegments.single);
+  }
   if (host == 'chat') {
     return uri.pathSegments.isEmpty
         ? HomeTab.chats.path
@@ -137,6 +142,11 @@ String? notificationDestinationPath({
   if (type == 'guardian_message_mirror') return '/guardian-dashboard';
 
   final deepLinkPath = notificationPathFromDeepLink(deepLink);
+  if (type == 'pilot_reply') {
+    return deepLinkPath?.startsWith('/before-nikah/') == true
+        ? deepLinkPath
+        : HomeTab.chats.path;
+  }
   if (deepLinkPath != null) return deepLinkPath;
 
   switch (type) {
