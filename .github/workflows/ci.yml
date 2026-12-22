@@ -184,7 +184,7 @@ jobs:
           version: "2.110.0"
       - name: Reconstruct the migration history recorded on staging
         run: |
-          # Only staging has the six migrations from the parked expansion branch.
+          # Staging also has the six migrations from the parked expansion branch.
           parked=e2693f5b31340b990aa983e03273dbb9ce9500f2
           git fetch --no-tags --depth=1 origin "$parked"
           git archive "$parked" -- 'supabase/migrations/26[7-9]_*.sql' 'supabase/migrations/27[0-2]_*.sql' | tar -xk
@@ -195,4 +195,24 @@ jobs:
           PGSSLROOTCERT: .github/supabase-root-2021.crt
         run: |
           : "${STAGING_DB_URL:?Missing staging database URL}" "${PGPASSWORD:?Missing staging migration reader credential}"
-          supabase db push --dry-run --db-url "$STAGING_DB_URL"
+          set -euo pipefail
+          export LC_ALL=C
+          # The read-only role can see version numbers, not migration SQL.
+          # While the day-pass work is held, the CLI rejects the six remote-only
+          # versions before it can plan. Accept only an exact no-op in that case.
+          plan=$(mktemp -d)
+          psql -XAt -v ON_ERROR_STOP=1 --dbname="$STAGING_DB_URL" \
+            -c 'select version from supabase_migrations.schema_migrations' | sort > "$plan/remote"
+          find supabase/migrations -maxdepth 1 -name '*.sql' -printf '%f\n' \
+            | cut -d_ -f1 | sort > "$plan/local"
+          test -s "$plan/remote" && test -s "$plan/local" || exit 1
+          comm -13 "$plan/local" "$plan/remote" > "$plan/remote-only"
+          if test -s "$plan/remote-only"; then
+            # Remove this branch once 374–379 ship. Any missing, unexpected,
+            # duplicated or pending version must fail the comparison.
+            { cat "$plan/local"; printf '%s\n' 374 375 376 377 378 379; } | sort > "$plan/expected"
+            diff -u "$plan/expected" "$plan/remote"
+            echo "Hosted staging matches main plus held versions 374–379. No pending migrations."
+          else
+            supabase db push --dry-run --db-url "$STAGING_DB_URL"
+          fi
