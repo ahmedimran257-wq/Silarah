@@ -65,6 +65,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   late final PageController _pageCtrl;
   int _currentPage = 0;
   bool _changingCard = false;
+  _ProfileRequest? _openingProfile;
   // Bookmarks now use profile IDs (String) for persistence
   Set<String> _bookmarked = {};
   final Set<String> _bookmarkWritesInFlight = <String>{};
@@ -76,6 +77,16 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Discover stays mounted behind other routes and inactive home tabs.
+    if (!TickerMode.valuesOf(context).enabled ||
+        ModalRoute.isCurrentOf(context) != true) {
+      _openingProfile = null;
+    }
+  }
 
   @override
   void initState() {
@@ -147,6 +158,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
 
   void _onPageChanged(int page) {
     if (!mounted) return;
+    if (page != _currentPage) _openingProfile = null;
     setState(() => _currentPage = page);
     // Trigger pagination when 2 cards from the end
     final feedState = context.read<DiscoveryFeedCubit>().state;
@@ -269,30 +281,64 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   }
 
   Future<void> _openProfile(FeedProfile fp) async {
-    final result = await _recordVisibleProfileView(fp.profile.id);
-    if (!mounted) return;
-
-    if (result == ProfileViewResult.unavailable) {
-      _showProfileUnavailable();
+    final id = fp.profile.id;
+    final source = ModalRoute.of(context);
+    if (source == null ||
+        !source.isCurrent ||
+        !TickerMode.valuesOf(context).enabled ||
+        _openingProfile?.id == id) {
       return;
     }
 
+    // Claim the tap before the network check. A newer selection owns its own
+    // request, even if the viewer swipes away and back to the same member.
+    final request = _ProfileRequest(id);
+    _openingProfile = request;
     final feed = context.read<DiscoveryFeedCubit>();
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfileDetailScreen(
-          profile: fp.profile,
-          heroTag: 'profile_photo_${fp.profile.id}',
+    try {
+      final result = await _recordVisibleProfileView(id);
+      if (!mounted ||
+          !identical(_openingProfile, request) ||
+          !source.isCurrent ||
+          !TickerMode.valuesOf(context).enabled ||
+          feed.isClosed ||
+          !identical(context.read<DiscoveryFeedCubit>(), feed) ||
+          context.read<AccountStandingCubit>().state.blocksDiscovery ||
+          context
+              .read<BlockReportCubit>()
+              .state
+              .hiddenProfileIds
+              .contains(id)) {
+        return;
+      }
+      final current = feed.state.profiles
+          .where((entry) => entry.profile.id == id)
+          .firstOrNull;
+      if (current == null) return;
+      if (result == ProfileViewResult.unavailable) {
+        _showProfileUnavailable();
+        return;
+      }
+
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ProfileDetailScreen(
+            profile: current.profile,
+            heroTag: 'profile_photo_$id',
+          ),
         ),
-      ),
-    );
-    if (mounted) await feed.recoverPublicPhotos(openedId: fp.profile.id);
+      );
+    } finally {
+      if (identical(_openingProfile, request)) _openingProfile = null;
+    }
+    if (mounted) await feed.recoverPublicPhotos(openedId: id);
   }
 
   Future<ProfileViewResult> _recordVisibleProfileView(String profileUserId) =>
       context.read<DiscoveryFeedCubit>().recordProfileView(profileUserId);
 
   void _switch(DiscoveryLane lane) {
+    _openingProfile = null;
     _currentPage = 0;
     unawaited(context.read<DiscoveryFeedCubit>().switchLane(lane));
   }
@@ -390,6 +436,12 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
             previous.activeFilter != current.activeFilter ||
             previous.profiles != current.profiles,
         listener: (context, state) {
+          final pending = _openingProfile;
+          if (pending != null &&
+              (_lastObservedFilter != state.activeFilter ||
+                  !state.profiles.any((p) => p.profile.id == pending.id))) {
+            _openingProfile = null;
+          }
           if (_lastObservedFilter != state.activeFilter ||
               state.status == FeedStatus.loading ||
               (state.status == FeedStatus.loaded &&
@@ -593,64 +645,66 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
         final card = _scaledCard(
           index,
           _cardPadding(
-            child: Stack(
-              clipBehavior: Clip.none,
+            child: Column(
               children: [
+                // The PageView clips outside its viewport. Let the localized
+                // suggestion take its own height, clear of the photo badges.
+                if (fp.isWildCard)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDimensions.space12,
+                      0,
+                      AppDimensions.space12,
+                      AppDimensions.space6,
+                    ),
+                    child: _WildCardLabel(),
+                  ),
                 // Only the photo participates in the shared-element flight.
                 // Transforming the entire text-rich card on reverse navigation
                 // can leave baseline/ghost artifacts on some Android GPUs.
-                SilarahProfileCard(
-                  displayName: p.displayName,
-                  age: p.age,
-                  cityName: p.cityName,
-                  sect: p.sect,
-                  deenLevel: p.deenLevel,
-                  profession: p.occupation,
-                  photoUrl: p.photoUrl,
-                  blurhash: p.blurhash,
-                  photoCount: p.photoCount,
-                  isPhotoPrivate: p.isPhotoPrivate,
-                  isVerified: p.isVerified,
-                  isGuardianManaged: p.isGuardianProfile,
-                  lastActiveLabel: cubit.isEarlier(p.id)
-                      ? BrowseText.earlier(context)
-                      : cubit.isUpdated(p.id)
-                          ? BrowseText.updated(context)
-                          : _localizedLastActive(context, fp.lastActiveAt),
-                  isFocused: true, // Scale handled externally now
-                  cardScale: 1,
-                  isBookmarked: _bookmarked.contains(p.id),
-                  interestActionLabel: action.label,
-                  isInterestActionEnabled: action.onTap != null,
-                  // A past match is history only while there is no
-                  // current one; "Previously matched" beside Open Chat is
-                  // contradictory.
-                  previousMatchLabel: p.previousMatchAt == null ||
-                          interests.interactionWith(p.id) ==
-                              ProfileInteractionState.matched ||
-                          p.relationshipState == 'matched'
-                      ? null
-                      : AppLocalizations.of(context).discovery_previous_match(
-                          MaterialLocalizations.of(context).formatMediumDate(
-                            p.previousMatchAt!.toLocal(),
+                Flexible(
+                  child: SilarahProfileCard(
+                    displayName: p.displayName,
+                    age: p.age,
+                    cityName: p.cityName,
+                    sect: p.sect,
+                    deenLevel: p.deenLevel,
+                    profession: p.occupation,
+                    photoUrl: p.photoUrl,
+                    blurhash: p.blurhash,
+                    photoCount: p.photoCount,
+                    isPhotoPrivate: p.isPhotoPrivate,
+                    isVerified: p.isVerified,
+                    isGuardianManaged: p.isGuardianProfile,
+                    lastActiveLabel: cubit.isEarlier(p.id)
+                        ? BrowseText.earlier(context)
+                        : cubit.isUpdated(p.id)
+                            ? BrowseText.updated(context)
+                            : _localizedLastActive(context, fp.lastActiveAt),
+                    isFocused: true, // Scale handled externally now
+                    cardScale: 1,
+                    isBookmarked: _bookmarked.contains(p.id),
+                    interestActionLabel: action.label,
+                    isInterestActionEnabled: action.onTap != null,
+                    // A past match is history only while there is no
+                    // current one; "Previously matched" beside Open Chat is
+                    // contradictory.
+                    previousMatchLabel: p.previousMatchAt == null ||
+                            interests.interactionWith(p.id) ==
+                                ProfileInteractionState.matched ||
+                            p.relationshipState == 'matched'
+                        ? null
+                        : AppLocalizations.of(context).discovery_previous_match(
+                            MaterialLocalizations.of(context).formatMediumDate(
+                              p.previousMatchAt!.toLocal(),
+                            ),
                           ),
-                        ),
-                  photoHeroTag: 'profile_photo_${p.id}',
-                  onTap: () => _openProfile(fp),
-                  onSendInterest: action.onTap,
-                  onBookmark: () => _handleBookmark(index, fp),
-                ),
-
-                // Wild-card label — "Someone you might connect with"
-                if (fp.isWildCard)
-                  Positioned(
-                    top: -12,
-                    left: AppDimensions.space12,
-                    right: AppDimensions.space12,
-                    child: Center(
-                      child: _WildCardLabel(),
-                    ),
+                    photoHeroTag: 'profile_photo_${p.id}',
+                    onTap: () => _openProfile(fp),
+                    onSendInterest: action.onTap,
+                    onBookmark: () => _handleBookmark(index, fp),
                   ),
+                ),
               ],
             ),
           ),
@@ -917,6 +971,7 @@ class _WildCardLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Container(
+      key: const ValueKey('discovery-suggestion-label'),
       padding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.space12,
         vertical: AppDimensions.space4,
@@ -927,12 +982,12 @@ class _WildCardLabel extends StatelessWidget {
         border:
             Border.all(color: AppColors.champagneGold.withValues(alpha: 0.5)),
       ),
-      child: UiText(
+      child: UiText.verbatim(
         l10n.discovery_wildcard_label,
-        style: AppTypography.caption.copyWith(
+        textAlign: TextAlign.center,
+        style: AppTypography.captionMedium.copyWith(
           color: AppColors.champagneGold,
-          fontSize: 11,
-          letterSpacing: 0.3,
+          fontSize: 12,
         ),
       ),
     );
@@ -950,6 +1005,11 @@ class _NotificationButton extends StatelessWidget {
       },
     );
   }
+}
+
+class _ProfileRequest {
+  _ProfileRequest(this.id);
+  final String id;
 }
 
 // Initial Shimmer (3-card stack)

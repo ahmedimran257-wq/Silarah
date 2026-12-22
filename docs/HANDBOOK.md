@@ -33,7 +33,17 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (19 December 2026)
+## 2. Status (22 December 2026)
+
+**India 1.2.2 (51400), Discover fixes.** This Android update builds on
+51200. Repeated taps open one profile, and leaving a card cancels a late
+open. The suggestion label has its own space above the photo. Activity
+text wraps beside the photo count. Run
+`test/discovery_profile_navigation_test.dart` for navigation and all ten
+languages across three themes. Use the [release notes](../release/play-store/whats-new-51400.txt)
+and check India availability in Play Console. No server or pricing changes.
+Keep the separate 51300 day-pass candidate on hold. Rebase that work on
+this release and use a higher version code before shipping it.
 
 **India 1.2.0 (51200).** Owner approved the India rollout. Check Play
 Console for review and availability before describing the update as live.

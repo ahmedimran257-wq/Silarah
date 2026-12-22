@@ -153,14 +153,19 @@ class SilarahProfileCard extends StatelessWidget {
                               _PhotoCountPill(count: photoCount)
                             else if (isPhotoPrivate && photoCount > 0)
                               _PrivatePhotoCountPill(count: photoCount),
+                            if (photoCount > (isPhotoPrivate ? 0 : 1))
+                              const SizedBox(width: AppDimensions.space6),
 
                             // Activity remains independent of ID verification.
-                            const Spacer(),
                             if (lastActiveLabel != null &&
                                 lastActiveLabel!.isNotEmpty)
-                              _LastActivePill(label: lastActiveLabel!)
-                            else
-                              const SizedBox.shrink(),
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.topEnd,
+                                  child:
+                                      _LastActivePill(label: lastActiveLabel!),
+                                ),
+                              ),
                           ],
                         ),
                         const Spacer(),
@@ -916,12 +921,14 @@ class _LastActivePill extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppDimensions.space4),
-          UiText(
-            label,
-            style: AppTypography.caption.copyWith(
-              color: AppColors.onMedia,
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: UiText.verbatim(
+              label,
+              style: AppTypography.caption.copyWith(
+                color: AppColors.onMedia,
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

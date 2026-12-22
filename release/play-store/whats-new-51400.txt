@@ -1,0 +1,15 @@
+<en-US>
+Tapping a profile several times in Discover now opens it just once. One Back swipe returns you to the same card. We also fixed cut-off suggestions and activity labels.
+
+Silarah is still growing. You may see few or no profiles. Please browse for free and wait for more members to join before buying Premium.
+</en-US>
+<hi-IN>
+अब डिस्कवर में किसी प्रोफ़ाइल पर कई बार टैप करने पर भी वह एक ही बार खुलेगी। एक बार वापस स्वाइप करने पर आप उसी कार्ड पर लौटेंगे। सुझाव और सक्रियता की जानकारी अब पूरी दिखती है।
+
+अभी कम या कोई प्रोफ़ाइल नहीं दिख सकती है। मुफ़्त में देखें और प्रीमियम खरीदने से पहले और सदस्यों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+اب ڈسکور میں کسی پروفائل پر کئی بار ٹیپ کرنے پر بھی وہ صرف ایک بار کھلے گی۔ ایک بار واپس سوائپ کرنے پر آپ اسی کارڈ پر لوٹ آئیں گے۔ تجاویز اور سرگرمی کی معلومات اب پوری نظر آتی ہیں۔
+
+ابھی کم یا کوئی پروفائل نظر نہ آئے تو مفت دیکھتے رہیں اور پریمیم خریدنے سے پہلے مزید اراکین کا انتظار کریں۔
+</ur>
