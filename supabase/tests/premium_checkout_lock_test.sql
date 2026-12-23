@@ -1,5 +1,6 @@
 -- Synthetic principals only. No Play requests and no permanent fixtures.
 BEGIN;
+SELECT '1..1';
 DO $test$
 DECLARE
   u uuid:=gen_random_uuid();
@@ -128,4 +129,5 @@ BEGIN
 END;
 $test$;
 SELECT 'PASS: account binding, retries, pending, stale leases, receipt clocks, switches, packs and expiry' AS result;
+SELECT 'ok 1 - premium checkout lock' AS tap;
 ROLLBACK;

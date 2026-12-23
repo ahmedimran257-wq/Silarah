@@ -1,5 +1,6 @@
 -- Real service RPCs, both arrival orders and both directions of revocation.
 BEGIN;
+SELECT '1..1';
 SET LOCAL request.jwt.claim.role = 'service_role';
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $mixed$
@@ -56,4 +57,5 @@ BEGIN
 END;
 $mixed$;
 SELECT 'PASS: 8 mixed day pass and recurring purchases, monthly and quarterly, either revoked first' AS result;
+SELECT 'ok 1 - day pass overlap' AS tap;
 ROLLBACK;

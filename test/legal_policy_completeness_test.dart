@@ -142,7 +142,13 @@ void main() {
     }
     expect(policy270, contains("RAISE EXCEPTION 'policy_270"));
     expect(policy280, contains("RAISE EXCEPTION 'policy_280"));
-    for (final migration in [policy270, policy280, policy281, policy282, policy283]) {
+    for (final migration in [
+      policy270,
+      policy280,
+      policy281,
+      policy282,
+      policy283
+    ]) {
       expect(migration, isNot(contains('UPDATE public.user_consents')));
       expect(migration, isNot(contains('INSERT INTO public.user_consents')));
     }

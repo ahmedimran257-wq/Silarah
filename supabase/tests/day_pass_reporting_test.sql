@@ -1,6 +1,7 @@
 -- A disposable staff session, two matching prices and an expiring pass.
 -- Every mutation is rolled back. No push, email, Play charge or staff grant survives.
 BEGIN;
+SELECT '1..1';
 DO $tests$
 DECLARE
   boss uuid := gen_random_uuid();
@@ -116,4 +117,5 @@ BEGIN
 END;
 $tests$;
 SELECT 'PASS: MFA, status, deadline, sales, packs, exclusions, MRR, overlap, refund, expiry' AS result;
+SELECT 'ok 1 - day pass reporting' AS tap;
 ROLLBACK;

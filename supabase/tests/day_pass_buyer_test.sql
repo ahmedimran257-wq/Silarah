@@ -1,5 +1,6 @@
 -- Two real checkout paths at the same instant. No remote Play calls.
 BEGIN;
+SELECT '1..1';
 DO $test$
 DECLARE
  u uuid:=gen_random_uuid(); v uuid:=gen_random_uuid();
@@ -55,4 +56,5 @@ BEGIN
  IF public.has_active_premium(u) OR public.has_active_premium(v) THEN RAISE EXCEPTION 'expiry'; END IF;
 END;
 $test$;
+SELECT 'ok 1 - day pass ownership, restore, replay and expiry' AS tap;
 ROLLBACK;

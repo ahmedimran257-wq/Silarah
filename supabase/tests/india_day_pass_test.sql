@@ -1,5 +1,6 @@
 -- Run only on staging after 374. All receipts, members and wallet rows roll back.
 BEGIN;
+SELECT '1..1';
 SET LOCAL request.jwt.claim.role = 'service_role';
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 DO $test$
@@ -106,4 +107,5 @@ BEGIN
 END;
 $test$;
 SELECT 'day pass, chat, pack hold and settlement, monthly overlap, replay and refund checks passed' AS result;
+SELECT 'ok 1 - india day pass' AS tap;
 ROLLBACK;

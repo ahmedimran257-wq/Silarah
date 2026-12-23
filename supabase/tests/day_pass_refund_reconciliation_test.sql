@@ -1,5 +1,6 @@
 -- Staging only. No HTTP, permanent transactions, users or staff grants.
 BEGIN;
+SELECT '1..1';
 SET LOCAL request.jwt.claim.role = 'service_role';
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $test$
@@ -144,4 +145,5 @@ BEGIN
 END;
 $test$;
 SELECT 'PASS: full, partial, replay, mixed sources, deleted customer, overlap, 2 packs, reversal and scheduling' AS result;
+SELECT 'ok 1 - day pass refund reconciliation' AS tap;
 ROLLBACK;
