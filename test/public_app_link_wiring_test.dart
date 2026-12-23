@@ -17,12 +17,25 @@ void main() {
     for (final page in pages) {
       final html = page.readAsStringSync();
       expect(html, contains('rel="canonical"'), reason: page.path);
-      expect(
-        html,
-        contains(
-            'href="https://play.google.com/store/apps/details?id=com.silarah.app"'),
-        reason: '${page.path} has no Google Play download link',
-      );
+      // The pricing page also links to Play's subscription manager.
+      final links = RegExp(
+              r'<a\b[^>]*href="(https://play\.google\.com/store/apps/[^"]+)"')
+          .allMatches(html);
+      expect(links, isNotEmpty, reason: page.path);
+      for (final link in links) {
+        final uri = Uri.parse(link[1]!.replaceAll('&amp;', '&'));
+        expect(uri.path, '/store/apps/details', reason: page.path);
+        expect(uri.queryParametersAll['id'], ['com.silarah.app']);
+        expect(
+            uri.queryParameters.keys, everyElement(isIn(['id', 'referrer'])));
+        final tag = uri.queryParameters['referrer'];
+        if (tag == null) continue;
+        final params = Uri.splitQueryString(tag);
+        expect(params['utm_source'], 'silarah');
+        expect(params['utm_medium'], 'website');
+        expect(params['utm_campaign'], matches(r'^[a-z0-9_]+$'));
+        expect(params.length, 3);
+      }
     }
   });
 

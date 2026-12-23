@@ -56,10 +56,13 @@ void main() {
     for (final lang in ['en', 'hi', 'ur']) {
       final prefix = lang == 'en' ? 'site' : 'site/$lang';
       final page = File('$prefix/index.html').readAsStringSync();
+      final download = '$listing&amp;referrer=utm_source%3Dsilarah'
+          '%26utm_medium%3Dwebsite%26utm_campaign%3Dhome_$lang';
+      expect('href="$download"'.allMatches(page), hasLength(3));
       expect(
           page,
           contains(
-              'class="play-badge" href="$listing"><img src="/assets/google-play-$lang.png"'));
+              'class="play-badge" href="$download"><img src="/assets/google-play-$lang.png"'));
       expect(File('site/assets/google-play-$lang.png').existsSync(), isTrue);
     }
     expect(home, contains('href="#experience"'));

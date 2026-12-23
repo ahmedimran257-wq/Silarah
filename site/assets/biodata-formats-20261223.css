@@ -1,0 +1,39 @@
+.bio-page .bio-formats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 18px auto 0;
+}
+.bio-page .bio-formats a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  line-height: 1.6;
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #14543f;
+}
+.bio-page .bio-formats a[download] {
+  border: 1px solid #14543f;
+  border-radius: 10px;
+  padding: 6px 16px;
+  text-decoration: none;
+}
+.bio-page .bio-formats a:first-child,
+.bio-page .bio-formats a[download]:hover {
+  background: #14543f;
+  color: #fff;
+}
+.bio-page .bio-formats a:focus-visible {
+  outline: 3px solid #915c15;
+  outline-offset: 3px;
+}
+.bio-page #example { scroll-margin-block-start: 100px }
+@media (max-width: 420px) {
+  .bio-page .bio-formats a[download] { flex: 1 1 115px; padding-inline: 8px }
+  .bio-page .bio-formats a:last-child { flex-basis: 100% }
+}
