@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaffSession } from "@/lib/auth";
@@ -121,26 +121,32 @@ export async function getPendingMfaFactor(userId: string): Promise<PendingMfaFac
   }
 }
 
-export async function getVerifiedMfaFactorId() {
+export async function getVerifiedMfaFactors() {
   try {
     const session = await getAuthenticatedClient();
 
     const { data, error } = await withTimeout(session.supabase.auth.mfa.listFactors());
-    if (error) return undefined;
-    return data?.totp.find((factor) => factor.status === "verified")?.id;
+    if (error) return [];
+    return (data?.totp ?? []).filter((factor) => factor.status === "verified")
+      .map((factor) => ({ id: factor.id, name: factor.friendly_name || "Silarah Admin" }));
   } catch {
-    return undefined;
+    return [];
   }
+}
+
+export async function getVerifiedMfaFactorId() {
+  return (await getVerifiedMfaFactors())[0]?.id;
 }
 
 async function enrollAuthenticator() {
   try {
     const session = await getAuthenticatedClient();
+    if (session.user.hasVerifiedTotp) return { ok: false as const };
 
     const { data, error } = await withTimeout(
       session.supabase.auth.mfa.enroll({
         factorType: "totp",
-        friendlyName: "Silarah Admin",
+        friendlyName: `Silarah Admin ${randomUUID().slice(0, 8)}`,
       }),
     );
     if (error || !data) {
@@ -162,7 +168,7 @@ const replacementSchema = z.object({
   factorId: z.string().uuid(),
 });
 
-async function replaceAuthenticator(input: { factorId: string }) {
+async function replaceAuthenticator(input: { factorId: string }, backup = false) {
   const parsed = replacementSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false as const, message: "Select your current authenticator and try again." };
@@ -182,11 +188,17 @@ async function replaceAuthenticator(input: { factorId: string }) {
       };
     }
 
-    // Enroll and verify the replacement before the existing factor is removed.
+    // Only replace the signed-in staff member's verified factor. Keep it
+    // working until the new one has been verified in this session.
+    const existing = await withTimeout(session.supabase.auth.mfa.listFactors());
+    if (existing.error || (backup && existing.data?.totp.length !== 1) || !existing.data?.totp.some(
+      (factor) => factor.id === parsed.data.factorId && factor.status === "verified",
+    )) return { ok: false as const };
+
     const { data, error: enrollError } = await withTimeout(
       session.supabase.auth.mfa.enroll({
         factorType: "totp",
-        friendlyName: "Silarah Admin",
+        friendlyName: `Silarah Admin ${randomUUID().slice(0, 8)}`,
       }),
     );
     if (enrollError || !data) {
@@ -198,7 +210,7 @@ async function replaceAuthenticator(input: { factorId: string }) {
       userId: session.user.id,
       factorId: data.id,
       uri: data.totp.uri,
-      previousFactorId: parsed.data.factorId,
+      previousFactorId: backup ? undefined : parsed.data.factorId,
     };
   } catch {
     return { ok: false as const, message: "The security service did not respond. Please try again." };
@@ -288,7 +300,7 @@ export async function enrollAuthenticatorForm() {
 export async function replaceAuthenticatorForm(formData: FormData) {
   const result = await replaceAuthenticator({
     factorId: String(formData.get("factorId") ?? ""),
-  });
+  }, formData.get("mode") === "backup");
   if (!result.ok) redirectWithError("replace");
 
   await setPendingMfaFactor(result.userId, {

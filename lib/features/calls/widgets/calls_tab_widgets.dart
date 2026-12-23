@@ -1,6 +1,7 @@
 // Pieces of the Calls tab (docs/voice_calling_spec.md 12.5, 13). Silarah's
 // own tokens, type and motion throughout; every row and action has a
 // TalkBack label; long names and large fonts wrap instead of clipping.
+import 'package:silarah/l10n/day_pass_copy.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -261,14 +262,18 @@ class CallMinutesCard extends StatelessWidget {
                     children: [
                       UiText('Call minutes', style: AppTypography.bodyMedium),
                       const SizedBox(height: AppDimensions.space4),
-                      UiText.verbatim(
-                        context.uiCopyWith(
-                            '{left} of {granted} included minutes left', {
-                          'left': included,
-                          'granted': granted,
-                        }),
-                        style: AppTypography.caption,
-                      ),
+                      if (granted == 0)
+                        UiText.verbatim(DayPassCopy.calls(context),
+                            style: AppTypography.caption)
+                      else
+                        UiText.verbatim(
+                          context.uiCopyWith(
+                              '{left} of {granted} included minutes left', {
+                            'left': included,
+                            'granted': granted,
+                          }),
+                          style: AppTypography.caption,
+                        ),
                       for (final line in callMinutesTermLines(context, terms,
                           DateFormat.MMMd(_locale(context)))) ...[
                         const SizedBox(height: 2),
@@ -362,8 +367,7 @@ class CallMinutesCard extends StatelessWidget {
                 if (offer != null && offer.hasAllowance) ...[
                   const SizedBox(height: AppDimensions.space4),
                   UiText.verbatim(
-                    context.uiCopyWith(
-                        CallingRules.allowanceCopy, offer.copyValues),
+                    '${DayPassCopy.regular(context)} · ${context.uiCopyWith(CallingRules.allowanceCopy, offer.copyValues)}',
                     style: AppTypography.caption,
                   ),
                 ],

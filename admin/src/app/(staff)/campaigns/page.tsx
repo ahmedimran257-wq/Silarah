@@ -11,7 +11,7 @@ export const metadata = { title: "Campaigns" };
 const audiences: Record<string, string> = {
   all: "All visible members",
   active_7d: "Active in the last 7 days",
-  subscribers: "Premium subscribers",
+  subscribers: "Recurring Premium subscribers",
   country: "One country",
 };
 

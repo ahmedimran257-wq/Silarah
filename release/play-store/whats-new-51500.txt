@@ -1,0 +1,21 @@
+<en-US>
+When available, the ₹15 pass gives you 24 hours of Premium. Pay once. It ends automatically. Call minutes are sold separately.
+
+Silarah now lets you know when an update is available on Google Play.
+
+You may see few or no profiles in your area. Please browse for free and wait for more members to join before buying Premium.
+</en-US>
+<hi-IN>
+जहाँ उपलब्ध हो, ₹15 के पास से 24 घंटे के लिए प्रीमियम मिलता है। एक बार भुगतान करें। पास अपने आप खत्म हो जाता है। कॉल के मिनट अलग से खरीदने होते हैं।
+
+Google Play पर अपडेट उपलब्ध होने पर अब ऐप में सूचना मिलेगी।
+
+आपके इलाके में अभी कम या कोई प्रोफ़ाइल नहीं दिख सकती है। मुफ़्त में देखें और प्रीमियम खरीदने से पहले और सदस्यों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+جہاں دستیاب ہو، ₹15 کے پاس سے آپ کو 24 گھنٹے کے لیے پریمیم ملتا ہے۔ صرف ایک بار ادائیگی کریں۔ پاس خود ختم ہو جاتا ہے۔ کال کے منٹ الگ سے خریدنے ہوں گے۔
+
+اب Google Play پر اپ ڈیٹ دستیاب ہونے کی اطلاع ایپ میں ملے گی۔
+
+آپ کے علاقے میں ابھی کم پروفائلز ہوں یا کوئی بھی نہ ہو۔ مفت دیکھتے رہیں اور پریمیم خریدنے سے پہلے مزید اراکین کے شامل ہونے کا انتظار کریں۔
+</ur>

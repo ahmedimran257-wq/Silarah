@@ -20,6 +20,8 @@ import 'package:silarah/features/onboarding/screens/splash_brand_screen.dart';
 import 'package:silarah/features/onboarding/screens/profile_for_whom_screen.dart';
 import 'package:silarah/features/onboarding/screens/basic_identity_screen.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
+
+import 'support/play_store_stub.dart';
 import 'package:silarah/l10n/product_guide_ui_copy.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 
@@ -117,6 +119,7 @@ void main() {
 
   testWidgets('welcome scales without clipping primary actions',
       (tester) async {
+    stubCurrentPlayVersion(tester);
     _phone(tester, const Size(320, 640));
     await tester.pumpWidget(_app(
         home: BlocProvider(

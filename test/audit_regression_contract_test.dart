@@ -89,7 +89,7 @@ void main() {
       'lib/features/home/widgets/policy_reminder_sheet.dart',
     ).readAsStringSync();
 
-    expect(legalDocuments, contains("static const version = '2.8.2'"));
+    expect(legalDocuments, contains("static const version = '2.8.3'"));
     expect(
         File('supabase/migrations/345_policy_280_google_sign_in.sql')
             .readAsStringSync(),

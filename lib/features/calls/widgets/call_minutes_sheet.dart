@@ -1,6 +1,7 @@
 // Call minutes and packs (spec 2, 3, 6). Premium members only can buy.
 // Minutes are added by the server from the RevenueCat webhook, never here:
 // after a purchase the sheet waits for the balance to change.
+import 'package:silarah/l10n/day_pass_copy.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../core/services/subscription_service.dart';
+import '../../../core/services/store_checkout.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/theme/app_colors.dart';
@@ -81,6 +83,7 @@ enum PackBuyStage {
   added,
   pending,
   slow,
+  busy,
   failed,
   accountNotReady
 }
@@ -182,8 +185,8 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
       _stageMinutes = pack.minutes;
       _retryPack = null;
     });
-    if (!await callPackBuyerConfirmed(
-        SupabaseService.currentUserId, () => Purchases.appUserID)) {
+    final account = SupabaseService.currentUserId;
+    if (!await callPackBuyerConfirmed(account, () => Purchases.appUserID)) {
       if (!mounted) return;
       setState(() {
         _buying = null;
@@ -193,7 +196,24 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
       return;
     }
     try {
-      await Purchases.purchase(PurchaseParams.storeProduct(product));
+      await StoreCheckout.run(
+        account: account,
+        product: pack.productId,
+        action: 'pack',
+        stillCurrent: () => mounted && SupabaseService.currentUserId == account,
+        onError: storeCheckoutError,
+        open: () => Purchases.purchase(PurchaseParams.storeProduct(product)),
+      );
+    } on CheckoutBlocked catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _buying = null;
+        _stage = error.reason == 'unavailable'
+            ? PackBuyStage.accountNotReady
+            : PackBuyStage.busy;
+        if (_stage == PackBuyStage.accountNotReady) _retryPack = pack;
+      });
+      return;
     } on PlatformException catch (error) {
       final code = storeErrorCode(error);
       if (!mounted) return;
@@ -210,12 +230,24 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
           case PurchasesErrorCode.paymentPendingError:
             _stage = PackBuyStage.pending;
           default:
-            _stage = PackBuyStage.failed;
-            _retryPack = pack;
+            if (unconfirmedPurchaseErrorCodes.contains(code)) {
+              _stage = PackBuyStage.busy;
+            } else {
+              _stage = PackBuyStage.failed;
+              _retryPack = pack;
+            }
         }
       });
       if (_stage == PackBuyStage.pending) {
         unawaited(_watchPending(pack.minutes, before));
+      }
+      return;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _buying = null;
+          _stage = PackBuyStage.busy;
+        });
       }
       return;
     }
@@ -294,16 +326,15 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                   else if (!wallet.premium) ...[
                     ValueListenableBuilder<CallingRules?>(
                       valueListenable: CallsHub.instance.rules,
-                      builder: (context, rules, _) => rules != null &&
-                              rules.hasAllowance
-                          ? UiText.verbatim(
-                              context.uiCopyWith(
-                                  CallingRules.allowanceCopy, rules.copyValues),
-                              textAlign: TextAlign.center,
-                              style: AppTypography.body
-                                  .copyWith(color: AppColors.slateMist),
-                            )
-                          : const SizedBox.shrink(),
+                      builder: (context, rules, _) =>
+                          rules != null && rules.hasAllowance
+                              ? UiText.verbatim(
+                                  '${DayPassCopy.regular(context)} · ${context.uiCopyWith(CallingRules.allowanceCopy, rules.copyValues)}',
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.body
+                                      .copyWith(color: AppColors.slateMist),
+                                )
+                              : const SizedBox.shrink(),
                     ),
                     if (wallet.terms.packsSavedWhileLapsed) ...[
                       const SizedBox(height: AppDimensions.space8),
@@ -332,12 +363,16 @@ class _CallMinutesSheetState extends State<_CallMinutesSheet> {
                       onRetry:
                           _retryPack == null ? null : () => _buy(_retryPack!),
                     ),
-                    _BalanceRow(
-                      label: 'Included with Premium',
-                      value: context.uiCopyWith(
-                          '{minutes} min', {'minutes': wallet.includedMinutes}),
-                      detail: _termsDetail(context, wallet),
-                    ),
+                    if (wallet.includedGranted == 0)
+                      UiText.verbatim(DayPassCopy.calls(context),
+                          style: AppTypography.caption)
+                    else
+                      _BalanceRow(
+                        label: 'Included with Premium',
+                        value: context.uiCopyWith('{minutes} min',
+                            {'minutes': wallet.includedMinutes}),
+                        detail: _termsDetail(context, wallet),
+                      ),
                     _BalanceRow(
                       label: 'Pack minutes',
                       value: context.uiCopyWith(
@@ -548,6 +583,11 @@ class PackBuyStatus extends StatelessWidget {
           AppColors.expiryAmber,
           Icon(Icons.hourglass_top_rounded,
               color: AppColors.expiryAmber, size: 20)
+        ),
+      PackBuyStage.busy => (
+          context.uiCopy(StoreCheckout.busyMessage),
+          AppColors.expiryAmber,
+          Icon(Icons.schedule_rounded, color: AppColors.expiryAmber, size: 20)
         ),
       PackBuyStage.slow => (
           context.uiCopy(

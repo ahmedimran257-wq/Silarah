@@ -16,6 +16,8 @@ import 'package:silarah/features/onboarding/screens/splash_brand_screen.dart';
 import 'package:silarah/features/onboarding/screens/email_verification_screen.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
 
+import 'support/play_store_stub.dart';
+
 class _GoogleScriptedCubit extends AuthCubit {
   _GoogleScriptedCubit(this.result);
 
@@ -188,6 +190,7 @@ void main() {
   testWidgets(
       'the welcome screen offers Google and sends new members to the '
       'terms, which then resume Google', (tester) async {
+    stubCurrentPlayVersion(tester);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(412, 915);
     addTearDown(tester.view.reset);

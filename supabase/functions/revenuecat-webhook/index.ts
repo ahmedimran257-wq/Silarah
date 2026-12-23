@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { playOrder, readPlayBuyer } from "./play_buyer.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   renderSubscriptionEmail,
@@ -34,9 +35,12 @@ function createAdminClient() {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
+const DAY_PASS = "silarah_day_pass:day-pass";
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => handleWebhook(req));
+
+export async function handleWebhook(req: Request, verify = readPlayBuyer) {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -104,13 +108,15 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabaseUserId = event.app_user_id;
-  if (!supabaseUserId || !isUuid(supabaseUserId)) {
+  if (
+    event.product_id !== DAY_PASS &&
+    (!supabaseUserId || !isUuid(supabaseUserId))
+  ) {
     console.error("[revenuecat-webhook] Invalid app_user_id in event.");
     return new Response("OK", { status: 200 });
   }
 
   const supabase = createAdminClient();
-  await claimAliasedPacks(supabase, event);
 
   const eventTimestampMs = event.event_timestamp_ms!;
   // RevenueCat has no separate refund event: Play and App Store refunds
@@ -131,6 +137,89 @@ Deno.serve(async (req: Request) => {
     : accessAlreadyEnded
     ? "REVOCATION"
     : event.type;
+  // Prepaid access has a hard deadline. Never give it the renewing plans'
+  // grace period, included minutes, renewal mail or subscription event clock.
+  if (event.product_id === DAY_PASS) {
+    if (
+      event.store !== "PLAY_STORE" || !event.transaction_id ||
+      !playOrder.test(event.transaction_id) ||
+      event.environment !== REVENUECAT_EXPECTED_ENVIRONMENT
+    ) {
+      return new Response("Invalid prepaid receipt", { status: 400 });
+    }
+    if (
+      [
+        "INITIAL_PURCHASE",
+        "RENEWAL",
+        "REFUND_REVERSED",
+        "REFUND",
+        "REVOCATION",
+        "EXPIRATION",
+      ].includes(eventType)
+    ) {
+      const sale = eventType === "INITIAL_PURCHASE" || eventType === "RENEWAL";
+      if (
+        sale && (event.period_type !== "PREPAID" ||
+          !Number.isSafeInteger(event.purchased_at_ms) ||
+          !Number.isSafeInteger(event.expiration_at_ms) ||
+          event.expiration_at_ms! <= event.purchased_at_ms! ||
+          event.expiration_at_ms! - event.purchased_at_ms! > 86400000)
+      ) {
+        return new Response("Invalid prepaid period", { status: 400 });
+      }
+      const args = {
+        p_transaction: event.transaction_id,
+        p_kind: eventType,
+        p_event_ms: eventTimestampMs,
+        p_purchase_ms: event.purchased_at_ms ?? null,
+        p_expiry_ms: event.expiration_at_ms ?? null,
+      };
+      // Resolve existing receipts first so a refund or expiry never needs
+      // Play to be reachable. A new receipt always requires Play evidence.
+      const apply = (buyer: string | null, orderMs: number | null) =>
+        supabase.rpc("apply_verified_day_pass", {
+          ...args,
+          p_buyer_hash: buyer,
+          p_order_ms: orderMs,
+        });
+      let receipt = await apply(null, null);
+      if (!receipt.error && receipt.data?.status === "verify") {
+        try {
+          const proof = await verify({
+            order: event.transaction_id,
+            environment: REVENUECAT_EXPECTED_ENVIRONMENT,
+            purchaseMs: event.purchased_at_ms!,
+            expiryMs: event.expiration_at_ms ?? null,
+            grant: sale || eventType === "REFUND_REVERSED",
+            amount: event.price_in_purchased_currency,
+            currency: event.currency,
+          });
+          receipt = await apply(proof.buyer, proof.orderMs);
+        } catch {
+          return new Response("Play verification pending", { status: 503 });
+        }
+      }
+      if (
+        receipt.data?.status === "unmatched" &&
+        REVENUECAT_EXPECTED_ENVIRONMENT === "SANDBOX" &&
+        event.expiration_at_ms != null && event.expiration_at_ms <= Date.now()
+      ) {
+        // Old, expired test fixtures were removed before binding existed.
+        return new Response("Expired sandbox order");
+      }
+      if (
+        receipt.error || !receipt.data?.owner || !isUuid(receipt.data.owner)
+      ) {
+        return new Response("Prepaid receipt pending", { status: 500 });
+      }
+      return (await recordMoney({
+        ...event,
+        app_user_id: receipt.data.owner,
+      })) ?? new Response("OK");
+    }
+    return new Response("OK");
+  }
+  await claimAliasedPacks(supabase, event);
   let newStatus: "active" | "none" | "grace";
   let newExpiresAt: string | null = null;
 
@@ -307,7 +396,7 @@ Deno.serve(async (req: Request) => {
   );
 
   return new Response("OK", { status: 200 });
-});
+}
 
 interface RevenueCatEvent {
   id: string;
@@ -431,6 +520,12 @@ function validateProductionRevenueCatEvent(
   event: RevenueCatEvent,
 ): string | null {
   if (event.app_id !== REVENUECAT_EXPECTED_APP_ID) return "app_id";
+  if (
+    event.new_product_id === DAY_PASS ||
+    (event.product_id === DAY_PASS && event.type === "PRODUCT_CHANGE")
+  ) {
+    return "prepaid_switch";
+  }
   const allowedSandboxTester = event.environment === "SANDBOX" &&
     REVENUECAT_SANDBOX_TESTER_IDS.has(event.app_user_id);
   if (
@@ -457,7 +552,7 @@ function validateProductionRevenueCatEvent(
     !REVENUECAT_ALLOWED_STORES.has(event.store)
   ) return "store";
   if (
-    event.original_app_user_id != null &&
+    event.product_id !== DAY_PASS && event.original_app_user_id != null &&
     event.original_app_user_id !== event.app_user_id &&
     !event.aliases?.includes(event.app_user_id)
   ) return "original_identity";
@@ -468,6 +563,10 @@ function validateProductionRevenueCatEvent(
 // "silarah_monthly:monthly"); the allowlist may name either form. The
 // subscription ID must always be allowlisted.
 function isAllowedProduct(productId: string): boolean {
+  if (productId.split(":")[0] === "silarah_day_pass") {
+    return productId === DAY_PASS &&
+      REVENUECAT_ALLOWED_PRODUCT_IDS.has(DAY_PASS);
+  }
   if (REVENUECAT_ALLOWED_PRODUCT_IDS.has(productId)) return true;
   const subscriptionId = productId.split(":")[0];
   for (const allowed of REVENUECAT_ALLOWED_PRODUCT_IDS) {

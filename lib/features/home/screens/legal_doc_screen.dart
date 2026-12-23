@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/legal/legal_documents.dart';
+import '../../../l10n/day_pass_notice.dart';
 import '../../../core/legal/legal_translations.dart';
 import '../../../core/legal/public_site_links.dart';
 import '../../../core/theme/app_colors.dart';
@@ -23,6 +24,9 @@ class LegalDocScreen extends StatelessWidget {
     // (DPDP s.5(3)); the English text below them prevails.
     final translation = LegalTranslations.of(
         document.slug, Localizations.localeOf(context).languageCode);
+    final notice = document.slug == 'terms' || document.slug == 'refund-policy'
+        ? passNotice[Localizations.localeOf(context).languageCode]
+        : null;
     return Scaffold(
       backgroundColor: AppColors.obsidianNight,
       appBar: AppBar(
@@ -68,6 +72,10 @@ class LegalDocScreen extends StatelessWidget {
               if (Localizations.localeOf(context).languageCode != 'en') ...[
                 const SizedBox(height: AppDimensions.space16),
                 const _OfficialLanguageNotice(),
+              ],
+              if (notice != null) ...[
+                const SizedBox(height: AppDimensions.space16),
+                _PolicySection(section: notice, verbatim: true),
               ],
               if (translation != null) ...[
                 const SizedBox(height: AppDimensions.space16),

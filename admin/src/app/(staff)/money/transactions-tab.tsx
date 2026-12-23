@@ -92,6 +92,7 @@ export async function TransactionsTab({
                       <span className="cell-main">{row.label ?? row.product_id ?? "—"}</span>
                       <span className="row"><StatusPill status={kindTone[row.kind] ?? "plain"} label={transactionKinds[row.kind] ?? row.kind} />
                         {row.environment === "SANDBOX" ? <span className="pill info">test</span> : null}
+                        {row.pass_review ? <span className="pill warn">Check refund</span> : null}
                         {row.is_estimated ? <span className="pill warn" title={row.estimate_note ?? undefined}>estimated</span> : null}
                         {row.excluded ? <span className="pill plain" title={row.excluded_reason ?? undefined}>left out</span> : null}
                       </span>
@@ -103,6 +104,7 @@ export async function TransactionsTab({
                         <summary className="text-button">Show</summary>
                         <dl className="kv popover-form">
                           <div><dt>Order ID</dt><dd className="wrap-anywhere">{row.transaction_id ?? "—"}</dd></div>
+                          {row.pass_review ? <div><dt>Refund check</dt><dd>Match this order ID in Google Play Order management. An early expiry alone does not confirm a refund.</dd></div> : null}
                           <div><dt>Event ID</dt><dd className="wrap-anywhere">{row.provider_event_id}</dd></div>
                           <div><dt>Store</dt><dd>{row.store ?? "—"}</dd></div>
                           <div><dt>Environment</dt><dd>{row.environment ?? "not recorded"}</dd></div>
@@ -111,7 +113,7 @@ export async function TransactionsTab({
                           <div><dt>Store fee</dt><dd>{row.store_commission_rate == null ? "default" : percent(row.store_commission_rate)}</dd></div>
                           <div><dt>Plan period</dt><dd>{row.period_type ?? "—"}{row.renewal_number ? ` · renewal ${row.renewal_number}` : ""}</dd></div>
                           <div><dt>Offer code</dt><dd>{row.offer_code ?? "—"}</dd></div>
-                          <div><dt>Recorded from</dt><dd>{row.source === "history_import" ? "History import" : "Google Play via RevenueCat"}</dd></div>
+                          <div><dt>Recorded from</dt><dd>{row.source === "google_play_orders" ? "Google Play · verified refund" : row.source === "history_import" ? "History import" : "Google Play via RevenueCat"}</dd></div>
                           {row.estimate_note ? <div><dt>Note</dt><dd>{row.estimate_note}</dd></div> : null}
                           {row.excluded_reason ? <div><dt>Left out because</dt><dd>{row.excluded_reason}</dd></div> : null}
                         </dl>

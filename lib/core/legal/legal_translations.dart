@@ -1,4 +1,4 @@
-// Policy 2.8.2 in Hindi, Urdu and Bengali (scheduled Indian languages;
+// Policy 2.8.3 in Hindi, Urdu and Bengali (scheduled Indian languages;
 // DPDP Act 2023 s.5(3)): the 2.7.0 calling, minute-pack and refund terms and
 // the Google sign-in and urgent reporting notices. Shown in
 // LegalDocScreen above the English text when the app is in that language.
@@ -24,7 +24,7 @@ class LegalTranslation {
 
 abstract final class LegalTranslations {
   /// The English bundle these translations follow.
-  static const version = '2.8.2';
+  static const version = '2.8.3';
 
   static const languages = ['hi', 'ur', 'bn'];
   static const slugs = [

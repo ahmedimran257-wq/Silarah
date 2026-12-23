@@ -1,4 +1,5 @@
 import 'package:silarah/l10n/browse_copy.dart';
+import '../widgets/play_update_banner.dart';
 // SILARAH — Settings Screen
 // Sections:
 //   1. ACCOUNT   — identity and photo privacy
@@ -257,6 +258,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 label: context.uiCopy('Rate Silarah'),
                 value: context.uiCopy('On Google Play'),
                 onTap: () => _rateSilarah(context),
+              ),
+              _Divider(),
+              _NavTile(
+                icon: Icons.system_update_rounded,
+                label: UpdateText.check(context),
+                onTap: () => PlayUpdates.open(context),
               ),
               _Divider(),
               _InfoTile(

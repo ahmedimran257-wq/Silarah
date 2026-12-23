@@ -5,6 +5,10 @@
 // Pricing is fetched exclusively from RevenueCat Offerings.
 // No hardcoded fallback — shows error state if unavailable.
 // Dynamic "Best value — save X%" on three-month card.
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:silarah/core/config/app_config.dart';
+import 'package:silarah/features/pilot/pilot_copy.dart' show pilotEnabled;
+import 'package:silarah/l10n/day_pass_copy.dart';
 import 'package:silarah/l10n/browse_copy.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 import 'dart:async';
@@ -37,8 +41,15 @@ class SubscriptionScreen extends StatefulWidget {
 
 class _SubscriptionScreenState extends State<SubscriptionScreen>
     with SingleTickerProviderStateMixin {
-  // 'monthly' or 'threeMonth'
-  String _selectedPlan = 'monthly';
+  bool get _day => _selectedPlan == 'dayPass';
+  // No recurring charge until the member explicitly chooses that plan.
+  // Asynchronous refreshes may remove the pass but never substitute a plan.
+  String? _choice;
+  String get _selectedPlan {
+    final selected = _choice ?? 'dayPass';
+    if (selected == 'dayPass' && _pricing.dayPassPrice == null) return '';
+    return selected;
+  }
 
   late final AnimationController _headerAnim;
   late final Animation<double> _headerFade;
@@ -81,10 +92,27 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _loadPricing() async {
+    // The hardware QA build has no billing SDK keys. Never fabricate a
+    // purchasable price, even in debug. This preview has no purchase action.
+    if (kDebugMode &&
+        const bool.fromEnvironment('SILARAH_PREVIEW_DAY_PASS') &&
+        pilotEnabled &&
+        AppConfig.revenueCatAndroidKey.isEmpty &&
+        AppConfig.revenueCatTestKey.isEmpty) {
+      _pricing = const DisplayPricing(
+          dayPassPrice: String.fromEnvironment('QA_PASS_PRICE'),
+          monthlyPrice: String.fromEnvironment('QA_MONTH_PRICE'),
+          threeMonthPrice: String.fromEnvironment('QA_QUARTER_PRICE'),
+          savingsPercent: 16,
+          source: PricingSource.preview);
+      return;
+    }
     // Get pricing from RevenueCat via SubscriptionService
     final service = SubscriptionService.instance;
     _pricingSub = service.pricingStream.listen((updated) {
-      if (mounted) setState(() => _pricing = updated);
+      if (mounted) {
+        setState(() => _pricing = updated);
+      }
     });
     final pricing = service.currentPricing;
 
@@ -119,6 +147,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
     final double screenHeight = MediaQuery.of(context).size.height;
     final bool isSmallScreen = screenHeight < 750;
+    final preview = _pricing.source == PricingSource.preview;
 
     final double spaceLarge = isSmallScreen ? 16 : 20;
     final double spaceMedium = isSmallScreen ? 12 : 16;
@@ -143,6 +172,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               appBar: _appBar(),
               body: _PaidPremiumActiveView(
                 isFemale: isFemale,
+                dayPassUntil: state.isDayPass ? state.expiresAt : null,
                 planSwitch: _PlanSwitchCard(
                   pricing: _pricing,
                   subscription: state,
@@ -189,7 +219,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             backgroundColor: AppColors.obsidianNight,
             appBar: _appBar(),
             // The price and action stay in reach while the plans scroll.
-            bottomNavigationBar: _pricing.isAvailable
+            bottomNavigationBar: _pricing.isAvailable || preview
                 ? DecoratedBox(
                     decoration: BoxDecoration(
                       color: AppColors.obsidianNight,
@@ -208,27 +238,38 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _CtaButton(
-                              selectedPlan: _selectedPlan,
-                              pricing: _pricing,
-                              isLoading:
-                                  state.isLoading || _purchaseFlowInProgress,
-                              isSmallScreen: isSmallScreen,
-                              onTap: _startPurchase,
-                            ),
+                            if (_selectedPlan.isEmpty)
+                              UiText.verbatim(DayPassCopy.choose(context),
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.bodyMedium)
+                            else if (preview)
+                              UiText.verbatim(DayPassCopy.preview(context),
+                                  style: AppTypography.bodyMedium)
+                            else
+                              _CtaButton(
+                                selectedPlan: _selectedPlan,
+                                pricing: _pricing,
+                                isLoading:
+                                    state.isLoading || _purchaseFlowInProgress,
+                                isSmallScreen: isSmallScreen,
+                                onTap: _startPurchase,
+                              ),
                             const SizedBox(height: 6),
                             // Renewal terms belong beside the pay button,
                             // not only at the end of the page.
-                            UiText(
-                              context.uiCopy(
-                                'Renews automatically at this price until you cancel in Google Play.',
+                            if (_selectedPlan.isNotEmpty)
+                              UiText.verbatim(
+                                _day
+                                    ? DayPassCopy.once(context)
+                                    : context.uiCopy(
+                                        'Renews automatically at this price until you cancel in Google Play.',
+                                      ),
+                                textAlign: TextAlign.center,
+                                style: AppTypography.caption.copyWith(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                ),
                               ),
-                              textAlign: TextAlign.center,
-                              style: AppTypography.caption.copyWith(
-                                fontSize: 12,
-                                height: 1.4,
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -260,7 +301,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       isSmallScreen: isSmallScreen,
                       onRetry: _retryPricing,
                     )
-                  else if (!_pricing.isAvailable)
+                  else if (!_pricing.isAvailable && !preview)
                     _PricingStatusCard(
                       isLoading: false,
                       isSmallScreen: isSmallScreen,
@@ -270,7 +311,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     PremiumPlanCards(
                       pricing: _pricing,
                       selectedPlan: _selectedPlan,
-                      onSelect: (plan) => setState(() => _selectedPlan = plan),
+                      onSelect: (plan) => setState(() => _choice = plan),
                       isSmallScreen: isSmallScreen,
                     ),
 
@@ -278,17 +319,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
                   // What's included
                   PremiumIncludedFeatures(
-                      isFemale: isFemale, isSmallScreen: isSmallScreen),
+                      dayPass: _day,
+                      isFemale: isFemale,
+                      isSmallScreen: isSmallScreen),
 
                   SizedBox(height: spaceLarge),
 
                   // Secondary links
-                  _SecondaryLinks(
-                    isLoading: state.isLoading,
-                    isSmallScreen: isSmallScreen,
-                    onRestore: () =>
-                        context.read<SubscriptionCubit>().restore(),
-                  ),
+                  if (!preview)
+                    _SecondaryLinks(
+                      dayPass: _day,
+                      isLoading: state.isLoading,
+                      isSmallScreen: isSmallScreen,
+                      onRestore: () =>
+                          context.read<SubscriptionCubit>().restore(),
+                    ),
                 ],
               ),
             ),
@@ -331,8 +376,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _startPurchase() async {
-    if (_purchaseFlowInProgress) return;
-    final pricingReady = _pricing.isAvailable;
+    if (_purchaseFlowInProgress || _selectedPlan.isEmpty) return;
+    final pricingReady =
+        _pricing.isAvailable && (!_day || _pricing.dayPassPrice != null);
     if (!pricingReady) {
       _showError(context, 'Plans are not available right now.');
       return;
@@ -346,9 +392,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         return;
       }
 
-      final planId = _selectedPlan == 'threeMonth'
-          ? SubscriptionCubit.threeMonthProductId
-          : SubscriptionCubit.monthlyProductId;
+      final planId = _day
+          ? SubscriptionCubit.dayPassProductId
+          : _selectedPlan == 'threeMonth'
+              ? SubscriptionCubit.threeMonthProductId
+              : SubscriptionCubit.monthlyProductId;
       await context.read<SubscriptionCubit>().purchase(planId);
     } finally {
       if (mounted) setState(() => _purchaseFlowInProgress = false);
@@ -434,11 +482,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 class _PaidPremiumActiveView extends StatelessWidget {
   const _PaidPremiumActiveView({
     required this.isFemale,
+    required this.dayPassUntil,
     required this.planSwitch,
     required this.onBackToProfile,
   });
 
   final bool isFemale;
+  final DateTime? dayPassUntil;
   final Widget planSwitch;
   final VoidCallback onBackToProfile;
 
@@ -460,27 +510,33 @@ class _PaidPremiumActiveView extends StatelessWidget {
                     style: AppTypography.bodyMedium))
           ]),
           const SizedBox(height: 18),
-          PremiumIncludedFeatures(isFemale: isFemale, inline: true),
+          if (dayPassUntil != null) ...[
+            DayPassSummary(until: dayPassUntil!),
+            const SizedBox(height: 16),
+          ],
+          PremiumIncludedFeatures(
+              isFemale: isFemale, inline: true, dayPass: dayPassUntil != null),
           const SizedBox(height: 16),
-          planSwitch,
-          SizedBox(
-            height: AppDimensions.buttonHeight,
-            // The filled-button text style is background-coloured on light
-            // themes, so an outlined button needs the accent style.
-            child: OutlinedButton.icon(
-              onPressed: () => _SecondaryLinks._openBillingPortal(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.champagneGold,
-                side: BorderSide(color: AppColors.goldBorder),
-              ),
-              icon:
-                  Icon(Icons.settings_outlined, color: AppColors.champagneGold),
-              label: UiText(
-                context.uiCopy('Manage Subscription'),
-                style: AppTypography.buttonSecondary,
+          if (dayPassUntil == null) planSwitch,
+          if (dayPassUntil == null)
+            SizedBox(
+              height: AppDimensions.buttonHeight,
+              // The filled-button text style is background-coloured on light
+              // themes, so an outlined button needs the accent style.
+              child: OutlinedButton.icon(
+                onPressed: () => _SecondaryLinks._openBillingPortal(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.champagneGold,
+                  side: BorderSide(color: AppColors.goldBorder),
+                ),
+                icon: Icon(Icons.settings_outlined,
+                    color: AppColors.champagneGold),
+                label: UiText(
+                  context.uiCopy('Manage Subscription'),
+                  style: AppTypography.buttonSecondary,
+                ),
               ),
             ),
-          ),
           const SizedBox(height: AppDimensions.space12),
           SizedBox(
             height: AppDimensions.buttonHeight,
@@ -540,7 +596,9 @@ class _PlanSwitchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final current = subscription.paidPlan;
-    if (current == null || !pricing.isAvailable) {
+    if (current == null ||
+        current == SubscriptionPlan.dayPass ||
+        !pricing.isAvailable) {
       return const SizedBox.shrink();
     }
     final to = PlanSwitch.otherPlan(current);
@@ -959,7 +1017,7 @@ class PremiumPlanCards extends StatelessWidget {
       isSmallScreen: isSmallScreen,
       onTap: () => onSelect('threeMonth'),
     );
-    return LayoutBuilder(builder: (context, bounds) {
+    final recurring = LayoutBuilder(builder: (context, bounds) {
       if (bounds.maxWidth < 320 ||
           MediaQuery.textScalerOf(context).scale(14) > 18) {
         return Column(
@@ -978,6 +1036,95 @@ class PremiumPlanCards extends StatelessWidget {
         ),
       );
     });
+    final price = pricing.dayPassPrice;
+    if (price == null) return recurring;
+    final selected = selectedPlan == 'dayPass';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        key: const ValueKey('premium-plan-dayPass'),
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: GestureDetector(
+          onTap: () => onSelect('dayPass'),
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.all(isSmallScreen ? 12 : 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: selected ? AppColors.goldGlow : AppColors.surfaceGlass,
+              border: Border.all(
+                  color:
+                      selected ? AppColors.champagneGold : AppColors.cardBorder,
+                  width: selected ? 1.5 : 1),
+            ),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Icon(
+                        selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        size: 18,
+                        color: selected
+                            ? AppColors.champagneGold
+                            : AppColors.slateMist),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: UiText.verbatim(DayPassCopy.title(context),
+                            style: AppTypography.bodyMedium)),
+                    const SizedBox(width: 8),
+                    UiText.verbatim(price,
+                        style: AppTypography.bodyMedium.copyWith(
+                            color: AppColors.champagneGold,
+                            fontWeight: FontWeight.w700)),
+                  ]),
+                  const SizedBox(height: 5),
+                  UiText.verbatim(
+                      '${DayPassCopy.once(context)} ${DayPassCopy.calls(context)}',
+                      style: AppTypography.caption.copyWith(height: 1.4)),
+                  if (selected) ...[
+                    const SizedBox(height: 4),
+                    UiText.verbatim(DayPassCopy.balance(context),
+                        style: AppTypography.caption.copyWith(height: 1.4)),
+                  ],
+                ]),
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      recurring,
+    ]);
+  }
+}
+
+class DayPassSummary extends StatelessWidget {
+  const DayPassSummary({super.key, required this.until});
+  final DateTime until;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = until.toLocal();
+    final material = MaterialLocalizations.of(context);
+    final date = material.formatMediumDate(local);
+    final time = material.formatTimeOfDay(TimeOfDay.fromDateTime(local),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      UiText.verbatim(DayPassCopy.title(context),
+          style: AppTypography.bodyMedium),
+      const SizedBox(height: 4),
+      UiText.verbatim('${DayPassCopy.ends(context)} $date · $time',
+          style: AppTypography.bodyMedium
+              .copyWith(color: AppColors.champagneGold)),
+      const SizedBox(height: 6),
+      UiText.verbatim(
+          '${DayPassCopy.once(context)} ${DayPassCopy.calls(context)} ${DayPassCopy.balance(context)}',
+          style: AppTypography.caption.copyWith(height: 1.45)),
+    ]);
   }
 }
 
@@ -1095,7 +1242,9 @@ class PremiumIncludedFeatures extends StatelessWidget {
       {super.key,
       this.isFemale = false,
       this.isSmallScreen = false,
+      this.dayPass = false,
       this.inline = false});
+  final bool dayPass;
   final bool inline;
   final bool isFemale;
   final bool isSmallScreen;
@@ -1125,7 +1274,7 @@ class PremiumIncludedFeatures extends StatelessWidget {
   List<(IconData, String)> _features(
       BuildContext context, CallingRules? rules) {
     final base = isFemale ? _femaleFeatures : _maleFeatures;
-    if (rules == null || !rules.hasAllowance) return base;
+    if (dayPass || rules == null || !rules.hasAllowance) return base;
     final allowance =
         context.uiCopyWith(CallingRules.allowanceCopy, rules.copyValues);
     final calls = (
@@ -1252,9 +1401,11 @@ class _CtaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final label = selectedPlan == 'threeMonth'
-        ? l10n.subscription_button_three_month(pricing.threeMonthPrice)
-        : l10n.subscription_button_monthly(pricing.monthlyPrice);
+    final label = selectedPlan == 'dayPass'
+        ? '${DayPassCopy.buy(context)} · ${pricing.dayPassPrice}'
+        : selectedPlan == 'threeMonth'
+            ? l10n.subscription_button_three_month(pricing.threeMonthPrice)
+            : l10n.subscription_button_monthly(pricing.monthlyPrice);
 
     return Semantics(
         button: true,
@@ -1285,7 +1436,7 @@ class _CtaButton extends StatelessWidget {
                       AppColors.obsidianDeep,
                     ],
                   )
-                : UiText(label,
+                : UiText.verbatim(label,
                     textAlign: TextAlign.center,
                     style: AppTypography.button
                         .copyWith(fontSize: isSmallScreen ? 14 : 16)),
@@ -1299,10 +1450,12 @@ class _SecondaryLinks extends StatelessWidget {
   final bool isLoading;
   final bool isSmallScreen;
   final VoidCallback onRestore;
+  final bool dayPass;
 
   const _SecondaryLinks({
     required this.isLoading,
     required this.onRestore,
+    required this.dayPass,
     this.isSmallScreen = false,
   });
 
@@ -1395,13 +1548,14 @@ class _SecondaryLinks extends StatelessWidget {
           ],
         ),
         SizedBox(height: isSmallScreen ? 4 : 8),
-        UiText(
-          context.uiCopy(
-            'Auto-renews at the displayed price and billing period unless cancelled in Google Play before the renewal date shown there.\nCancellation normally keeps access through the paid period and does not automatically refund it. Statutory rights apply.',
+        if (!dayPass)
+          UiText(
+            context.uiCopy(
+              'Auto-renews at the displayed price and billing period unless cancelled in Google Play before the renewal date shown there.\nCancellation normally keeps access through the paid period and does not automatically refund it. Statutory rights apply.',
+            ),
+            style: AppTypography.caption.copyWith(fontSize: 12, height: 1.5),
+            textAlign: TextAlign.center,
           ),
-          style: AppTypography.caption.copyWith(fontSize: 12, height: 1.5),
-          textAlign: TextAlign.center,
-        ),
       ],
     );
   }

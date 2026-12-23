@@ -519,7 +519,7 @@ Future<void> _configureRevenueCat() async {
   if (rcKey.isEmpty) return;
   try {
     if (kDebugMode) await Purchases.setLogLevel(LogLevel.debug);
-    await Purchases.configure(PurchasesConfiguration(rcKey));
+    await Purchases.configure(SubscriptionService.storeConfiguration(rcKey));
   } catch (e) {
     debugPrint('[main] RevenueCat configure skipped: $e');
   }

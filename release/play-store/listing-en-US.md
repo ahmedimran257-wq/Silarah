@@ -51,6 +51,6 @@ Private voice calls
 Call a match inside the app without sharing your phone number. Premium is required to start a call. Women can answer for free. Men need Premium to answer. Only the caller uses minutes. Silarah does not record calls.
 
 Optional Premium and minute packs
-Premium includes up to 25 interests a day, private shortlists, compatibility insights based on your stated preferences and 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
+Premium includes up to 25 interests a day, private shortlists, compatibility insights based on your stated preferences. The 24-hour pass is a one-time payment with no automatic renewal or included minutes. Monthly and 3-month plans include 30 call minutes every 30 days. Unused included minutes do not carry over. Extra call minutes are sold as one-time packs. Pack minutes have no scheduled expiry. You need active Premium to use them. Deleting your account forfeits unused minutes. Google Play shows the price and renewal terms before purchase.
 
 For adults aged 18 and over in India. Support: support@silarah.com

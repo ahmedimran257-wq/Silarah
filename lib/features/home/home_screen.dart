@@ -40,6 +40,7 @@ import 'screens/my_profile_screen.dart';
 import 'widgets/silarah_bottom_nav.dart';
 import 'widgets/interest_quota_sheet.dart';
 import 'widgets/policy_reminder_sheet.dart';
+import 'widgets/play_update_banner.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen(
@@ -362,6 +363,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 children: [
                   const _ConnectivityStatusBanner(),
+                  PlayUpdateBanner(visible: _coachTab == null &&
+                      (current == HomeTab.discover || current == HomeTab.profile)),
                   BlocBuilder<AccountStandingCubit, AccountStandingState>(
                     buildWhen: (previous, current) =>
                         previous.kind != current.kind ||

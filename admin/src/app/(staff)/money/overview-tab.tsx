@@ -21,6 +21,7 @@ export function OverviewTab({ overview, rangeQuery }: { overview: FinanceOvervie
   const t = overview.totals;
   const s = overview.settings;
   const dq = overview.data_quality;
+  const passReviews = dq.pass_review ?? 0;
   const profit = t.expected_proceeds - t.gst_due - t.expenses;
   const gst = gstStatus(overview);
   const months = overview.monthly;
@@ -38,6 +39,16 @@ export function OverviewTab({ overview, rangeQuery }: { overview: FinanceOvervie
             <span>
               <strong>{gst.text}.</strong> Sales this financial year: {inr(overview.gst_tracker.fy_turnover)} (last 12 months {inr(overview.gst_tracker.rolling_12m_turnover)}).
               Registration is needed from {inr(overview.gst_tracker.threshold)} a year. <Link className="link" href={`/money?tab=tax&${rangeQuery}`} prefetch={false}>What to do</Link>
+            </span>
+          </div>
+        ) : null}
+        {passReviews > 0 ? (
+          <div className="notice warn">
+            <AlertTriangle size={18} aria-hidden="true" />
+            <span>
+              {passReviews === 1 ? "One day pass needs a refund check." : `${passReviews} day passes need a refund check.`}
+              {" "}Google Play confirmation is pending or the records disagree. Check the orders before closing the books.{" "}
+              <Link className="link" href={`/money?tab=transactions&kind=pass_review&${rangeQuery}`} prefetch={false}>Review orders</Link>
             </span>
           </div>
         ) : null}
@@ -79,8 +90,8 @@ export function OverviewTab({ overview, rangeQuery }: { overview: FinanceOvervie
       <section className="stack">
         <h2 className="section-title">Members</h2>
         <div className="stat-grid">
-          <Stat label="Premium now" value={overview.subscribers.active} icon={Users} hint={overview.subscribers.grace > 0 ? `${overview.subscribers.grace} with a payment retrying` : "active subscriptions"} href="/subscriptions" />
-          <Stat label="Monthly recurring revenue" value={inr(overview.subscribers.mrr_estimate)} icon={TrendingUp} hint="list prices of active plans" />
+          <Stat label="Paid Premium now" value={overview.subscribers.active + (overview.subscribers.dayPasses ?? 0)} icon={Users} hint={`${overview.subscribers.active} recurring · ${overview.subscribers.dayPasses ?? 0} prepaid · ${overview.subscribers.grace} in grace separately`} href="/subscriptions" />
+          <Stat label="Monthly recurring revenue" value={inr(overview.subscribers.mrr_estimate)} icon={TrendingUp} hint="Recurring plans only, excluding day passes" />
           <Stat label="New Premium" value={t.new_subscriptions} icon={Users} hint={`${t.renewals} renewals`} />
           <Stat label="Call packs sold" value={t.pack_sales_count} icon={PhoneCall} hint={inr(t.pack_sales)} />
           <Stat label="Paid per member" value={inr(arppu)} icon={Wallet} hint={`${t.paying_members} paying members`} />

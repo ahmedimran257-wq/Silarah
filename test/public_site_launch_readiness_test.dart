@@ -66,7 +66,40 @@ void main() {
     expect(home, isNot(contains('Visit Help Center')));
   });
 
-  test('launch advice appears beside both plan prices in each language', () {
+  test('the day pass and separately priced minute pack are distinct products',
+      () {
+    final graph = (jsonDecode(RegExp(
+      r'<script type="application/ld\+json">([\s\S]+?)</script>',
+    ).firstMatch(home)!.group(1)!)['@graph'] as List)
+        .cast<Map>();
+    final offers =
+        graph.singleWhere((page) => page['offers'] is List)['offers'] as List;
+    for (final entry in {
+      '24-hour Premium pass': '15',
+      '20 voice call minutes': '19',
+    }.entries) {
+      final item = offers.singleWhere((offer) => offer['name'] == entry.key);
+      expect(item['price'], entry.value);
+      expect(item['priceCurrency'], 'INR');
+    }
+    final price = File('site/pricing/index.html').readAsStringSync();
+    expect(price, contains('id="day-pass"'));
+    expect(price, contains('No automatic renewal.'));
+    expect(price, contains('No call minutes included.'));
+    expect(price, contains('The 20-minute call pack costs ₹19.'));
+    expect(price, contains('A minute pack does not unlock Premium.'));
+    expect(price, contains('30 call minutes every 30 days'));
+    expect(price, isNot(contains('either Premium plan')));
+    for (final page in [
+      home,
+      price,
+      File('site/llms.txt').readAsStringSync()
+    ]) {
+      expect(page, isNot(contains('Premium includes 30 minutes')));
+    }
+  });
+
+  test('launch advice appears beside all plan prices in each language', () {
     for (final entry in {
       'site/index.html': 'before buying Premium',
       'site/pricing/index.html': 'before buying Premium',
@@ -77,8 +110,12 @@ void main() {
       final card = html.split('<article class="premium-card">').last;
       final pricesAndAdvice =
           card.split('</section>').first.split('<ul>').first;
-      expect(pricesAndAdvice, contains('₹749'), reason: entry.key);
-      expect(pricesAndAdvice, contains(entry.value), reason: entry.key);
+      final options = entry.key == 'site/pricing/index.html'
+          ? html.split('id="day-pass"').last.split('<ul>').first
+          : pricesAndAdvice;
+      for (final text in ['₹15', '₹299', '₹749', entry.value]) {
+        expect(options, contains(text), reason: entry.key);
+      }
     }
   });
 

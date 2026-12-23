@@ -15,6 +15,7 @@ import 'subscription_state.dart';
 class SubscriptionCubit extends Cubit<SubscriptionState> {
   SubscriptionCubit() : super(const SubscriptionState());
 
+  static const dayPassProductId = DayPass.sku;
   static const monthlyProductId = 'silarah_monthly';
   static const threeMonthProductId = 'silarah_three_month';
 
@@ -176,15 +177,25 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     }
 
     try {
-      final plan = productId == threeMonthProductId
-          ? SubscriptionPlan.threeMonth
-          : SubscriptionPlan.monthly;
+      final plan = switch (productId) {
+        dayPassProductId => SubscriptionPlan.dayPass,
+        threeMonthProductId => SubscriptionPlan.threeMonth,
+        monthlyProductId => SubscriptionPlan.monthly,
+        _ => null,
+      };
+      if (plan == null) {
+        emit(state.copyWith(
+            isLoading: false, error: 'Plans are not available right now.'));
+        return false;
+      }
       final purchase = await SubscriptionService.instance.purchase(plan: plan);
 
       if (!_isCurrentSession(generation)) return false;
 
       if (purchase.outcome == SubscriptionPurchaseOutcome.purchased) {
-        final info = purchase.customerInfo ?? await Purchases.getCustomerInfo();
+        // A verified buyer can recover even if the SDK has no receipt for
+        // this identity. Do not require another store call in that case.
+        final info = purchase.customerInfo;
         await _refreshEffectiveEntitlement(
           info,
           generation: generation,
@@ -235,6 +246,9 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       }
 
       if (purchase.outcome == SubscriptionPurchaseOutcome.entitlementPending) {
+        if (plan == SubscriptionPlan.dayPass) {
+          unawaited(_retryDayPass(generation));
+        }
         emit(state.copyWith(
           isLoading: false,
           clearError: true,
@@ -244,6 +258,10 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
         return false;
       }
 
+      if (plan == SubscriptionPlan.dayPass &&
+          purchase.outcome == SubscriptionPurchaseOutcome.unconfirmed) {
+        unawaited(_retryDayPass(generation));
+      }
       final message = switch (purchase.outcome) {
         SubscriptionPurchaseOutcome.unconfirmed =>
           'The connection dropped before Google Play confirmed. If you were charged, Premium switches on automatically once you are back online. Please tap Restore Purchase rather than paying again.',
@@ -295,7 +313,9 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
         return false;
       }
     }
-    if (!state.hasPaidPremium) {
+    if (!state.hasPaidPremium ||
+        state.isDayPass ||
+        to == SubscriptionPlan.dayPass) {
       emit(state.copyWith(isLoading: false, error: _noPlanToChangeMessage));
       return false;
     }
@@ -434,7 +454,7 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       if (!_isCurrentSession(generation)) return;
 
       if (success) {
-        final info = await Purchases.getCustomerInfo();
+        final info = SubscriptionService.instance.customerInfo;
         await _refreshEffectiveEntitlement(
           info,
           generation: generation,
@@ -554,25 +574,37 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
   }) async {
     if (!_isCurrentSession(generation)) return;
     final refreshId = ++_entitlementRefreshId;
-    final revenueCatActive = customerInfo != null &&
-        SubscriptionEntitlements.isPremiumActive(customerInfo);
-    final storePremium = revenueCatActive
+    final storePremium = customerInfo != null &&
+            SubscriptionEntitlements.isPremiumActive(customerInfo)
         ? SubscriptionEntitlements.activePremium(customerInfo)
         : null;
-    final revenueCatExpiry = storePremium == null
+    // A prepaid pass must have a live server receipt. A cached store
+    // entitlement alone must never revive a refunded or expired pass.
+    final storePlan = PlanSwitch.planOf(storePremium?.productIdentifier);
+    final storeDay = storePlan == SubscriptionPlan.dayPass;
+    final revenueCatActive = storePremium != null && !storeDay;
+    final revenueCatExpiry = storePremium == null || storeDay
         ? null
         : DateTime.tryParse(storePremium.expirationDate ?? '');
 
     // Without a store answer, keep the plan it last reported.
-    final paidPlan = customerInfo == null
-        ? state.paidPlan
-        : PlanSwitch.planOf(storePremium?.productIdentifier);
+    final server =
+        await _loadServerEntitlement(allowRecent: allowRecent && !storeDay);
+    final day = server.isActive &&
+        server.source == PremiumEntitlementSource.dayPass &&
+        !revenueCatActive;
+    final paidPlan = day
+        ? SubscriptionPlan.dayPass
+        : customerInfo == null && !state.isDayPass
+            ? state.paidPlan
+            : storeDay
+                ? null
+                : storePlan;
     final userId = _loggedInUserId;
-    final booked = paidPlan == null || userId == null
+    final booked = paidPlan == null || day || userId == null
         ? null
         : await ScheduledPlanChangeMemory.read(userId, currentPlan: paidPlan);
 
-    final server = await _loadServerEntitlement(allowRecent: allowRecent);
     if (!_isCurrentSession(generation) || refreshId != _entitlementRefreshId) {
       return;
     }
@@ -598,20 +630,27 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
     final source = _effectiveSource(
       active: active,
       revenueCatActive: revenueCatActive,
-      serverSource: server.source,
+      serverSource:
+          revenueCatActive && server.source == PremiumEntitlementSource.dayPass
+              ? PremiumEntitlementSource.paid
+              : server.source,
     );
 
     // Without a store answer, keep what it last said about renewal.
-    final willRenew = customerInfo == null
-        ? (active ? state.willRenew : null)
-        : storePremium?.willRenew;
-    final paidExpiry = customerInfo == null
-        ? (active ? state.paidExpiresAt : null)
-        : revenueCatExpiry;
+    final willRenew = day
+        ? false
+        : customerInfo == null
+            ? (active ? state.willRenew : null)
+            : storePremium?.willRenew;
+    final paidExpiry = day
+        ? server.expiresAt
+        : customerInfo == null
+            ? (active ? state.paidExpiresAt : null)
+            : revenueCatExpiry;
     final SubscriptionStatus status;
     if (!active) {
       status = SubscriptionStatus.none;
-    } else if (storePremium?.billingIssueDetectedAt != null) {
+    } else if (!storeDay && storePremium?.billingIssueDetectedAt != null) {
       // A failed renewal still inside Google Play's grace period.
       status = SubscriptionStatus.grace;
     } else {
@@ -633,9 +672,27 @@ class SubscriptionCubit extends Cubit<SubscriptionState> {
       scheduledPlan: booked?.plan,
       scheduledPlanStartsAt: booked?.startsAt,
       clearScheduledPlan: booked == null,
-      successMessage: successMessage,
+      successMessage: (storeDay || customerInfo == null) &&
+              !active &&
+              successMessage != null
+          ? 'Google Play accepted the purchase. Premium is syncing now; use Restore Purchase if it does not appear shortly.'
+          : successMessage,
     ));
     _armExpiryRefresh(expiry);
+    if ((storeDay || customerInfo == null) &&
+        !active &&
+        successMessage != null) {
+      // The signed webhook may arrive a few seconds after checkout.
+      unawaited(_retryDayPass(generation));
+    }
+  }
+
+  Future<void> _retryDayPass(int generation) async {
+    for (final delay in [2, 4, 8]) {
+      await Future<void>.delayed(Duration(seconds: delay));
+      if (!_isCurrentSession(generation) || state.isSubscribed) return;
+      await refreshEntitlement();
+    }
   }
 
   // RevenueCat's cached copy can still read as active after its expiry date

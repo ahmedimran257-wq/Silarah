@@ -9,6 +9,7 @@
 //
 // Usage:
 //   PaywallGateSheet.show(context);
+import 'package:silarah/l10n/day_pass_copy.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -158,8 +159,8 @@ class _PaywallGateContent extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 7),
                   child: _PremiumProofRow(
                     icon: Icons.call_outlined,
-                    label: context.uiCopyWith(
-                        CallingRules.allowanceCopy, rules.copyValues),
+                    label:
+                        '${DayPassCopy.regular(context)} · ${context.uiCopyWith(CallingRules.allowanceCopy, rules.copyValues)}',
                   ),
                 );
               },

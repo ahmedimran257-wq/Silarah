@@ -9,9 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:silarah/core/services/connectivity_service.dart';
 import 'package:silarah/main.dart';
 
+import 'support/play_store_stub.dart';
+
 void main() {
   testWidgets('SilarahApp smoke test — renders splash screen',
       (WidgetTester tester) async {
+    stubCurrentPlayVersion(tester);
     await tester.pumpWidget(const SilarahApp(initialLocation: '/'));
 
     // Let one-shot timers (auth check, splash animation, subscription) complete

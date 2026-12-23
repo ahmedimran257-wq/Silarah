@@ -88,13 +88,13 @@ const toneByStatus: Record<string, string> = {
   scheduled: "info", archived: "plain", rejected: "danger", suspended: "danger",
   banned: "danger", shadowbanned: "warn", revoked: "danger", hidden: "warn",
   deactivated: "plain", profile_pending: "warn", none: "plain", expired: "plain",
-  cancelled: "plain", failed: "danger", test_premium: "info",
+  cancelled: "plain", failed: "danger", test_premium: "info", day_pass: "ok",
 };
 
 export function StatusPill({ status, label }: { status: string; label?: string }) {
   const key = status.toLowerCase();
   const tone = toneByStatus[key] ?? "plain";
-  return <span className={`pill ${tone}`}>{label ?? (key === "test_premium" ? "Complimentary Premium" : status.replaceAll("_", " "))}</span>;
+  return <span className={`pill ${tone}`}>{label ?? (key === "day_pass" ? "24-hour pass" : key === "test_premium" ? "Complimentary Premium" : status.replaceAll("_", " "))}</span>;
 }
 
 const dateTime = new Intl.DateTimeFormat("en-IN", {

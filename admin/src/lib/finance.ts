@@ -82,9 +82,10 @@ export type FinanceOverview = {
     warning: number;
     registered: boolean;
   };
-  subscribers: { active: number; grace: number; by_plan: Record<string, number>; mrr_estimate: number };
+  subscribers: { dayPasses?: number; active: number; grace: number; by_plan: Record<string, number>; mrr_estimate: number };
   reconciliation: { month: string; expected: number; received: number; difference: number; payout_count: number }[];
   data_quality: {
+    pass_review?: number;
     excluded: number;
     sandbox: number;
     estimated: number;
@@ -96,6 +97,7 @@ export type FinanceOverview = {
 };
 
 export type FinanceTransaction = {
+  pass_review?: boolean;
   id: string;
   occurred_at: string;
   kind: string;
@@ -235,6 +237,7 @@ export const transactionKinds: Record<string, string> = {
 export const transactionFilters: Record<string, string> = {
   "": "Everything",
   premium: "Premium only",
+  pass_review: "Check day pass refunds",
   call_pack: "Call packs only",
   subscription_new: "New Premium",
   subscription_renewal: "Renewals",

@@ -8,12 +8,18 @@ void main() {
   test('purchases check the store live before charging', () {
     final service =
         File('lib/core/services/subscription_service.dart').readAsStringSync();
-    final check =
-        service.indexOf('final current = await Purchases.getCustomerInfo();');
-    final charge = service.indexOf('await Purchases.purchase(');
-    expect(check, isNonNegative);
-    expect(charge, greaterThan(check),
-        reason: 'The live entitlement check must run before the purchase.');
+    final paths = service.split('Future<SubscriptionPurchaseResult> ');
+    for (final method in ['purchase', 'changePlan']) {
+      final body = paths.singleWhere((s) => s.startsWith('$method('));
+      final check = body.indexOf('await Purchases.getCustomerInfo()');
+      final lock = body.indexOf('await StoreCheckout.run(');
+      final charge = body.indexOf('Purchases.purchase(');
+      expect(check, isNonNegative, reason: '$method needs a live store check.');
+      expect(lock, greaterThan(check),
+          reason: '$method must check existing access before reserving.');
+      expect(charge, greaterThan(lock),
+          reason: '$method must reserve before opening Google Play.');
+    }
     expect(service,
         contains('outcome: SubscriptionPurchaseOutcome.alreadyPurchased'));
   });

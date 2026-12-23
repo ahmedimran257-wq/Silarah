@@ -1,3 +1,4 @@
+import 'package:silarah/l10n/day_pass_copy.dart';
 import 'package:silarah/l10n/member_copy.dart';
 // SILARAH — My Profile Screen
 // Self-view: completeness bar, boost section, profile views
@@ -2030,6 +2031,22 @@ class _PremiumMembership extends StatelessWidget {
             !state.hasPaidPremium ||
             expiry == null) {
           return const SizedBox.shrink();
+        }
+        if (state.isDayPass) {
+          final end = expiry.toLocal();
+          final material = MaterialLocalizations.of(context);
+          final time = material.formatTimeOfDay(TimeOfDay.fromDateTime(end),
+              alwaysUse24HourFormat:
+                  MediaQuery.alwaysUse24HourFormatOf(context));
+          return Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space16),
+            child: ProfileMembershipStrip(
+              detail:
+                  '${DayPassCopy.ends(context)} ${material.formatMediumDate(end)} · $time',
+              actionLabel: DayPassCopy.title(context),
+              onTap: () => context.push(AppRoutes.subscription),
+            ),
+          );
         }
         final cancelled = state.willRenew == false;
         final String detail;

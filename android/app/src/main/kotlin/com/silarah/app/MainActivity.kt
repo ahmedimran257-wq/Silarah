@@ -10,6 +10,10 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.core.view.WindowCompat
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.silarah.calls.SilarahCallsPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,6 +22,45 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val lifecycleChannel = "com.silarah.app/app_lifecycle"
     private val platformActionsChannel = "com.silarah.app/platform_actions"
+    private val updates by lazy { AppUpdateManagerFactory.create(this) }
+
+    // Only Google Play decides eligibility (including country and staged releases).
+    // A check never starts the Play UI. A tap obtains a fresh, single-use offer.
+    private fun playUpdate(requested: Int?, result: MethodChannel.Result) {
+        if (packageName != "com.silarah.app" ||
+            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            result.success(null)
+            return
+        }
+        updates.appUpdateInfo.addOnSuccessListener { info ->
+            val code = when (info.updateAvailability()) {
+                UpdateAvailability.UPDATE_AVAILABLE,
+                UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS ->
+                    info.availableVersionCode().takeIf { it > 0 }
+                UpdateAvailability.UPDATE_NOT_AVAILABLE -> 0
+                else -> null
+            }
+            if (requested == null) {
+                result.success(code)
+                return@addOnSuccessListener
+            }
+            if (isFinishing || isDestroyed || !hasWindowFocus() || requested <= 0 || requested != code ||
+                !info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                result.success(false)
+                return@addOnSuccessListener
+            }
+            try {
+                updates.startUpdateFlow(
+                    info, this, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build()
+                ).addOnSuccessListener { result.success(true) }
+                 .addOnFailureListener { result.success(false) }
+                 .addOnCanceledListener { result.success(true) }
+            } catch (_: Exception) {
+                result.success(false)
+            }
+        }.addOnFailureListener { result.success(null) }
+         .addOnCanceledListener { result.success(null) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +142,8 @@ class MainActivity : FlutterActivity() {
             platformActionsChannel,
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "availablePlayUpdate" -> playUpdate(null, result)
+                "openPlayUpdate" -> playUpdate(call.argument<Int>("version") ?: 0, result)
                 "openAppSettings" -> {
                     val intent = Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

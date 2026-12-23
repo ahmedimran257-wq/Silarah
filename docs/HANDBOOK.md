@@ -33,17 +33,24 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (22 December 2026)
+## 2. Status (23 December 2026)
 
-**India 1.2.2 (51400), Discover fixes.** This Android update builds on
-51200. Repeated taps open one profile, and leaving a card cancels a late
-open. The suggestion label has its own space above the photo. Activity
-text wraps beside the photo count. Run
-`test/discovery_profile_navigation_test.dart` for navigation and all ten
-languages across three themes. Use the [release notes](../release/play-store/whats-new-51400.txt)
-and check India availability in Play Console. No server or pricing changes.
-Keep the separate 51300 day-pass candidate on hold. Rebase that work on
-this release and use a higher version code before shipping it.
+**India 1.2.3 (51500) rollout.** Based on 1.2.2 (51400) with
+both Discover fixes. The new day pass costs ₹15 for 24 hours with no
+automatic renewal or included call minutes. The ₹19 pack adds 20 minutes
+and does not activate Premium. Migration 381 aligns the reference price.
+Two ₹15 Google license purchases passed buyer verification in the isolated
+QA build. Production now has migrations 374 through 381, the buyer check
+and refund worker. The owner approved the India rollout. Verify the default
+offering and Play review state before announcing availability. See the
+[billing test record](india_day_pass.md) and [release notes](../release/play-store/whats-new-51500.txt).
+Simulated update checks passed on Android. A real in-app update needs a
+later Play build. Version 2.8.3 disclosures are dated 23 December 2026.
+
+The admin panel supports adding a second authenticator while
+signed in with a verified factor. Verify the backup on a separate device
+before removing the original. If no factor is available, use the existing
+staff recovery procedure. Password-only replacement remains disabled.
 
 **India 1.2.0 (51200).** Owner approved the India rollout. Check Play
 Console for review and availability before describing the update as live.
@@ -344,8 +351,8 @@ the PC).
 
 - Policy text lives in `lib/core/legal/legal_documents.dart` (version and
   effective date) with translations in `legal_translations.dart`, mirrored on
-  `site/*/index.html`. Version 2.8.2 is effective 16 December 2026.
-  Migration 368 preserves earlier consent receipts.
+  `site/*/index.html`. Version 2.8.3 is effective 23 December 2026.
+  Migration 379 preserves earlier consent receipts.
 - A policy change needs: draft for the owner's approval, version bump, a
   migration that records the new consent version, the site pages, and the
   legal tests.

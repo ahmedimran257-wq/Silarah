@@ -95,7 +95,11 @@ android {
         debug {
             val stagingPilot = System.getenv("SILARAH_QA_PACKAGE") == "india-pilot"
             if (stagingPilot) applicationIdSuffix = ".staging"
-            manifestPlaceholders["debugAppName"] = if (stagingPilot) "Silarah Staging" else "Silarah"
+            manifestPlaceholders["debugAppName"] = when {
+                stagingPilot -> "Silarah Staging"
+                System.getenv("SILARAH_QA_PACKAGE") == "play-license" -> "Silarah Billing QA"
+                else -> "Silarah"
+            }
         }
         release {
             signingConfig = signingConfigs.getByName("release")
@@ -178,6 +182,7 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // WindowCompat.enableEdgeToEdge (MainActivity) first shipped in 1.17.0.
     implementation("androidx.core:core:1.17.0")
+    implementation("com.google.android.play:app-update:2.1.0")
 }
 
 flutter {

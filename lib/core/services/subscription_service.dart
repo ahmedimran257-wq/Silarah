@@ -8,7 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/app_config.dart';
 import 'my_account_snapshot.dart';
+import 'store_checkout.dart';
 import 'supabase_service.dart';
 
 class DisplayPricing {
@@ -18,10 +20,12 @@ class DisplayPricing {
     required this.savingsPercent,
     required this.source,
     this.countryCode,
+    this.dayPassPrice,
     this.pricingTier,
     this.offeringId,
   });
 
+  final String? dayPassPrice;
   final String monthlyPrice;
   final String threeMonthPrice;
   final int savingsPercent;
@@ -33,6 +37,7 @@ class DisplayPricing {
   factory DisplayPricing.fromPackages({
     required Package monthlyPackage,
     required Package threeMonthPackage,
+    SubscriptionOption? dayPass,
     String? countryCode,
     String? pricingTier,
     String? offeringId,
@@ -45,6 +50,9 @@ class DisplayPricing {
         : 0;
 
     return DisplayPricing(
+      dayPassPrice: dayPass == null
+          ? null
+          : wholePriceLabel(dayPass.pricingPhases.single.price.formatted),
       monthlyPrice: wholePriceLabel(monthlyProduct.priceString),
       threeMonthPrice: wholePriceLabel(threeMonthProduct.priceString),
       savingsPercent: savings,
@@ -72,9 +80,65 @@ class DisplayPricing {
   bool get isAvailable => source == PricingSource.revenueCat;
 }
 
-enum PricingSource { loading, revenueCat, unavailable }
+enum PricingSource { loading, revenueCat, unavailable, preview }
 
-enum SubscriptionPlan { monthly, threeMonth }
+enum SubscriptionPlan { monthly, threeMonth, dayPass }
+
+/// A dedicated Play prepaid base plan. Never let an offer, a renewing plan,
+/// or a similarly priced consumable be selected for the one-day action.
+abstract final class DayPass {
+  static const product = 'silarah_day_pass';
+  static const basePlan = 'day-pass';
+  static const sku = '$product:$basePlan';
+  static const qaOfferingId = 'qa_india_day_pass';
+
+  // An incomplete QA catalog must never silently route to the public plans.
+  // Play omits a draft base plan even if RevenueCat has the package mapping.
+  static Offering? licenseOffering(Offerings offerings, String? country) {
+    final qa = offerings.getOffering(qaOfferingId);
+    if (qa == null ||
+        qa.identifier != qaOfferingId ||
+        offerings.current?.identifier == qaOfferingId ||
+        qa.getPackage('day_pass')?.storeProduct.identifier != sku ||
+        qa.monthly?.storeProduct.identifier != 'silarah_monthly:monthly' ||
+        qa.threeMonth?.storeProduct.identifier !=
+            'silarah_three_month:three-month' ||
+        fromOffering(qa, country) == null) {
+      return null;
+    }
+    return qa;
+  }
+
+  static SubscriptionOption? option(
+      Iterable<StoreProduct> products, String? country) {
+    if (country != 'IN') return null;
+    for (final item in products) {
+      if (item.identifier != sku) continue;
+      for (final opt
+          in item.subscriptionOptions ?? const <SubscriptionOption>[]) {
+        if (opt.productId != product ||
+            opt.id != basePlan ||
+            !opt.isPrepaid ||
+            !opt.isBasePlan ||
+            opt.pricingPhases.length != 1) {
+          continue;
+        }
+        final phase = opt.pricingPhases.single;
+        if (phase.billingPeriod?.iso8601 == 'P1D' &&
+            phase.recurrenceMode == RecurrenceMode.nonRecurring &&
+            phase.price.currencyCode == 'INR' &&
+            phase.price.amountMicros == 15000000 &&
+            phase.price.formatted.trim().isNotEmpty) {
+          return opt;
+        }
+      }
+    }
+    return null;
+  }
+
+  static SubscriptionOption? fromOffering(Offering offering, String? country) =>
+      option(offering.availablePackages.map((p) => p.storeProduct), country);
+}
 
 /// Store outcomes that need materially different product behavior.
 ///
@@ -137,6 +201,9 @@ abstract final class PlanSwitch {
 
   static SubscriptionPlan? planOf(String? productId) {
     if (productId == null) return null;
+    if (productId == DayPass.sku || productId == DayPass.product) {
+      return SubscriptionPlan.dayPass;
+    }
     return switch (subscriptionIdOf(productId)) {
       monthlySubscriptionId => SubscriptionPlan.monthly,
       threeMonthSubscriptionId => SubscriptionPlan.threeMonth,
@@ -199,6 +266,8 @@ class ScheduledPlanChangeMemory {
     // Once the new plan is in force, or a day after it should have been,
     // the booking is history (taken effect, or undone in Google Play).
     final settled = currentPlan == null ||
+        currentPlan == SubscriptionPlan.dayPass ||
+        plan == SubscriptionPlan.dayPass ||
         currentPlan == plan ||
         (now ?? DateTime.now()).isAfter(startsAt.add(const Duration(days: 1)));
     if (settled) {
@@ -260,7 +329,14 @@ abstract final class SubscriptionEntitlements {
   }
 
   static bool isPremiumActive(CustomerInfo info) {
-    return activePremium(info) != null;
+    final premiumInfo = activePremium(info);
+    if (PlanSwitch.planOf(premiumInfo?.productIdentifier) ==
+        SubscriptionPlan.dayPass) {
+      return DateTime.tryParse(premiumInfo?.expirationDate ?? '')
+              ?.isAfter(DateTime.now()) ??
+          false;
+    }
+    return premiumInfo != null;
   }
 
   /// Google Play account hold: the renewal payment failed, access is paused,
@@ -284,6 +360,9 @@ abstract final class SubscriptionEntitlements {
 /// RevenueCat error codes that can follow a completed Google Play charge
 /// whose receipt never reached RevenueCat.
 const unconfirmedPurchaseErrorCodes = {
+  // Play can report success before the billing activity is interrupted.
+  // In that case the SDK can still return storeProblemError to the app.
+  PurchasesErrorCode.storeProblemError,
   PurchasesErrorCode.networkError,
   PurchasesErrorCode.offlineConnectionError,
   PurchasesErrorCode.unknownError,
@@ -352,9 +431,53 @@ class UnconfirmedPurchaseMemory {
   }
 }
 
+String storeCheckoutError(PlatformException error) {
+  final code = storeErrorCode(error);
+  if (code == PurchasesErrorCode.paymentPendingError) return 'pending';
+  return unconfirmedPurchaseErrorCodes.contains(code) ? 'unknown' : 'cancelled';
+}
+
+String _checkoutProduct(SubscriptionPlan plan) => switch (plan) {
+      SubscriptionPlan.dayPass => DayPass.product,
+      SubscriptionPlan.monthly => PlanSwitch.monthlySubscriptionId,
+      SubscriptionPlan.threeMonth => PlanSwitch.threeMonthSubscriptionId,
+    };
+
+SubscriptionPurchaseResult _blocked(CheckoutBlocked error) {
+  if (error.reason == 'active') {
+    return const SubscriptionPurchaseResult(
+        outcome: SubscriptionPurchaseOutcome.alreadyPurchased);
+  }
+  if (error.reason == 'pending') {
+    return const SubscriptionPurchaseResult(
+        outcome: SubscriptionPurchaseOutcome.otherPlanUnconfirmed,
+        errorCode: PurchasesErrorCode.paymentPendingError);
+  }
+  if (error.reason == 'unknown' || error.reason == 'confirmed') {
+    return const SubscriptionPurchaseResult(
+        outcome: SubscriptionPurchaseOutcome.otherPlanUnconfirmed);
+  }
+  if (error.reason == 'scheduled') {
+    return const SubscriptionPurchaseResult(
+        outcome: SubscriptionPurchaseOutcome.planChangeScheduled);
+  }
+  return SubscriptionPurchaseResult(
+      outcome: SubscriptionPurchaseOutcome.failed,
+      errorCode: error.reason == 'opening'
+          ? PurchasesErrorCode.operationAlreadyInProgressError
+          : PurchasesErrorCode.networkError);
+}
+
 class SubscriptionService {
   SubscriptionService._();
   static final instance = SubscriptionService._();
+
+  // On Google Play, an eligible prepaid plan can be absent from the catalog
+  // unless BillingClient opts in. Pending payments still grant no access.
+  static PurchasesConfiguration storeConfiguration(String sdkKey) =>
+      PurchasesConfiguration(sdkKey)
+        ..pendingTransactionsForPrepaidPlansEnabled =
+            sdkKey.startsWith('goog_');
 
   final _pricingController = StreamController<DisplayPricing>.broadcast();
 
@@ -402,6 +525,50 @@ class SubscriptionService {
     await _refreshPricing();
   }
 
+  // A shared Play account can deliver the same receipt to two different
+  // RevenueCat identities. Only the signed-in buyer's server grant counts.
+  static bool _receiptConflict(PurchasesErrorCode code) =>
+      code == PurchasesErrorCode.receiptAlreadyInUseError ||
+      code == PurchasesErrorCode.receiptInUseByOtherSubscriberError;
+
+  static bool _storePass(CustomerInfo info) =>
+      PlanSwitch.planOf(
+          SubscriptionEntitlements.activePremium(info)?.productIdentifier) ==
+      SubscriptionPlan.dayPass;
+
+  Future<bool> _verifiedPass(int generation, {bool wait = false}) async {
+    final account = _userId;
+    final signedIn = SupabaseService.currentUserId;
+    bool current() =>
+        account != null &&
+        account == _userId &&
+        generation == _sessionGeneration &&
+        (signedIn == null || signedIn == account) &&
+        SupabaseService.currentUserId == signedIn;
+    for (final seconds in wait ? const [0, 1, 2, 4] : const [0]) {
+      if (seconds > 0) await Future<void>.delayed(Duration(seconds: seconds));
+      if (!current()) return false;
+      try {
+        final reply = await SupabaseService.client
+            .rpc('get_my_premium_entitlement')
+            .timeout(const Duration(seconds: 4));
+        final row = reply is List && reply.length == 1 ? reply.single : reply;
+        if (!current()) return false;
+        if (row is Map &&
+            row['is_active'] == true &&
+            row['source'] == 'day_pass' &&
+            (DateTime.tryParse(row['expires_at']?.toString() ?? '')
+                    ?.isAfter(DateTime.now()) ??
+                false)) {
+          return true;
+        }
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
+  }
+
   Future<SubscriptionPurchaseResult> purchase({
     required SubscriptionPlan plan,
   }) async {
@@ -420,11 +587,22 @@ class SubscriptionService {
       }
       if (offering == null) throw Exception('No offerings available');
 
+      final day = plan == SubscriptionPlan.dayPass
+          ? DayPass.fromOffering(offering, _countryCode)
+          : null;
       final package = switch (plan) {
+        SubscriptionPlan.dayPass => null,
         SubscriptionPlan.monthly => offering.monthly,
         SubscriptionPlan.threeMonth => offering.threeMonth,
       };
-      if (package == null) throw Exception('Package not available');
+      final PurchaseParams params;
+      if (day != null) {
+        params = PurchaseParams.subscriptionOption(day);
+      } else if (package != null) {
+        params = PurchaseParams.package(package);
+      } else {
+        throw Exception('Package not available');
+      }
 
       // Monthly and 3-month are separate Play subscriptions: buying one while
       // the other is active starts a second subscription and charges twice.
@@ -439,6 +617,13 @@ class SubscriptionService {
             outcome: SubscriptionPurchaseOutcome.failed);
       }
       if (SubscriptionEntitlements.isPremiumActive(current)) {
+        final active = !_storePass(current) || await _verifiedPass(generation);
+        if (generation != _sessionGeneration || !active) {
+          return const SubscriptionPurchaseResult(
+            outcome: SubscriptionPurchaseOutcome.failed,
+            errorCode: PurchasesErrorCode.receiptAlreadyInUseError,
+          );
+        }
         _customerInfo = current;
         _isSubscribed = true;
         if (userId != null) await UnconfirmedPurchaseMemory.clear(userId);
@@ -470,16 +655,41 @@ class SubscriptionService {
         );
       }
 
-      storeOpened = true;
-      final result = await Purchases.purchase(
-        PurchaseParams.package(package),
+      final result = await StoreCheckout.run(
+        account: userId,
+        product: _checkoutProduct(plan),
+        action: 'buy',
+        stillCurrent: () =>
+            generation == _sessionGeneration && _userId == userId,
+        onError: (e) => day != null && _receiptConflict(storeErrorCode(e))
+            ? 'unknown'
+            : storeCheckoutError(e),
+        open: () async {
+          if (day != null &&
+              (await Purchases.appUserID != userId ||
+                  generation != _sessionGeneration ||
+                  _userId != userId ||
+                  (SupabaseService.currentUserId != null &&
+                      SupabaseService.currentUserId != userId))) {
+            throw const CheckoutBlocked('unavailable');
+          }
+          storeOpened = true;
+          return Purchases.purchase(params);
+        },
       );
       if (generation != _sessionGeneration) {
         return const SubscriptionPurchaseResult(
             outcome: SubscriptionPurchaseOutcome.failed);
       }
       final customerInfo = result.customerInfo;
-      _isSubscribed = SubscriptionEntitlements.isPremiumActive(customerInfo);
+      final active = day != null || _storePass(customerInfo)
+          ? await _verifiedPass(generation)
+          : SubscriptionEntitlements.isPremiumActive(customerInfo);
+      if (generation != _sessionGeneration) {
+        return const SubscriptionPurchaseResult(
+            outcome: SubscriptionPurchaseOutcome.failed);
+      }
+      _isSubscribed = active;
       _customerInfo = customerInfo;
       if (userId != null) {
         if (_isSubscribed) {
@@ -495,12 +705,33 @@ class SubscriptionService {
             : SubscriptionPurchaseOutcome.entitlementPending,
         customerInfo: customerInfo,
       );
+    } on CheckoutBlocked catch (error) {
+      return _blocked(error);
     } on PlatformException catch (error) {
       if (generation != _sessionGeneration) {
         return const SubscriptionPurchaseResult(
             outcome: SubscriptionPurchaseOutcome.failed);
       }
       final code = storeErrorCode(error);
+      if (storeOpened &&
+          plan == SubscriptionPlan.dayPass &&
+          userId != null &&
+          _receiptConflict(code)) {
+        final verified = await _verifiedPass(generation, wait: true);
+        if (generation != _sessionGeneration) {
+          return const SubscriptionPurchaseResult(
+              outcome: SubscriptionPurchaseOutcome.failed);
+        }
+        _isSubscribed = verified;
+        if (verified) {
+          await UnconfirmedPurchaseMemory.clear(userId);
+          return const SubscriptionPurchaseResult(
+              outcome: SubscriptionPurchaseOutcome.purchased);
+        }
+        await UnconfirmedPurchaseMemory.remember(userId, plan, pending: false);
+        return SubscriptionPurchaseResult(
+            outcome: SubscriptionPurchaseOutcome.unconfirmed, errorCode: code);
+      }
       var outcome = classifySubscriptionPurchaseError(code);
       if (storeOpened &&
           outcome == SubscriptionPurchaseOutcome.failed &&
@@ -521,9 +752,15 @@ class SubscriptionService {
             return const SubscriptionPurchaseResult(
                 outcome: SubscriptionPurchaseOutcome.failed);
           }
+          final active = _storePass(customerInfo)
+              ? await _verifiedPass(generation)
+              : SubscriptionEntitlements.isPremiumActive(customerInfo);
+          if (generation != _sessionGeneration) {
+            return const SubscriptionPurchaseResult(
+                outcome: SubscriptionPurchaseOutcome.failed);
+          }
           _customerInfo = customerInfo;
-          _isSubscribed =
-              SubscriptionEntitlements.isPremiumActive(customerInfo);
+          _isSubscribed = active;
           if (_isSubscribed && userId != null) {
             await UnconfirmedPurchaseMemory.clear(userId);
           }
@@ -574,7 +811,12 @@ class SubscriptionService {
         if (generation != _sessionGeneration) return stale;
         offering = _selectOffering(offerings);
       }
+      if (to == SubscriptionPlan.dayPass) {
+        return const SubscriptionPurchaseResult(
+            outcome: SubscriptionPurchaseOutcome.noPlanToChange);
+      }
       final package = switch (to) {
+        SubscriptionPlan.dayPass => null,
         SubscriptionPlan.monthly => offering?.monthly,
         SubscriptionPlan.threeMonth => offering?.threeMonth,
       };
@@ -590,6 +832,7 @@ class SubscriptionService {
       final currentPlan = PlanSwitch.planOf(premium?.productIdentifier);
       if (premium == null ||
           currentPlan == null ||
+          currentPlan == SubscriptionPlan.dayPass ||
           premium.store != Store.playStore) {
         return SubscriptionPurchaseResult(
           outcome: SubscriptionPurchaseOutcome.noPlanToChange,
@@ -633,22 +876,32 @@ class SubscriptionService {
         }
       }
 
-      storeOpened = true;
-      final result = await Purchases.purchase(
-        PurchaseParams.package(
-          package,
-          productChangeInfo: StoreProductChangeInfo(
-            // RevenueCat wants the subscription ID; it strips a base plan
-            // from a deferred change anyway.
-            PlanSwitch.subscriptionIdOf(premium.productIdentifier),
-            replacementMode: PlanSwitch.modeFor(to),
-          ),
-        ),
+      final result = await StoreCheckout.run(
+        account: userId,
+        product: _checkoutProduct(to),
+        action: 'switch',
+        deferred: !PlanSwitch.takesEffectNow(to),
+        stillCurrent: () =>
+            generation == _sessionGeneration && _userId == userId,
+        onError: storeCheckoutError,
+        open: () {
+          storeOpened = true;
+          return Purchases.purchase(PurchaseParams.package(
+            package,
+            productChangeInfo: StoreProductChangeInfo(
+              // RevenueCat wants the subscription ID; it strips a base plan
+              // from a deferred change anyway.
+              PlanSwitch.subscriptionIdOf(premium.productIdentifier),
+              replacementMode: PlanSwitch.modeFor(to),
+            ),
+          ));
+        },
       );
       if (generation != _sessionGeneration) return stale;
       final info = result.customerInfo;
       _customerInfo = info;
-      _isSubscribed = SubscriptionEntitlements.isPremiumActive(info);
+      _isSubscribed =
+          !_storePass(info) && SubscriptionEntitlements.isPremiumActive(info);
       final nowOn = PlanSwitch.planOf(
           SubscriptionEntitlements.activePremium(info)?.productIdentifier);
 
@@ -682,6 +935,8 @@ class SubscriptionService {
         outcome: SubscriptionPurchaseOutcome.entitlementPending,
         customerInfo: info,
       );
+    } on CheckoutBlocked catch (error) {
+      return _blocked(error);
     } on PlatformException catch (error) {
       if (generation != _sessionGeneration) return stale;
       final code = storeErrorCode(error);
@@ -715,10 +970,23 @@ class SubscriptionService {
     final generation = _sessionGeneration;
     final userId = _userId;
     try {
-      final info = await Purchases.restorePurchases();
+      CustomerInfo? info;
+      try {
+        info = await Purchases.restorePurchases();
+      } on PlatformException catch (error) {
+        if (!_receiptConflict(storeErrorCode(error)) ||
+            !await _verifiedPass(generation)) {
+          rethrow;
+        }
+      }
+      if (generation != _sessionGeneration) return false;
+      final active = info == null ||
+          (!_storePass(info) &&
+              SubscriptionEntitlements.isPremiumActive(info)) ||
+          await _verifiedPass(generation);
       if (generation != _sessionGeneration) return false;
       _customerInfo = info;
-      _isSubscribed = SubscriptionEntitlements.isPremiumActive(info);
+      _isSubscribed = active;
       // A restore re-sends every Play purchase, so a lost result is settled
       // either way. A payment Play still holds as pending is not included.
       if (userId != null) {
@@ -727,7 +995,7 @@ class SubscriptionService {
       }
       return _isSubscribed;
     } catch (e) {
-      debugPrint('[SubscriptionService] Restore error: $e');
+      debugPrint('[SubscriptionService] Restore error: ${e.runtimeType}');
       rethrow;
     }
   }
@@ -778,6 +1046,7 @@ class SubscriptionService {
       }
 
       _currentPricing = DisplayPricing.fromPackages(
+        dayPass: DayPass.fromOffering(offering, _countryCode),
         monthlyPackage: monthlyPackage,
         threeMonthPackage: threeMonthPackage,
         countryCode: _countryCode,
@@ -806,6 +1075,7 @@ class SubscriptionService {
   }
 
   void _setPricingUnavailable() {
+    _activeOffering = null;
     _currentPricing = DisplayPricing.unavailable();
     _pricingController.add(_currentPricing!);
   }
@@ -818,6 +1088,18 @@ class SubscriptionService {
   }
 
   Offering? _selectOffering(Offerings offerings) {
+    if (kDebugMode && const bool.fromEnvironment('SILARAH_LICENSE_DAY_PASS')) {
+      const ref = String.fromEnvironment('SILARAH_MEMBER_STAGING_REF');
+      if (ref.isEmpty ||
+          AppConfig.supabaseUrl != 'https://$ref.supabase.co' ||
+          !const bool.fromEnvironment('SILARAH_INDIA_PILOT') ||
+          const bool.fromEnvironment('SILARAH_PREVIEW_DAY_PASS') ||
+          !AppConfig.revenueCatAndroidKey.startsWith('goog_') ||
+          AppConfig.revenueCatTestKey.isNotEmpty) {
+        return null;
+      }
+      return DayPass.licenseOffering(offerings, _countryCode);
+    }
     final country = _countryCode?.toLowerCase();
     final tier = _pricingTier?.toLowerCase();
     final candidates = <String>[
@@ -831,9 +1113,12 @@ class SubscriptionService {
 
     for (final id in candidates) {
       final offering = offerings.getOffering(id);
-      if (offering != null) return offering;
+      if (offering != null && offering.identifier != DayPass.qaOfferingId) {
+        return offering;
+      }
     }
-    return offerings.current;
+    final current = offerings.current;
+    return current?.identifier == DayPass.qaOfferingId ? null : current;
   }
 
   Future<void> _syncSubscriberAttributes(String userId, int generation) async {

@@ -1,6 +1,7 @@
 // "How calling works" (docs/voice_calling_spec.md 12.6): shown once before a
 // member's first call, and any time from the Calls tab, the minutes sheet,
 // call settings and Help. Every number comes from the server's rules.
+import 'package:silarah/l10n/day_pass_copy.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -299,7 +300,7 @@ class _GuideSection extends StatelessWidget {
       title: UiText(section.title, style: AppTypography.bodyMedium),
       subtitle: showAllowance && rules.hasAllowance
           ? UiText.verbatim(
-              guideLine(context, section.lines.first, rules),
+              '${DayPassCopy.regular(context)} · ${guideLine(context, section.lines.first, rules)}',
               style: AppTypography.caption.copyWith(height: 1.4),
             )
           : null,

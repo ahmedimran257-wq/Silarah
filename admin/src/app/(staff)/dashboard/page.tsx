@@ -137,7 +137,7 @@ export default async function DashboardPage() {
         <div className="stat-grid">
           <Stat label="Total members" value={metrics.totalUsers} icon={Users} href="/users" />
           <Stat label="Active in 7 days" value={metrics.activeSevenDays} icon={Users} />
-          <Stat label="Active subscriptions" value={metrics.activeSubscriptions} icon={WalletCards} href="/subscriptions" />
+          <Stat label="Recurring plans" value={metrics.activeSubscriptions} hint={metrics.dayPasses != null ? `Plus ${metrics.dayPasses} prepaid passes` : undefined} icon={WalletCards} href="/subscriptions" />
         </div>
       </section>
     </div>

@@ -318,7 +318,7 @@ export default async function MemberReviewPage({
                     : accountState.deletionStatus === "purged" ? "Deleted" : "Active"} />
                   <Fact label="Deletion reason" value={accountState.deletionReason} />
                   <Fact label="Paid Premium" value={accountState.paidStatus && accountState.paidStatus !== "none"
-                    ? `${words(accountState.paidStatus)}${accountState.paidUntil ? ` until ${formatDate(accountState.paidUntil)}` : ""}`
+                    ? `${accountState.paidStatus === "day_pass" ? "24-hour pass" : words(accountState.paidStatus)}${accountState.paidUntil ? ` until ${formatDateTime(accountState.paidUntil)}` : ""}`
                     : "None"} />
                   <Fact label="Complimentary Premium" value={accountState.testPremiumUntil ? `Until ${formatDateTime(accountState.testPremiumUntil)}` : "None"} />
                 </dl>

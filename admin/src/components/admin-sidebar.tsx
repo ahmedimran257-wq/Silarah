@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { signOut } from "@/app/(auth)/login/actions";
 import { navIcons } from "@/components/icons";
 import { useNavigation } from "@/components/navigation-state";
@@ -85,6 +85,9 @@ export function AdminSidebar({
             <strong title={email}>{email}</strong>
             <small>{roleLabels[role]}</small>
           </span>
+          <Link href="/mfa?replace=1" prefetch={false} className="btn btn-ghost btn-sm btn-icon" aria-label="Replace authenticator" title="Replace authenticator">
+            <KeyRound size={15} />
+          </Link>
           <form action={signOut}>
             <button type="submit" className="btn btn-ghost btn-sm btn-icon" aria-label="Sign out" title="Sign out">
               <LogOut size={15} />

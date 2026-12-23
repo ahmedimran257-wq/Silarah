@@ -109,6 +109,10 @@ void main() {
     client = SupabaseClient('https://billing.example.invalid', 'fixture-key',
         authOptions: const AuthClientOptions(autoRefreshToken: false),
         httpClient: MockClient((request) async {
+      if (request.url.path.endsWith('begin_store_checkout')) {
+        return http.Response('{"status":"reserved","lease":"test-lease"}', 200,
+            request: request, headers: {'content-type': 'application/json'});
+      }
       if (request.url.path.endsWith('get_my_premium_entitlement')) {
         return http.Response(
             '[{"is_active":false,"source":"none","expires_at":null}]', 200,

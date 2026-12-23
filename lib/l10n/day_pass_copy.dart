@@ -1,0 +1,133 @@
+import 'package:flutter/widgets.dart';
+import 'digits.dart';
+
+enum DayPassCopy {
+  title,
+  once,
+  calls,
+  balance,
+  buy,
+  ends,
+  regular,
+  preview,
+  choose;
+
+  String call(BuildContext context) =>
+      forLanguage(Localizations.localeOf(context).languageCode);
+
+  String forLanguage(String code) =>
+      localizeDigits((dayPassCopy[code] ?? dayPassCopy['en']!)[index], code);
+}
+
+const dayPassCopy = <String, List<String>>{
+  'en': [
+    '24-hour Premium',
+    'Pay once for 24 hours from purchase. No automatic renewal.',
+    'No call minutes included. Buy a minute pack separately.',
+    'Unused pack minutes stay on your account and need active Premium.',
+    'Get 24 hours',
+    'Ends',
+    'Monthly and 3-month plans',
+    'Preview only · Payments off',
+    'Choose a plan to continue',
+  ],
+  'hi': [
+    '24 घंटे का प्रीमियम',
+    'खरीद के समय से 24 घंटे के लिए एक बार भुगतान करें। अपने आप रिन्यू नहीं होगा।',
+    'कॉल मिनट शामिल नहीं हैं। मिनट पैक अलग से खरीदें।',
+    'बचे हुए पैक मिनट खाते में रहेंगे। इनके इस्तेमाल के लिए प्रीमियम सक्रिय होना चाहिए।',
+    '24 घंटे के लिए लें',
+    'समाप्ति',
+    'मासिक और 3 महीने के प्लान',
+    'केवल प्रीव्यू · भुगतान बंद है',
+    'आगे बढ़ने के लिए प्लान चुनें',
+  ],
+  'ur': [
+    '24 گھنٹے کا پریمیم',
+    'خریداری کے وقت سے 24 گھنٹے کے لیے ایک بار ادائیگی کریں۔ خودکار تجدید نہیں ہوگی۔',
+    'کال کے منٹ شامل نہیں ہیں۔ منٹ کا پیک الگ خریدیں۔',
+    'پیک کے باقی منٹ اکاؤنٹ میں رہیں گے۔ انہیں استعمال کرنے کے لیے فعال پریمیم ضروری ہے۔',
+    '24 گھنٹے کے لیے لیں',
+    'اختتام',
+    'ماہانہ اور 3 ماہ کے پلان',
+    'صرف پیش منظر · ادائیگی بند ہے',
+    'آگے بڑھنے کے لیے پلان منتخب کریں',
+  ],
+  'ar': [
+    'بريميوم لمدة 24 ساعة',
+    'ادفع مرة واحدة لمدة 24 ساعة من وقت الشراء. لا تجديد تلقائي.',
+    'لا يشمل دقائق مكالمات. يمكنك شراء باقة دقائق منفصلة.',
+    'تبقى دقائق الباقة غير المستخدمة في حسابك، ويتطلّب استخدامها اشتراك بريميوم نشطًا.',
+    'احصل على 24 ساعة',
+    'ينتهي في',
+    'الباقة الشهرية وباقة 3 أشهر',
+    'معاينة فقط · الدفع معطّل',
+    'اختر باقة للمتابعة',
+  ],
+  'bn': [
+    '24 ঘণ্টার প্রিমিয়াম',
+    'কেনার সময় থেকে 24 ঘণ্টার জন্য একবার পেমেন্ট করুন। স্বয়ংক্রিয়ভাবে নবায়ন হবে না।',
+    'কলের মিনিট অন্তর্ভুক্ত নয়। মিনিট প্যাক আলাদা করে কিনুন।',
+    'প্যাকের অব্যবহৃত মিনিট অ্যাকাউন্টে থাকবে। সেগুলি ব্যবহার করতে সক্রিয় প্রিমিয়াম লাগবে।',
+    '24 ঘণ্টার জন্য নিন',
+    'শেষ হবে',
+    'মাসিক ও 3 মাসের প্ল্যান',
+    'শুধু প্রিভিউ · পেমেন্ট বন্ধ',
+    'চালিয়ে যেতে একটি প্ল্যান বেছে নিন',
+  ],
+  'id': [
+    'Premium 24 jam',
+    'Bayar sekali untuk 24 jam sejak pembelian. Tanpa perpanjangan otomatis.',
+    'Menit telepon tidak termasuk. Beli paket menit secara terpisah.',
+    'Sisa menit paket tetap di akun Anda dan hanya bisa digunakan saat Premium aktif.',
+    'Dapatkan 24 jam',
+    'Berakhir',
+    'Paket bulanan dan 3 bulan',
+    'Pratinjau saja · Pembayaran nonaktif',
+    'Pilih paket untuk melanjutkan',
+  ],
+  'ms': [
+    'Premium 24 jam',
+    'Bayar sekali untuk 24 jam dari masa pembelian. Tiada pembaharuan automatik.',
+    'Minit panggilan tidak disertakan. Beli pek minit secara berasingan.',
+    'Baki minit pek kekal dalam akaun anda dan hanya boleh digunakan apabila Premium aktif.',
+    'Dapatkan 24 jam',
+    'Tamat',
+    'Pelan bulanan dan 3 bulan',
+    'Pratonton sahaja · Pembayaran dimatikan',
+    'Pilih pelan untuk meneruskan',
+  ],
+  'tr': [
+    '24 saatlik Premium',
+    'Satın aldığınız andan itibaren 24 saat için tek ödeme. Otomatik yenilenmez.',
+    'Arama dakikası dahil değildir. Dakika paketi ayrıca satın alınabilir.',
+    'Kalan paket dakikaları hesabınızda saklanır. Kullanmak için Premium etkin olmalıdır.',
+    '24 saat satın al',
+    'Bitiş',
+    'Aylık ve 3 aylık planlar',
+    'Önizleme · Ödemeler kapalı',
+    'Devam etmek için bir plan seçin',
+  ],
+  'de': [
+    '24 Stunden Premium',
+    'Einmal zahlen, ab Kauf 24 Stunden gültig. Keine automatische Verlängerung.',
+    'Keine Gesprächsminuten enthalten. Minutenpakete sind separat erhältlich.',
+    'Übrige Paketminuten bleiben im Konto. Du kannst sie mit aktivem Premium nutzen.',
+    '24 Stunden buchen',
+    'Endet am',
+    'Monats- und 3-Monats-Abo',
+    'Vorschau · Zahlungen deaktiviert',
+    'Zum Fortfahren ein Abo auswählen',
+  ],
+  'fr': [
+    'Premium pour 24 h',
+    'Paiement unique pour 24 h dès l’achat. Aucun renouvellement automatique.',
+    'Aucune minute d’appel incluse. Les packs de minutes sont vendus séparément.',
+    'Les minutes restantes sont conservées sur votre compte. Leur utilisation nécessite un accès Premium actif.',
+    'Obtenir 24 h',
+    'Fin le',
+    'Abonnements de 1 et 3 mois',
+    'Aperçu · Paiements désactivés',
+    'Choisissez une formule pour continuer',
+  ],
+};

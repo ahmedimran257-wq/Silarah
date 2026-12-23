@@ -8,6 +8,8 @@ import 'package:silarah/core/cubits/auth/auth_cubit.dart';
 import 'package:silarah/features/onboarding/screens/splash_brand_screen.dart';
 import 'package:silarah/l10n/generated/app_localizations.dart';
 
+import 'support/play_store_stub.dart';
+
 void main() {
   test('welcome screen uses deterministic staggered orchestration', () {
     final source = File(
@@ -57,6 +59,7 @@ void main() {
 
   testWidgets('premium welcome composition is stable on compact phones',
       (tester) async {
+    stubCurrentPlayVersion(tester);
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();

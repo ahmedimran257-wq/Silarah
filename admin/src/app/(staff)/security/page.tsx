@@ -31,6 +31,13 @@ export default async function SecurityPage() {
       </div>
       <section className="card card-pad">
         <div className="stack">
+          <h2 className="display">Your authenticator</h2>
+          <p className="muted">Add a second device so you can still sign in if you lose your phone. You can also replace an old authenticator here.</p>
+          <a className="btn btn-sm" href="/mfa?replace=1">Manage authenticators</a>
+        </div>
+      </section>
+      <section className="card card-pad">
+        <div className="stack">
           <h2 className="display">How access is protected</h2>
           <ul className="muted stack">
             <li>Staff accounts are separate from member profiles and need an authenticator code before any data loads.</li>

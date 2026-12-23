@@ -69,7 +69,12 @@ void main() {
         screenSource,
         contains('if (_pricing.source == PricingSource.loading)'),
       );
-      expect(screenSource, contains('else if (!_pricing.isAvailable)'));
+      expect(screenSource,
+          contains('else if (!_pricing.isAvailable && !preview)'));
+      expect(screenSource, contains('kDebugMode &&'));
+      expect(screenSource, contains("AppConfig.revenueCatAndroidKey.isEmpty"));
+      expect(screenSource, contains("AppConfig.revenueCatTestKey.isEmpty"));
+      expect(screenSource, contains('DayPassCopy.preview(context)'));
       expect(screenSource, contains("savings! > 0"));
       expect(
         screenSource,

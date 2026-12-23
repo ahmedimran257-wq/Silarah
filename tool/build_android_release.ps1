@@ -9,7 +9,7 @@ Set-Location $workspace
 
 $configPath = Resolve-Path -LiteralPath $Config -ErrorAction Stop
 $defines = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
-foreach ($disallowed in @('SILARAH_PERF_LOG', 'SILARAH_INDIA_PILOT', 'SILARAH_INDIA_MEMBER_TOOLS', 'SILARAH_MEMBER_STAGING_REF', 'SILARAH_MEMBER_RELEASE_REF')) {
+foreach ($disallowed in @('SILARAH_PERF_LOG', 'SILARAH_LICENSE_DAY_PASS', 'SILARAH_PREVIEW_DAY_PASS', 'QA_PASS_PRICE', 'SILARAH_INDIA_PILOT', 'SILARAH_INDIA_MEMBER_TOOLS', 'SILARAH_MEMBER_STAGING_REF', 'SILARAH_MEMBER_RELEASE_REF')) {
     if ($defines.PSObject.Properties.Name -contains $disallowed) {
         throw "Unexpected build override in release config: $disallowed"
     }

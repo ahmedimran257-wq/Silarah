@@ -14,7 +14,8 @@ const ENV: Record<string, string> = {
   REVENUECAT_EXPECTED_APP_ID: "app_fixture",
   REVENUECAT_EXPECTED_ENVIRONMENT: "PRODUCTION",
   REVENUECAT_EXPECTED_ENTITLEMENT_ID: "premium",
-  REVENUECAT_ALLOWED_PRODUCT_IDS: "silarah_monthly,silarah_three_month",
+  REVENUECAT_ALLOWED_PRODUCT_IDS:
+    "silarah_monthly,silarah_three_month,silarah_day_pass:day-pass",
   REVENUECAT_ALLOWED_STORES: "PLAY_STORE",
 };
 
@@ -36,7 +37,18 @@ async function loadHandler(): Promise<Handler> {
         return {};
       },
     });
-    await import("./index.ts");
+    const mod = await import("./index.ts");
+    assert(handler);
+    handler = (req) =>
+      mod.handleWebhook(req, (claim) => {
+        if (claim.order.endsWith("99999")) {
+          return Promise.reject(Error("Play unavailable"));
+        }
+        return Promise.resolve({
+          buyer: "A".repeat(43) + "=",
+          orderMs: claim.purchaseMs,
+        });
+      });
   } finally {
     Object.defineProperty(Deno, "serve", serve);
     for (const [name, value] of saved) {
@@ -104,6 +116,11 @@ async function deliver(
     if (rpc) {
       const args = await request.json();
       db.rpcCalls.push({ fn: rpc, body: args });
+      if (rpc === "apply_verified_day_pass") {
+        if (db.applyError) return json({ message: "fixture failure" }, 500);
+        if (!args.p_buyer_hash) return json({ status: "verify" });
+        return json({ status: "applied", owner: MEMBER });
+      }
       if (rpc === "apply_revenuecat_subscription_and_minutes") {
         return db.applyError
           ? json({ message: "fixture failure", code: "XX000" }, 500)
@@ -875,4 +892,121 @@ Deno.test("a booking failure asks RevenueCat to retry", async () => {
   const response = await deliver(db, packEvent());
   assertEquals(response.status, 500);
   assertEquals(callRpc(db, "call_service_credit_pack"), undefined);
+});
+
+const prepaid = (changes: Record<string, unknown> = {}) => {
+  const start = Date.now() - 2000;
+  return event({
+    product_id: "silarah_day_pass:day-pass",
+    purchased_at_ms: start,
+    expiration_at_ms: start + DAY,
+    period_type: "PREPAID",
+    transaction_id: "GPA.0000-0000-0000-00001",
+    price_in_purchased_currency: 19,
+    ...changes,
+  });
+};
+
+Deno.test("prepaid receipt books once per delivery without recurring-plan side effects", async () => {
+  const db = backend();
+  assertEquals((await deliver(db, prepaid())).status, 200);
+  assertEquals(
+    db.rpcCalls.find((c) => c.fn === "apply_verified_day_pass")?.body.p_kind,
+    "INITIAL_PURCHASE",
+  );
+  assertEquals(
+    db.rpcCalls.filter((c) => c.fn === "finance_record_store_event").length,
+    1,
+  );
+  assertEquals(applyCall(db), undefined);
+  assertEquals(notified(db), false);
+  assertEquals(db.brevoCalls, 0);
+});
+Deno.test("wrong phone reports first: use verified owner for both receipt and ledger", async () => {
+  const db = backend();
+  const wrong = "00000000-0000-4000-8000-000000000002";
+  assertEquals(
+    (await deliver(db, prepaid({ app_user_id: wrong, aliases: ["unrelated"] })))
+      .status,
+    200,
+  );
+  assertEquals(db.rpcCalls.map((c) => c.fn), [
+    "apply_verified_day_pass",
+    "apply_verified_day_pass",
+    "finance_record_store_event",
+  ]);
+  assertEquals(db.rpcCalls[0].body.p_buyer_hash, null);
+  assertEquals(db.rpcCalls[1].body.p_buyer_hash, "A".repeat(43) + "=");
+  assert(!JSON.stringify(db.rpcCalls).includes(wrong));
+  assertEquals(
+    (db.rpcCalls[2].body.p_event as Record<string, string>).app_user_id,
+    MEMBER,
+  );
+});
+Deno.test("transient Play failure cannot fall back to the reporting identity", async () => {
+  const db = backend();
+  assertEquals(
+    (await deliver(db, prepaid({ transaction_id: "GPA.0000-0000-0000-99999" })))
+      .status,
+    503,
+  );
+  assertEquals(db.rpcCalls.length, 1);
+  assertEquals(db.rpcCalls[0].body.p_buyer_hash, null);
+});
+Deno.test("reject invalid, extended, wrong-store or switched prepaid products", async () => {
+  for (
+    const changes of [
+      { product_id: "silarah_day_pass:monthly" },
+      { store: "TEST_STORE" },
+      { expiration_at_ms: Date.now() + DAY },
+      { expiration_at_ms: null },
+      { purchased_at_ms: null },
+      { transaction_id: "" },
+      { period_type: "NORMAL" },
+      { period_type: null },
+      { entitlement_ids: [] },
+      { type: "PRODUCT_CHANGE", new_product_id: "silarah_monthly:monthly" },
+      {
+        type: "PRODUCT_CHANGE",
+        product_id: "silarah_monthly:monthly",
+        new_product_id: "silarah_day_pass:day-pass",
+      },
+    ]
+  ) {
+    const db = backend();
+    assertEquals((await deliver(db, prepaid(changes))).status, 400);
+    assertEquals(
+      db.rpcCalls.some((c) => c.fn === "apply_verified_day_pass"),
+      false,
+    );
+    assertEquals(applyCall(db), undefined);
+  }
+});
+Deno.test("prepaid refund, reversal, expiry and transient failure", async () => {
+  for (const kind of ["REFUND", "REFUND_REVERSED", "EXPIRATION"]) {
+    const db = backend();
+    const receipt = prepaid(
+      kind === "REFUND"
+        ? {
+          type: "CANCELLATION",
+          cancel_reason: "CUSTOMER_SUPPORT",
+          price_in_purchased_currency: -19,
+        }
+        : { type: kind },
+    );
+    assertEquals((await deliver(db, receipt)).status, 200);
+    assertEquals(
+      db.rpcCalls.find((c) => c.fn === "apply_verified_day_pass")?.body.p_kind,
+      kind,
+    );
+    assertEquals(applyCall(db), undefined);
+  }
+  assertEquals(
+    (await deliver(backend({ applyError: true }), prepaid())).status,
+    500,
+  );
+  assertEquals(
+    (await deliver(backend({ financeError: true }), prepaid())).status,
+    500,
+  );
 });

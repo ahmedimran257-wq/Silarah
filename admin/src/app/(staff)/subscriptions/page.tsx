@@ -1,5 +1,5 @@
 import { RotateCcw, WalletCards } from "lucide-react";
-import { EmptyState, PageHeader, Stat, StatusPill, formatDate } from "@/components/ui";
+import { EmptyState, PageHeader, Stat, StatusPill, formatDateTime } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { getSubscribers, getSubscriptionSummary } from "@/lib/operations";
 
@@ -13,6 +13,7 @@ function money(amount: number, currency: string) {
 function planName(productId: string | null) {
   if (!productId) return "Unknown plan";
   const id = productId.toLowerCase();
+  if (id === "silarah_day_pass:day-pass" || id === "silarah_day_pass") return "Premium · 24 hours";
   if (id.includes("three_month") || id.includes("3_month") || id.includes("quarter")) return "Premium · 3 months";
   if (id.includes("annual") || id.includes("year")) return "Premium · 12 months";
   if (id.includes("month")) return "Premium · monthly";
@@ -22,17 +23,18 @@ function planName(productId: string | null) {
 export default async function SubscriptionsPage() {
   await requireAdmin();
   const [summary, subscribers] = await Promise.all([getSubscriptionSummary(), getSubscribers()]);
-  const total = summary.active + summary.grace;
+  const total = summary.active + summary.grace + (summary.dayPasses ?? 0);
 
   return (
     <div className="stack-lg">
       <PageHeader
         eyebrow="Members"
         title="Subscriptions"
-        lede="Counts cover every member. Revenue is gross purchases and renewals recorded from RevenueCat, kept per currency and before store fees or refunds."
+        lede="A 24-hour pass ends at the time shown and never renews. Gross Premium sales exclude minute packs, test payments and excluded entries. See Money for fees and refunds."
       />
       <div className="stat-grid">
-        <Stat label="Active subscribers" value={summary.active} icon={WalletCards} />
+        <Stat label="Recurring plans" value={summary.active} icon={WalletCards} />
+        {summary.dayPasses != null && <Stat label="24-hour passes" value={summary.dayPasses} hint="Prepaid · no renewal" icon={WalletCards} />}
         <Stat label="In billing grace" value={summary.grace} hint="Payment retrying" tone={summary.grace > 0 ? "alert" : undefined} />
         <Stat label="Refund events" value={summary.refunds} icon={RotateCcw} />
         {summary.revenue.length === 0 ? (
@@ -44,23 +46,23 @@ export default async function SubscriptionsPage() {
 
       <section className="card">
         <div className="card-head">
-          <h2><WalletCards size={16} /> Current subscribers</h2>
-          <span className="muted">{subscribers.length < total ? `First ${subscribers.length} of ${total.toLocaleString("en-IN")}, soonest renewal first` : "Soonest renewal first"}</span>
+          <h2><WalletCards size={16} /> Current paid members</h2>
+          <span className="muted">{subscribers.length < total ? `First ${subscribers.length} of ${total.toLocaleString("en-IN")}, earliest end date first` : "Earliest end date first"}</span>
         </div>
         {subscribers.length === 0 ? (
-          <EmptyState icon={WalletCards} title="No active subscribers">Members who buy Premium appear here with their renewal date.</EmptyState>
+          <EmptyState icon={WalletCards} title="No active paid plans">Paid plans appear here with their expiry or renewal time.</EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Renews or ends</th><th className="right">Paid to date</th></tr></thead>
+              <thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Renews or ends</th><th className="right">Gross paid (INR)</th></tr></thead>
               <tbody>
                 {subscribers.map((item) => (
                   <tr key={item.user_id}>
                     <td><span className="cell-main">{item.name || "Unnamed"}</span><span className="cell-sub">{item.country_code || "—"}</span></td>
                     <td>{planName(item.product_id)}</td>
                     <td><StatusPill status={item.subscription_status} /></td>
-                    <td className="num">{formatDate(item.subscription_expires_at)}</td>
-                    <td className="right num">{Number(item.total_paid ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td>
+                    <td className="num">{item.subscription_status === "day_pass" ? "Ends " : ""}{formatDateTime(item.subscription_expires_at)}</td>
+                    <td className="right num">{money(item.total_paid ?? 0, "INR")}</td>
                   </tr>
                 ))}
               </tbody>

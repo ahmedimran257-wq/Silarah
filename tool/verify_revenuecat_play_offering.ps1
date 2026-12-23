@@ -1,5 +1,7 @@
 param(
-    [string]$Config = 'config/prod.local.json'
+    [string]$Config = 'config/prod.local.json',
+    [switch]$DayPassQA,
+    [switch]$BeforeDayPassLaunch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,9 +29,15 @@ $expected = @{
     '$rc_monthly' = @('silarah_monthly', 'monthly')
     '$rc_three_month' = @('silarah_three_month', 'three-month')
 }
+if ($current[0].identifier -cne 'default') {
+    throw 'The live Play offering must be the public default.'
+}
+if (-not $BeforeDayPassLaunch) {
+    $expected['day_pass'] = @('silarah_day_pass', 'day-pass')
+}
 $packages = @($current[0].packages)
 if ($packages.Count -ne $expected.Count) {
-    throw 'The current Play offering must contain exactly two launch packages.'
+    throw "Expected $($expected.Count) packages in the public Play offering."
 }
 foreach ($packageId in $expected.Keys) {
     $matching = @($packages | Where-Object identifier -eq $packageId)
@@ -44,4 +52,25 @@ foreach ($packageId in $expected.Keys) {
     Write-Host "$packageId -> $($package.platform_product_identifier):$($package.platform_product_plan_identifier)"
 }
 Write-Host "Google Play offering verified: $($current[0].identifier)"
+if ($DayPassQA) {
+    $qaId = 'qa_india_day_pass'
+    $isolated = @($response.offerings | Where-Object identifier -CEQ $qaId)
+    if ($isolated.Count -ne 1 -or $response.current_offering_id -ceq $qaId) {
+        throw 'Expected a separate, non-current day pass offering.'
+    }
+    $expected['day_pass'] = @('silarah_day_pass', 'day-pass')
+    $qaPackages = @($isolated[0].packages)
+    if ($qaPackages.Count -ne $expected.Count) {
+        throw 'Expected three subscription packages in the day pass QA offering.'
+    }
+    foreach ($id in $expected.Keys) {
+        $items = @($qaPackages | Where-Object identifier -CEQ $id)
+        if ($items.Count -ne 1 -or
+            $items[0].platform_product_identifier -cne $expected[$id][0] -or
+            $items[0].platform_product_plan_identifier -cne $expected[$id][1]) {
+            throw "Incorrect QA product/base-plan mapping for $id"
+        }
+    }
+    Write-Host "Verified $qaId with all three Play product and plan IDs."
+}
 Write-Host 'This is configuration evidence, not a Play purchase or entitlement test.'

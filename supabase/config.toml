@@ -213,3 +213,8 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.play-pass-refunds]
+# Authenticated with the private Vault-backed cron credential.
+verify_jwt = false
+import_map = "./functions/deno.json"

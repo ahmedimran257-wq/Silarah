@@ -16,6 +16,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/buttons/continue_with_google_button.dart';
+import '../../home/widgets/play_update_banner.dart';
 import '../../../core/widgets/buttons/silarah_primary_button.dart';
 import '../../../core/widgets/buttons/silarah_secondary_button.dart';
 import '../../../core/widgets/silarah_launch_sequence.dart';
@@ -409,6 +410,7 @@ class _SplashBrandScreenState extends State<SplashBrandScreen>
               final compact = constraints.maxHeight < 700;
               return CustomScrollView(
                 slivers: [
+                  const SliverToBoxAdapter(child: PlayUpdateBanner()),
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: Column(

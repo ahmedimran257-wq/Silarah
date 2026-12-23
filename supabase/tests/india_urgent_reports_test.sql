@@ -271,7 +271,7 @@ BEGIN
   PERFORM pg_temp.ok('both current and prior client policy versions accepted by consent hooks',6=(
     SELECT count(*) FROM pg_proc WHERE proname IN ('sync_my_user','download_my_data','get_my_policy_reminder_state',
       'acknowledge_policy_reminder','begin_signup_consent_transaction','finalize_signup_consents')
-      AND prosrc LIKE '%2.8.2%' AND (proname IN ('download_my_data','get_my_policy_reminder_state') OR prosrc LIKE '%2.8.1%')));
+      AND prosrc LIKE '%2.8.3%' AND (proname IN ('download_my_data','get_my_policy_reminder_state') OR prosrc LIKE '%2.8.2%')));
 END;
 $test$;
 -- Emit TAP for supabase test db and keep the aggregate for staging CLI checks.

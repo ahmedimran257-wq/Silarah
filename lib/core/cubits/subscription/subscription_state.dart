@@ -10,11 +10,13 @@ enum SubscriptionStatus { none, active, grace }
 enum PremiumEntitlementSource {
   none,
   paid,
+  dayPass,
   referral,
   test,
   paidAndReferral;
 
   static PremiumEntitlementSource fromServer(String? value) => switch (value) {
+        'day_pass' => PremiumEntitlementSource.dayPass,
         'paid' => PremiumEntitlementSource.paid,
         'referral' => PremiumEntitlementSource.referral,
         'test' => PremiumEntitlementSource.test,
@@ -66,12 +68,15 @@ class SubscriptionState extends Equatable {
     // Same normalisation as the paywall sheet, so the label and the sheet
     // never disagree about who messages free.
     if (MessagingAccessPolicy.hasFreeMessaging(gender)) return true;
-    return status == SubscriptionStatus.active ||
-        status == SubscriptionStatus.grace;
+    return isSubscribed;
   }
 
+  bool get isDayPass => source == PremiumEntitlementSource.dayPass;
+
   bool get isSubscribed =>
-      status == SubscriptionStatus.active || status == SubscriptionStatus.grace;
+      (!isDayPass || (expiresAt?.isAfter(DateTime.now()) ?? false)) &&
+      (status == SubscriptionStatus.active ||
+          status == SubscriptionStatus.grace);
 
   /// Alias used by filter/boost gates.
   bool get isActive => isSubscribed;
@@ -92,7 +97,8 @@ class SubscriptionState extends Equatable {
 
   bool get hasPaidPremium =>
       isSubscribed &&
-      (source == PremiumEntitlementSource.paid ||
+      (isDayPass ||
+          source == PremiumEntitlementSource.paid ||
           source == PremiumEntitlementSource.paidAndReferral);
 
   /// Premium features — require subscription for ALL users.

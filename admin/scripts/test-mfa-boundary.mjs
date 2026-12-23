@@ -18,7 +18,7 @@ const authCode = compile("../src/lib/auth.ts");
 const mfaCode = compile("../src/app/(auth)/mfa/actions.ts");
 const componentCode = compile("../src/components/mfa-enrollment.tsx");
 
-function fixture({ expired = false, aal = "aal2", badCode = false } = {}) {
+function fixture({ expired = false, aal = "aal2", badCode = false, hasVerifiedTotp = true } = {}) {
   const calls = [];
   const cookies = new ResponseCookies(new Headers());
   const user = { id: userId, email: "staff@example.invalid" };
@@ -30,7 +30,7 @@ function fixture({ expired = false, aal = "aal2", badCode = false } = {}) {
       mfa: {
         listFactors: async () => { calls.push("list"); return { data: { totp: [{ id: oldFactor, status: "verified" }] } }; },
         getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: aal } }),
-        enroll: async () => { calls.push("enroll"); return { data: { id: newFactor, totp: { uri: "otpauth://totp/fixture?secret=TESTONLY" } } }; },
+        enroll: async ({friendlyName}) => { assert.match(friendlyName, /^Silarah Admin [0-9a-f]{8}$/); calls.push("enroll"); return { data: { id: newFactor, totp: { uri: "otpauth://totp/fixture?secret=TESTONLY" } } }; },
         challenge: async () => { calls.push("challenge"); return { data: { id: oldFactor } }; },
         verify: async () => { calls.push("verify"); return { error: badCode ? { message: "invalid" } : null }; },
       },
@@ -41,7 +41,7 @@ function fixture({ expired = false, aal = "aal2", badCode = false } = {}) {
       calls.push("boundary");
       return { data: expired
         ? { allowed: false, reason: "session" }
-        : { allowed: true, adminId: userId, email: user.email, role: "super_admin", mfaRequired: true, aal, hasVerifiedTotp: true, counts: {} } };
+        : { allowed: true, adminId: userId, email: user.email, role: "super_admin", mfaRequired: true, aal, hasVerifiedTotp, counts: {} } };
     },
     from: () => { throw new Error("membership is part of admin_console_context"); },
   };
@@ -98,13 +98,28 @@ assert.deepEqual(expiredRead.calls, ["boundary", "signOut"]);
 const aal1 = fixture({ aal: "aal1" });
 await redirectsTo(aal1.exports.replaceAuthenticatorForm(form()), "/mfa?error=replace");
 assert.deepEqual(aal1.calls, ["boundary"]);
-await redirectsTo(aal1.exports.enrollAuthenticatorForm(), "/mfa");
-assert.ok(aal1.calls.includes("enroll"), "fresh staff may enroll their first factor");
+await redirectsTo(aal1.exports.enrollAuthenticatorForm(), "/mfa?error=setup");
+assert.ok(!aal1.calls.includes("enroll"));
+const first = fixture({ aal: "aal1", hasVerifiedTotp: false });
+await redirectsTo(first.exports.enrollAuthenticatorForm(), "/mfa");
+assert.ok(first.calls.includes("enroll"), "fresh staff may enroll their first factor");
+const wrongFactor = fixture();
+await redirectsTo(wrongFactor.exports.replaceAuthenticatorForm(form(userId)), "/mfa?error=replace");
+assert.deepEqual(wrongFactor.calls, ["boundary", "list"]);
+const addBackup = form();
+addBackup.set("mode", "backup");
+const backup = fixture();
+await redirectsTo(backup.exports.replaceAuthenticatorForm(addBackup), "/mfa");
+await redirectsTo(backup.exports.verifyAuthenticatorForm(form(newFactor)), "/dashboard");
+assert.ok(!backup.calls.includes("deleteOld"));
+const unverified = fixture({ aal: "aal1" });
+await redirectsTo(unverified.exports.replaceAuthenticatorForm(addBackup), "/mfa?error=replace");
+assert.deepEqual(unverified.calls, ["boundary"]);
 
 for (const badCode of [false, true]) {
   const f = fixture({ badCode });
   await redirectsTo(f.exports.replaceAuthenticatorForm(form()), "/mfa");
-  assert.deepEqual(f.calls, ["boundary", "enroll"]);
+  assert.deepEqual(f.calls, ["boundary", "list", "enroll"]);
   const pending = f.cookies.get("silarah_admin_pending_mfa");
   assert.equal(pending.httpOnly, true);
   assert.equal(pending.secure, true);
@@ -132,4 +147,12 @@ vm.runInNewContext(componentCode, { exports: component, require(name) {
 const html = renderToStaticMarkup(component.MfaEnrollment({ initialFactorId: oldFactor, error: "replace" }));
 assert.ok(!html.includes('type="password"') && !html.includes("Confirm your password"));
 assert.ok(html.includes("another super administrator"));
+assert.ok(!html.includes("Start replacement"));
+const verified = renderToStaticMarkup(component.MfaEnrollment({ initialFactorId: oldFactor, verifiedSession: true }));
+assert.ok(verified.includes("Start replacement") && !verified.includes("Six-digit code"));
+const factors = [{ id: oldFactor, name: "First" }, { id: newFactor, name: "Backup" }];
+const selector = renderToStaticMarkup(component.MfaEnrollment({ initialFactorId: oldFactor, factors }));
+assert.ok(selector.includes("<select") && selector.includes("Backup") && !selector.includes("Start replacement"));
+const backupPage = renderToStaticMarkup(component.MfaEnrollment({ initialFactorId: oldFactor, verifiedSession: true, factors: factors.slice(0,1) }));
+assert.ok(backupPage.includes("Add backup authenticator"));
 console.log("PASS: MFA actions enforce staff session expiry, require AAL2 for replacement, preserve first enrollment and retire old factors only after successful verification; recovery copy is accurate.");

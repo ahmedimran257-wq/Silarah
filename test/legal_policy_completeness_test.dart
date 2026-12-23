@@ -114,13 +114,18 @@ void main() {
     final policy282 = File(
       'supabase/migrations/368_policy_282_urgent_reporting.sql',
     ).readAsStringSync();
+    final policy283 = File(
+      'supabase/migrations/379_day_pass_disclosures.sql',
+    ).readAsStringSync();
 
     expect(settings, contains('LegalDocuments.all'));
     expect(legalGate, contains('community-guidelines'));
     expect(consentService, contains('LegalDocuments.version'));
     expect(originalConsentMigration, contains("'community_guidelines'"));
     expect(currentConsentMigration, contains("'2.4.0', '2.5.0'"));
-    expect(policy282, contains("'${LegalDocuments.version}'"));
+    expect(policy282, contains("'2.8.2'"));
+    expect(policy283, contains("'${LegalDocuments.version}'"));
+    expect(policy283, contains("'2.8.2', '2.8.3'"));
     for (final fn in [
       'public.begin_signup_consent_transaction(text,jsonb)',
       'public.finalize_signup_consents(uuid)',
@@ -133,10 +138,11 @@ void main() {
       expect(policy280, contains(fn));
       expect(policy281, contains(fn));
       expect(policy282, contains(fn));
+      expect(policy283, contains(fn));
     }
     expect(policy270, contains("RAISE EXCEPTION 'policy_270"));
     expect(policy280, contains("RAISE EXCEPTION 'policy_280"));
-    for (final migration in [policy270, policy280, policy281, policy282]) {
+    for (final migration in [policy270, policy280, policy281, policy282, policy283]) {
       expect(migration, isNot(contains('UPDATE public.user_consents')));
       expect(migration, isNot(contains('INSERT INTO public.user_consents')));
     }
@@ -146,7 +152,7 @@ void main() {
 
   test('2.8 Continue with Google is disclosed the same way in app and site',
       () {
-    expect(LegalDocuments.version, '2.8.2');
+    expect(LegalDocuments.version, '2.8.3');
     final app = LegalDocuments.privacy.sections.map((s) => s.body).join(' ');
     final html = File('site/privacy/index.html').readAsStringSync();
     for (final copy in [app, html]) {
