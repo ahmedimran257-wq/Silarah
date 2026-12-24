@@ -29,12 +29,13 @@ enum CallAudioRoute { earpiece, speaker, bluetooth, wired }
 abstract final class CallEndCopy {
   static const ended = 'Call ended';
   static const notAnswered = 'Not answered';
-  static const failed = 'Call failed. Please try again.';
+  static const failed =
+      "Call didn't connect. Check your internet and try again.";
   static const answeredElsewhere = 'Answered on another device';
   static const declined = 'Call declined';
   static const missed = 'Missed call';
   static const timeUp = 'Your call minutes ran out.';
-  // 332: the ring never reached the other phone (its data was off).
+  // 332: delivery was never confirmed. The actual cause is unknown.
   static const unreachable = "Couldn't reach their phone. It may be offline.";
 }
 
@@ -319,6 +320,10 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (result.outcome != CallStartOutcome.ringing ||
         result.requestId == null) {
+      if (result.requestId != null &&
+          result.outcome == CallStartOutcome.unavailable) {
+        historyChanged();
+      }
       return result;
     }
     _resetFields();
@@ -370,13 +375,8 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     _polling = true;
     try {
       final ends = ringEndsAt;
-      if (ends != null &&
-          DateTime.now().isAfter(ends.add(const Duration(seconds: 3)))) {
-        _pollTimer?.cancel();
-        await _api.end(id, reason: 'timeout');
-        if (_current(attempt)) await _finish(attempt, _unanswered('missed'));
-        return;
-      }
+      // Always check the final receipt before timing out. The previous
+      // poll may have missed both delivery and a last-second answer.
       final ring = await _api.ringStatus(id);
       final status = ring.outcome;
       if (!_current(attempt) || phase != CallPhase.outgoing) return;
@@ -389,6 +389,25 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
         case 'ringing':
         case 'connecting':
         case 'unknown':
+          if (ends == null ||
+              !DateTime.now().isAfter(ends.add(const Duration(seconds: 3)))) {
+            return;
+          }
+          _pollTimer?.cancel();
+          try {
+            await _api
+                .end(id, reason: 'timeout')
+                .timeout(const Duration(seconds: 3));
+          } on Exception {
+            // The server also expires unanswered rings.
+          }
+          if (_current(attempt) && phase == CallPhase.outgoing) {
+            await _finish(
+                attempt,
+                status == 'ringing'
+                    ? _unanswered('missed')
+                    : CallEndCopy.failed);
+          }
           return;
         case 'active':
           _pollTimer?.cancel();
@@ -1298,7 +1317,9 @@ class CallController extends ChangeNotifier with WidgetsBindingObserver {
     // "Call ended" shows for a moment, then the screen goes. A call that
     // brought Silarah up from another app or from closed, watched to the end
     // on its screen, hands the phone back to where the member was.
-    _resetTimer = Timer(const Duration(seconds: 2), () {
+    final explain =
+        copy == CallEndCopy.unreachable || copy == CallEndCopy.failed;
+    _resetTimer = Timer(Duration(seconds: explain ? 5 : 2), () {
       if (_current(cleanup) && phase == CallPhase.ended) {
         final handBack = _returnWhenDone && screenShown;
         _resetFields();

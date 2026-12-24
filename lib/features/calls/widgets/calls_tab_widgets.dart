@@ -5,6 +5,7 @@ import 'package:silarah/l10n/day_pass_copy.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:silarah/l10n/ui_copy.dart';
 
@@ -15,9 +16,11 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
+import '../call_controller.dart' show CallEndCopy;
 import '../call_log.dart';
 import '../call_models.dart';
 import '../call_pack_pending.dart';
+import '../call_time_format.dart';
 import '../calling_rules.dart';
 
 String _locale(BuildContext context) =>
@@ -628,7 +631,7 @@ class _VoiceWave extends StatelessWidget {
 /// "Today, 8:00 PM" / "Tomorrow, 8:00 PM" / "Fri 14 Nov, 8:00 PM".
 String planTimeLabel(BuildContext context, DateTime at, DateTime now) {
   final locale = _locale(context);
-  final time = DateFormat.jm(locale).format(at);
+  final time = callClock(locale).format(at);
   final kind = callDayKind(at, now);
   final day = switch (kind) {
     CallDayKind.today => context.uiCopy('Today'),
@@ -968,6 +971,7 @@ String callRowDetail(BuildContext context, CallLogEntry entry) {
     CallLogOutcome.answered =>
       context.uiCopy(entry.outgoing ? 'Outgoing' : 'Incoming'),
     CallLogOutcome.noAnswer => context.uiCopy('No answer'),
+    CallLogOutcome.unreachable => context.uiCopy(CallEndCopy.unreachable),
     CallLogOutcome.missed => context.uiCopy('Missed'),
     CallLogOutcome.declined => context.uiCopy('Declined'),
     CallLogOutcome.notConnected => context.uiCopy('Not connected'),
@@ -1015,11 +1019,13 @@ class CallRowTile extends StatelessWidget {
     // still stand out through [unseen] and the tab badge.
     final missed = entry.missedByMe;
     final unseen = row.anyUnseen;
-    final time = DateFormat.jm(_locale(context)).format(entry.createdAt);
+    final time = callClock(_locale(context)).format(entry.createdAt);
     final name = entry.memberUnavailable
         ? context.uiCopy('Member unavailable')
         : entry.displayName;
     final detail = callRowDetail(context, entry);
+    final callback = entry.canCallBack ? onCallBack : null;
+    final ended = entry.matchEnded ? context.uiCopy('Match ended') : null;
     final title = row.count > 1 ? '$name (${row.count})' : name;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // With large text the time moves under the name, so the name keeps the
@@ -1035,7 +1041,13 @@ class CallRowTile extends StatelessWidget {
 
     final tile = Semantics(
       button: true,
-      label: '$title, $detail, $time',
+      label: [title, detail, if (ended != null) ended, time].join(', '),
+      customSemanticsActions: callback == null
+          ? null
+          : {
+              CustomSemanticsAction(label: context.uiCopy('Call back')):
+                  callback,
+            },
       onTapHint: context.uiCopy('Call details'),
       child: SilarahPressable(
         onTap: onOpen,
@@ -1093,13 +1105,20 @@ class CallRowTile extends StatelessWidget {
                       const SizedBox(height: 3),
                       UiText.verbatim(
                         detail,
-                        maxLines: largeText ? 3 : 2,
+                        maxLines: entry.outcome == CallLogOutcome.unreachable
+                            ? null
+                            : (largeText ? 3 : 2),
                         style: AppTypography.caption.copyWith(
                           color: missed
                               ? AppColors.softCoral.withValues(alpha: .85)
                               : AppColors.slateMist,
                         ),
                       ),
+                      if (ended != null)
+                        UiText.verbatim(ended,
+                            style: AppTypography.caption.copyWith(
+                                color: AppColors.slateMist,
+                                fontWeight: FontWeight.w600)),
                       if (largeText) ...[
                         const SizedBox(height: 3),
                         timeText,
@@ -1111,16 +1130,23 @@ class CallRowTile extends StatelessWidget {
                   const SizedBox(width: AppDimensions.space8),
                   timeText,
                 ],
-                if (onCallBack != null)
+                if (callback != null)
                   SilarahPressable(
                     semanticLabel: context.uiCopy('Call back'),
-                    onTap: onCallBack,
+                    onTap: callback,
                     child: SizedBox(
                       width: AppDimensions.minTouchTarget,
                       height: AppDimensions.minTouchTarget,
                       child: Icon(Icons.call_outlined,
                           color: AppColors.champagneGold, size: 22),
                     ),
+                  )
+                else if (ended != null)
+                  SizedBox(
+                    width: AppDimensions.minTouchTarget,
+                    height: AppDimensions.minTouchTarget,
+                    child: Icon(Icons.phone_disabled_outlined,
+                        color: AppColors.slateMist, size: 22),
                   )
                 else
                   const SizedBox(width: AppDimensions.space8),
@@ -1134,7 +1160,7 @@ class CallRowTile extends StatelessWidget {
     // Swipe toward the end: call back. Toward the start: remove from history.
     return Dismissible(
       key: ValueKey('call-row-${entry.requestId}'),
-      direction: onCallBack == null
+      direction: callback == null
           ? DismissDirection.endToStart
           : DismissDirection.horizontal,
       dismissThresholds: const {
@@ -1143,7 +1169,7 @@ class CallRowTile extends StatelessWidget {
       },
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          onCallBack?.call();
+          callback?.call();
           return false;
         }
         return true;

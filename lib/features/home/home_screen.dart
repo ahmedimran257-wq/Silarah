@@ -363,10 +363,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 children: [
                   const _ConnectivityStatusBanner(),
-                  PlayUpdateBanner(
-                      visible: _coachTab == null &&
-                          (current == HomeTab.discover ||
-                              current == HomeTab.profile)),
+                  PlayUpdateBanner(visible: _coachTab == null),
                   BlocBuilder<AccountStandingCubit, AccountStandingState>(
                     buildWhen: (previous, current) =>
                         previous.kind != current.kind ||

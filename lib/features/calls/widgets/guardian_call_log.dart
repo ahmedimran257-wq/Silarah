@@ -2,7 +2,6 @@
 // long they lasted and planned call times, never anything said. Guardians
 // never block calls. Shown only while calling is switched on.
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
@@ -11,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/ui_copy.dart';
 import '../call_models.dart';
+import '../call_time_format.dart';
 import '../calling_rules.dart';
 import '../calls_hub.dart';
 
@@ -113,7 +113,8 @@ class _GuardianCallLog extends StatelessWidget {
                               color: AppColors.slateMist,
                             ),
                             title: UiText.verbatim(
-                              DateFormat.yMMMd(locale).add_jm().format(
+                              callDateAndTime(
+                                  locale,
                                   DateTime.parse(row['called_at'].toString())
                                       .toLocal()),
                               style: AppTypography.body,

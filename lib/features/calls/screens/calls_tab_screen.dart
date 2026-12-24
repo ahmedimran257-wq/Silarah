@@ -110,10 +110,10 @@ class _CallsTabScreenState extends State<CallsTabScreen>
         (ModalRoute.isCurrentOf(context) ?? true);
     if (_visible == visible) return;
     _visible = visible;
-    // The Home tab refreshes the overview, but Planned uses its own endpoint.
-    if (_visible && _planned) {
+    // The overview does not contain current match states for historical calls.
+    if (_visible && (_planned || _log.entries.isNotEmpty)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _visible && _resumed && _planned && !_log.loading) {
+        if (mounted && _visible && _resumed && !_log.loading) {
           unawaited(_log.load(quiet: true));
         }
       });
@@ -123,7 +123,15 @@ class _CallsTabScreenState extends State<CallsTabScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final wasResumed = _resumed;
     _resumed = state == AppLifecycleState.resumed;
+    if (!wasResumed &&
+        _resumed &&
+        _visible &&
+        !_log.loading &&
+        _log.entries.isNotEmpty) {
+      unawaited(_log.load(quiet: true));
+    }
     _onOverviewChanged();
   }
 
@@ -164,7 +172,7 @@ class _CallsTabScreenState extends State<CallsTabScreen>
         .expand((s) => s.rows);
     var row = rows.where((r) => r.latest.otherUserId == peer).firstOrNull;
     if (row == null) {
-      final calls = await CallApi.instance
+      final calls = await _log.api
           .log(otherUserId: peer, limit: 100)
           .catchError((_) => <CallLogEntry>[]);
       if (calls.isEmpty || !mounted) return;
@@ -185,6 +193,7 @@ class _CallsTabScreenState extends State<CallsTabScreen>
     final result = await showCallDetailsSheet(
       context,
       row: row,
+      api: _log.api,
       photoUrl: _log.photoUrls[row.latest.otherUserId],
     );
     if (result != null && mounted) unawaited(_refresh());
@@ -192,13 +201,16 @@ class _CallsTabScreenState extends State<CallsTabScreen>
 
   Future<void> _callBack(CallLogEntry entry) async {
     final matchId = entry.matchId;
-    if (matchId == null) return;
+    if (!entry.canCallBack || matchId == null) return;
     await placeCall(
       context,
       matchId: matchId,
       name: entry.displayName,
       photoUrl: _log.photoUrls[entry.otherUserId],
       otherUserId: entry.otherUserId,
+      onUnavailable: () {
+        if (mounted) unawaited(_log.load(quiet: true));
+      },
     );
   }
 
@@ -476,7 +488,7 @@ class _CallsTabScreenState extends State<CallsTabScreen>
       items.add(CallDayHeader(label: callDayLabel(context, section)));
       for (final row in section.rows) {
         final entry = row.latest;
-        final canCallBack = !entry.memberUnavailable && entry.matchId != null;
+        final canCallBack = entry.canCallBack;
         items.add(Padding(
           padding: const EdgeInsets.only(bottom: AppDimensions.space8),
           child: SilarahEntrance(

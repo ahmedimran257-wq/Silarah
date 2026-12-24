@@ -6,6 +6,12 @@ import 'digits.dart';
 
 const Map<String, Map<String, String>> callingUiCopy = {
   'ar': {
+    "Couldn't reach {name} right now. Try again later.":
+        "تعذّر الاتصال بـ {name} الآن. حاول لاحقًا.",
+    "Calls require an active match and calling access.":
+        "تتطلب المكالمات توافقًا نشطًا وإمكانية إجراء المكالمات.",
+    "Call didn't connect. Check your internet and try again.":
+        "تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.",
     'Updating your call minutes…': 'جارٍ تحديث رصيد دقائق مكالماتك…',
     'Microphone is off. Try again.': 'الميكروفون مغلق. حاول مرة أخرى.',
     'Microphone is still on. Try again.':
@@ -369,6 +375,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'تُستخدم دقائق المتصل فقط، لكل دقيقة تبدأ. الرد لا يستهلك أي دقائق.',
   },
   'bn': {
+    "Couldn't reach {name} right now. Try again later.":
+        "এখন {name}-কে কল করে পাওয়া যায়নি। পরে আবার চেষ্টা করুন।",
+    "Calls require an active match and calling access.":
+        "কল করতে সক্রিয় ম্যাচ ও কলের অনুমতি প্রয়োজন।",
+    "Call didn't connect. Check your internet and try again.":
+        "কলটি সংযুক্ত হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
     'Updating your call minutes…': 'আপনার কলের মিনিট আপডেট করা হচ্ছে…',
     'Microphone is off. Try again.': 'মাইক্রোফোন বন্ধ আছে। আবার চেষ্টা করুন।',
     'Microphone is still on. Try again.':
@@ -733,6 +745,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'শুধু কলারের মিনিট ব্যবহার হয়, প্রতিটি শুরু হওয়া মিনিট ধরে। কল ধরতে কোনো মিনিট লাগে না।',
   },
   'de': {
+    "Couldn't reach {name} right now. Try again later.":
+        "{name} ist gerade nicht erreichbar. Versuche es später erneut.",
+    "Calls require an active match and calling access.":
+        "Anrufe erfordern ein aktives Match und die Anrufberechtigung.",
+    "Call didn't connect. Check your internet and try again.":
+        "Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut.",
     'Updating your call minutes…':
         'Deine Gesprächsminuten werden aktualisiert…',
     'Microphone is off. Try again.': 'Mikrofon aus. Versuche es erneut.',
@@ -1110,6 +1128,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Nur die Minuten des Anrufenden werden verbraucht, pro angefangener Minute. Annehmen kostet keine Minuten.',
   },
   'fr': {
+    "Couldn't reach {name} right now. Try again later.":
+        "Impossible de joindre {name} pour le moment. Réessayez plus tard.",
+    "Calls require an active match and calling access.":
+        "Il faut une mise en relation active et une autorisation pour appeler.",
+    "Call didn't connect. Check your internet and try again.":
+        "Échec de l’appel. Vérifiez votre connexion Internet et réessayez.",
     'Updating your call minutes…': 'Mise à jour de vos minutes d’appel…',
     'Microphone is off. Try again.': 'Micro coupé. Réessayez.',
     'Microphone is still on. Try again.':
@@ -1487,6 +1511,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Seules les minutes de l\'appelant sont utilisées, par minute entamée. Répondre n\'utilise aucune minute.',
   },
   'hi': {
+    "Couldn't reach {name} right now. Try again later.":
+        "अभी {name} से संपर्क नहीं हो सका। बाद में फिर कोशिश करें।",
+    "Calls require an active match and calling access.":
+        "कॉल के लिए सक्रिय मैच और कॉल करने की अनुमति ज़रूरी है।",
+    "Call didn't connect. Check your internet and try again.":
+        "कॉल नहीं लगी। अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।",
     'Updating your call minutes…': 'आपके कॉल के मिनट अपडेट हो रहे हैं…',
     'Microphone is off. Try again.': 'माइक्रोफ़ोन बंद है। फिर कोशिश करें।',
     'Microphone is still on. Try again.':
@@ -1850,6 +1880,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'सिर्फ़ कॉल करने वाले के मिनट लगते हैं, हर शुरू हुए मिनट के हिसाब से। कॉल उठाने में कोई मिनट नहीं लगता।',
   },
   'id': {
+    "Couldn't reach {name} right now. Try again later.":
+        "{name} belum bisa dihubungi. Coba lagi nanti.",
+    "Calls require an active match and calling access.":
+        "Panggilan memerlukan kecocokan aktif dan akses untuk menelepon.",
+    "Call didn't connect. Check your internet and try again.":
+        "Panggilan tidak tersambung. Periksa koneksi internet Anda dan coba lagi.",
     'Updating your call minutes…': 'Memperbarui menit panggilan Anda…',
     'Microphone is off. Try again.': 'Mikrofon mati. Coba lagi.',
     'Microphone is still on. Try again.': 'Mikrofon masih aktif. Coba lagi.',
@@ -2226,6 +2262,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Hanya menit penelepon yang dipakai, per menit yang dimulai. Menjawab tidak memakai menit.',
   },
   'ms': {
+    "Couldn't reach {name} right now. Try again later.":
+        "{name} tidak dapat dihubungi sekarang. Cuba lagi nanti.",
+    "Calls require an active match and calling access.":
+        "Panggilan memerlukan padanan aktif dan kebenaran untuk menelefon.",
+    "Call didn't connect. Check your internet and try again.":
+        "Panggilan tidak bersambung. Semak sambungan internet anda dan cuba lagi.",
     'Updating your call minutes…': 'Minit panggilan anda sedang dikemas kini…',
     'Microphone is off. Try again.': 'Mikrofon dimatikan. Cuba lagi.',
     'Microphone is still on. Try again.': 'Mikrofon masih aktif. Cuba lagi.',
@@ -2604,6 +2646,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Hanya minit pemanggil digunakan, bagi setiap minit yang bermula. Menjawab tidak menggunakan minit.',
   },
   'tr': {
+    "Couldn't reach {name} right now. Try again later.":
+        "Şu anda {name} adlı üyeye ulaşılamıyor. Daha sonra tekrar dene.",
+    "Calls require an active match and calling access.":
+        "Arama yapmak için aktif bir eşleşme ve arama izni gerekir.",
+    "Call didn't connect. Check your internet and try again.":
+        "Arama bağlanamadı. İnternet bağlantını kontrol edip tekrar dene.",
     'Updating your call minutes…': 'Arama dakikalarınız güncelleniyor…',
     'Microphone is off. Try again.': 'Mikrofon kapalı. Tekrar deneyin.',
     'Microphone is still on. Try again.': 'Mikrofon hâlâ açık. Tekrar deneyin.',
@@ -2974,6 +3022,12 @@ const Map<String, Map<String, String>> callingUiCopy = {
         'Yalnızca arayanın dakikaları, başlayan her dakika için kullanılır. Yanıtlamak dakika harcamaz.',
   },
   'ur': {
+    "Couldn't reach {name} right now. Try again later.":
+        "ابھی {name} سے رابطہ نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔",
+    "Calls require an active match and calling access.":
+        "کال کے لیے فعال میچ اور کال کرنے کی اجازت ضروری ہے۔",
+    "Call didn't connect. Check your internet and try again.":
+        "کال نہیں ملی۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
     'Updating your call minutes…': 'آپ کے کال کے منٹ اپ ڈیٹ ہو رہے ہیں…',
     'Microphone is off. Try again.': 'مائیکروفون بند ہے۔ دوبارہ کوشش کریں۔',
     'Microphone is still on. Try again.':

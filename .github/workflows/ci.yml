@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: "3.41.4"
+          flutter-version: "3.44.9"
           cache: true
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -79,6 +79,7 @@ jobs:
         run: |
           rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
           flutter build appbundle --release --dart-define-from-file=config/dart_defines.example.json
+          python3 tool/verify_android_optimization.py build/app/outputs/bundle/release/app-release.aab
 
   admin:
     name: Admin lint, typecheck, build, audit

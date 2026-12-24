@@ -45,7 +45,10 @@ brackets. Copy is in `lib/l10n/calling_ui_copy.dart` (10 languages).
 | When | Message |
 |---|---|
 | Unanswered-call limit | "You called {name} {limit} times without an answer. You can call again after {time}. This protects members from unwanted calls." |
-| Callee not reachable (any reason) | "{name} isn't taking calls right now." (never the reason) |
+| No ring, reason private | "Couldn't reach {name} right now. Try again later." |
+| Missed ring without a delivery receipt | "Couldn't reach their phone. It may be offline." |
+| Ring delivered without an answer | "No answer" in Calls |
+| Match closed | "Match ended" in Calls. History and reporting stay available. Calling, messaging and planning are disabled for that match. |
 | Premium needed | Calls paywall: "Talk with your matches" |
 | No minutes | Minute packs sheet |
 | Negative balance after a refund | "Your pack balance is below zero after a refund. Add minutes to call again." |

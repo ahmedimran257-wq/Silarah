@@ -1,5 +1,6 @@
 package com.silarah.app
 
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -52,9 +53,16 @@ class MainActivity : FlutterActivity() {
             try {
                 updates.startUpdateFlow(
                     info, this, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build()
-                ).addOnSuccessListener { result.success(true) }
-                 .addOnFailureListener { result.success(false) }
-                 .addOnCanceledListener { result.success(true) }
+                ).addOnSuccessListener { outcome ->
+                    // Only an explicit Later in Silarah snoozes a version.
+                    // Cancellation keeps the offer without opening a second UI.
+                    when (outcome) {
+                        Activity.RESULT_OK -> result.success(true)
+                        Activity.RESULT_CANCELED -> result.success(null)
+                        else -> result.success(false)
+                    }
+                }.addOnFailureListener { result.success(false) }
+                 .addOnCanceledListener { result.success(null) }
             } catch (_: Exception) {
                 result.success(false)
             }
@@ -64,7 +72,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Flutter handles insets and icon brightness. Keep Android 7's opaque
+        // navigation bar because it cannot display dark navigation icons.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+        }
         createNotificationChannels()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Android 12 otherwise inserts its own icon fade between the
@@ -173,18 +185,6 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-    }
-
-    // Android 15+ always draws apps edge-to-edge when they target SDK 35+.
-    // Opting in from Android 8 keeps every phone on the same layout: Flutter
-    // reports the bar sizes as MediaQuery padding and each screen insets its
-    // own content. AndroidX makes both bars transparent and turns off the
-    // system scrim, so the deprecated Window bar-colour setters are never
-    // called from Silarah's code. Android 7 cannot draw dark navigation
-    // buttons, so it keeps the opaque system navigation bar.
-    private fun enableEdgeToEdge() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        WindowCompat.enableEdgeToEdge(window)
     }
 
     private fun createNotificationChannels() {

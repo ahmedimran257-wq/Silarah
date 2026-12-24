@@ -305,9 +305,9 @@ void main() {
       ],
     ];
     for (final style in styles) {
-      // Only the navigation bar gets a colour, and only a transparent one:
-      // MaterialApp otherwise leaves it opaque black on Android 8-14.
-      expect(style.statusBarColor, isNull);
+      // FlutterActivity and MaterialApp otherwise leave a status scrim and
+      // a black navigation bar on pre-Android 15 devices.
+      expect(style.statusBarColor, const Color(0x00000000));
       expect(style.systemNavigationBarColor, const Color(0x00000000));
       expect(style.systemNavigationBarDividerColor, isNull);
     }
@@ -328,16 +328,35 @@ void main() {
     final activity = File(
       'android/app/src/main/kotlin/com/silarah/app/MainActivity.kt',
     ).readAsStringSync();
-    expect(activity, contains('WindowCompat.enableEdgeToEdge(window)'));
-    for (final deprecated in [
-      'setStatusBarColor',
-      'setNavigationBarColor',
-      'setNavigationBarDividerColor',
-      'statusBarColor =',
-      'navigationBarColor =',
-    ]) {
-      expect(activity, isNot(contains(deprecated)), reason: deprecated);
+    final ring = File(
+      'packages/silarah_calls/android/src/main/kotlin/com/silarah/calls/'
+      'IncomingCallActivity.kt',
+    ).readAsStringSync();
+    for (final source in [activity, ring]) {
+      expect(source,
+          contains('WindowCompat.setDecorFitsSystemWindows(window, false)'));
+      for (final deprecated in [
+        'WindowCompat.enableEdgeToEdge(',
+        'setStatusBarColor',
+        'setNavigationBarColor',
+        'setNavigationBarDividerColor',
+        'statusBarColor =',
+        'navigationBarColor =',
+        'navigationBarDividerColor =',
+        'systemUiVisibility',
+        'systemWindowInset',
+      ]) {
+        expect(source, isNot(contains(deprecated)), reason: deprecated);
+      }
     }
+    expect(ring, contains('WindowInsetsCompat.Type.systemBars()'));
+    expect(ring, contains('WindowInsetsCompat.Type.displayCutout()'));
+    for (final edge in ['left', 'top', 'right', 'bottom']) {
+      expect(ring, contains('safe.$edge'));
+    }
+    expect(ring, contains('ViewCompat.requestApplyInsets(content)'));
+    expect(ring, contains('isAppearanceLightStatusBars = lightBackground'));
+    expect(ring, contains('isAppearanceLightNavigationBars = lightBackground'));
     for (final dir in ['values', 'values-night']) {
       final xml =
           File('android/app/src/main/res/$dir/styles.xml').readAsStringSync();

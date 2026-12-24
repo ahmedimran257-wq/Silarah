@@ -59,7 +59,7 @@ privacy-safe names and missed calls.
    a call, balance ≥ 1 minute, global switch on. Glare (callee is calling the caller) → merge into the
    existing request. Busy callee → missed call.
    - If the callee is a free man, or has Calls off / Silent: no ringing, the caller sees the same
-     neutral message ("isn't taking calls right now"), the callee gets a missed-call note.
+     neutral message ("Couldn't reach {name} right now. Try again later."). The callee gets a missed-call note.
    - Quiet hours (hers, or the default 11 PM - 8 AM in her time zone): no ringing, and the caller is
      told so, with when calls ring again on the caller's own clock ("Aisha has quiet hours now. Calls
      ring again at 8:00 AM."); the callee gets a missed-call note. Her own refusals (calls blocked or
@@ -346,7 +346,7 @@ vibration only); with Silarah closed, a ring opened the app's start-up instead o
 4. Each device reports with its push registration whether it can ring: notifications allowed and the
    Incoming calls channel not blocked (`user_fcm_tokens.can_ring`, refreshed at every app start and
    resume). If no device of the callee can ring, the server treats the callee as unavailable: the caller
-   gets the neutral "isn't taking calls right now", the callee gets the missed call in the app and the
+   gets the same neutral message as other unrung calls. The callee gets the missed call in the app and the
    Calls tab shows "Turn on call notifications".
 5. Shared phone: sign-out cancels every call notification, stops any call service and ends a live call
    before the push token is removed (on top of the existing token clean-up). The phone also stores which
@@ -377,8 +377,10 @@ member's photo privacy (blurred or initials where the member requires it).
 ### 12.4 What the caller is told
 
 - Busy, declined, timeout, Silent, Calls off, quiet hours, or no device can ring: always the same
-  neutral "isn't taking calls right now" in the app, never which; no push to the caller. In the caller's
-  history and chat: "No answer".
+  neutral "Couldn't reach {name} right now. Try again later." in the app. The caller gets no
+  push or private reason. Calls history and chat show "No answer" for these refusals.
+  A missed ring with no delivery receipt can say "Couldn't reach their phone. It may be offline."
+  Delivery is a property of this call only. Never expose general online status.
 - A call that connected: both sides see "Voice call · 12 min" (talk time).
 
 ### 12.5 Calls tab
@@ -415,7 +417,11 @@ Five labels fit at 360 dp in all 10 languages; the bar ignores system font scali
 8. *Badge.* The tab shows the server's count of unseen missed calls; opening the tab marks them seen on
    every device (`mark_calls_seen`). Updated live by the missed-call push and on resume.
 9. *Paywall routing.* Free woman's missed row: "Ask him to call back" and "Call back" (paywall). Free
-   man: missed rows open the paywall. Caller: "No answer" for any call that did not connect.
+   man: missed rows open the paywall. An undelivered missed ring follows 12.4.
+10. *Closed matches.* Read the original match state from get_my_call_log_v2. Keep call history,
+    profile access where authorized, reporting and removal. Show a grey phone with “Match ended”.
+    Disable callback, swipe-to-call, messaging, planning and call preferences for that match even
+    when a new match exists with the same member. Unavailable members stay masked.
 10. *Unavailable members* (blocked either way, deleted, banned, deactivated): "Member unavailable", no
     photo, no name, no actions except Remove.
 11. *Empty state and loading skeletons* in the Silarah style, motion from `silarah_motion`; all
@@ -562,7 +568,7 @@ D = Deno test, W = Dart unit / widget test, P = phone evidence (`docs/voice_call
 | 12.2.4 No device can ring → unavailable + prompt | R, W, P (gate 11) |
 | 12.2.5 Shared phone sign-out | W, P (gate 7) |
 | 12.3 Texts per situation, first name only, collapse count, `missed_call` toggle | R, D, W, P (gate 12) |
-| 12.4 Caller always neutral, "No answer" | R, W |
+| 12.4 Neutral refusals, delivery-aware missed rings | R, W |
 | 12.5 Tab by name, old links keep meaning, hidden when switch off | W, P (gate 13) |
 | 12.5 Log privacy (names, photos, unavailable members), pagination, filters, search | R, W |
 | 12.5 Remove hides for the member only; export keeps hidden rows; badge and seen | R, W |

@@ -38,7 +38,11 @@ enum CallStartOutcome {
 
 class CallStartResult {
   const CallStartResult(this.outcome,
-      {this.requestId, this.ringSeconds, this.retryAfter, this.quietUntil});
+      {this.requestId,
+      this.ringSeconds,
+      this.retryAfter,
+      this.quietUntil,
+      this.unreachable = false});
   final CallStartOutcome outcome;
   final String? requestId;
 
@@ -50,6 +54,7 @@ class CallStartResult {
   /// The call did not ring because it is the other member's quiet hours:
   /// when calls ring again (333). The only refusal a caller is told about.
   final DateTime? quietUntil;
+  final bool unreachable;
 }
 
 /// Join details for a live call. The Stream token never leaves memory.
@@ -338,12 +343,15 @@ class ChatCallState {
 
   /// The call button is shown whenever calling is switched on; tapping it
   /// leads a free member to the paywall rather than hiding the feature.
-  bool get showCallButton => callsEnabled;
+  bool get showCallButton =>
+      callsEnabled && reason != 'not_allowed' && reason != 'account_restricted';
 }
 
 /// What the caller is told when the call did not ring (spec 4.1: always
 /// the same neutral words, whatever the real reason).
-const neutralUnavailableCopy = '{name} isn\'t taking calls right now.';
+const neutralUnavailableCopy =
+    "Couldn't reach {name} right now. Try again later.";
+const callAccessCopy = 'Calls require an active match and calling access.';
 
 /// Paid seconds left: the hold itself, counted from when both were
 /// connected. (Stream's own limit adds the connect time on top and is only

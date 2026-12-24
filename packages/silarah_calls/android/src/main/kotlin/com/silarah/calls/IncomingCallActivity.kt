@@ -25,7 +25,11 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.min
@@ -77,6 +81,7 @@ class IncomingCallActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         cameFromElsewhere = isTaskRoot || CallNotifier.memberLeftSilarah
         CallNotifier.ringScreenShowing = true
         showOverLockScreen()
@@ -139,7 +144,10 @@ class IncomingCallActivity : Activity() {
         }
         main.removeCallbacks(timeUp)
         main.postDelayed(timeUp, left)
-        setContentView(build())
+        val content = build()
+        setContentView(content)
+        // A second ring can reuse this activity with a new view and theme.
+        ViewCompat.requestApplyInsets(content)
         // The banner's Answer: answering starts on this screen, as soon as
         // it shows.
         if (intent?.getBooleanExtra(EXTRA_ANSWER, false) == true) {
@@ -208,30 +216,35 @@ class IncomingCallActivity : Activity() {
         includeFontPadding = false
     }
 
-    @Suppress("DEPRECATION")
     private fun build(): View {
         val background = color(KEY_BACKGROUND)
-        window.decorView.setBackgroundColor(background)
-        window.statusBarColor = background
-        window.navigationBarColor = background
-        val dark = ring.getBoolean(KEY_DARK)
-        var flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        if (!dark) {
-            flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) flags = flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val lightBackground = !ring.getBoolean(KEY_DARK)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBackground
+            isAppearanceLightNavigationBars = lightBackground
         }
-        window.decorView.systemUiVisibility = flags
 
         val inter = font("Inter.ttf", 400)
         val playfair = font("PlayfairDisplay.ttf", 600)
         val name = ring.getString(KEY_NAME).orEmpty()
 
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(background)
+        }
+        // Keep Answer and Decline in view in landscape and with large text.
+        // Only the caller details scroll when the available height is short.
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24f), dp(16f), dp(24f), dp(32f))
-            setBackgroundColor(background)
         }
+        val details = ScrollView(this).apply {
+            isFillViewport = true
+            addView(column, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+        }
+        root.addView(details, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // "Calls are private. Silarah never records them."
         val note = LinearLayout(this).apply {
@@ -272,19 +285,23 @@ class IncomingCallActivity : Activity() {
             addView(action(ring.getString(KEY_ANSWER_LABEL).orEmpty(), R.drawable.silarah_calls_ic_call,
                 KEY_ANSWER, KEY_ON_ANSWER, inter) { answer() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        column.addView(actions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        root.addView(actions, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(32f)
         })
         this.actions = actions
 
-        // Below the status bar and above the navigation bar.
-        column.setOnApplyWindowInsetsListener { view, insets ->
-            view.setPadding(dp(24f), dp(16f) + insets.systemWindowInsetTop, dp(24f), dp(32f) + insets.systemWindowInsetBottom)
+        // Recompute from the original spacing every time. Navigation buttons
+        // and the camera cutout can sit on either side in landscape.
+        val safeArea = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val safe = insets.getInsets(safeArea)
+            view.setPadding(
+                dp(24f) + safe.left, dp(16f) + safe.top,
+                dp(24f) + safe.right, dp(32f) + safe.bottom,
+            )
             insets
         }
-        window.decorView.systemUiVisibility = flags or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        return column
+        return root
     }
 
     /** The caller's photo in a ring, or their initial until it loads. */

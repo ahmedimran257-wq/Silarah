@@ -302,7 +302,9 @@ void main() {
   //    back" (spec 12.5.9); only the chat's call tile had it.
   group('a free woman asks him to call back from the Calls tab', () {
     CallLogEntry entry(
-            {required bool outgoing, required CallLogOutcome outcome}) =>
+            {required bool outgoing,
+            required CallLogOutcome outcome,
+            bool active = true}) =>
         CallLogEntry(
           requestId: 'r1',
           createdAt: DateTime(2026, 11, 24, 20, 39),
@@ -311,6 +313,7 @@ void main() {
           talkSeconds: null,
           minutesUsed: null,
           matchId: 'm1',
+          matchActive: active,
           otherUserId: 'u1',
           firstName: 'Imran',
           lastName: 'Ahmed',
@@ -319,7 +322,9 @@ void main() {
         );
 
     Future<void> openSheet(WidgetTester tester, CallLogEntry latest,
-        {required bool female, required bool premium}) async {
+        {required bool female,
+        required bool premium,
+        List<Map<String, dynamic>> log = const []}) async {
       late BuildContext host;
       await tester.pumpWidget(MaterialApp(
         supportedLocales: AppLocalizations.supportedLocales,
@@ -339,6 +344,7 @@ void main() {
         api: CallApi(
           invoke: (_) async => const {},
           rpc: (name, _) async => switch (name) {
+            'get_my_call_log_v2' => log,
             'get_chat_call_state' => {
                 'calls_enabled': true,
                 'i_am_female': female,
@@ -350,6 +356,40 @@ void main() {
       ));
       await tester.pumpAndSettle();
     }
+
+    testWidgets(
+        'history for an ended match cannot borrow actions from a rematch',
+        (tester) async {
+      for (final stale in [false, true]) {
+        await openSheet(
+            tester,
+            entry(
+                outgoing: false, outcome: CallLogOutcome.missed, active: stale),
+            female: true,
+            premium: false,
+            log: [
+              for (final active in [true, false])
+                {
+                  'request_id': active ? 'r2' : 'r1',
+                  'created_at': DateTime.now().toIso8601String(),
+                  'match_id': active ? 'm2' : 'm1',
+                  'match_active': active,
+                  'other_user_id': 'u1',
+                  'other_first_name': 'Sam',
+                  'outcome': 'missed',
+                  'direction': 'incoming'
+                }
+            ]);
+        expect(find.text('This match has ended.'), findsOneWidget);
+        expect(find.text('Call back'), findsNothing);
+        expect(find.text('Message'), findsNothing);
+        expect(find.text('Plan a call'), findsNothing);
+        expect(find.text('Ask him to call back'), findsNothing);
+        expect(find.text('View profile'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+    });
 
     testWidgets('shown for a free woman whose latest call with him was missed',
         (tester) async {

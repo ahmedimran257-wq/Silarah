@@ -1,6 +1,8 @@
 // Talks to the server side of calling: the `calls` edge function and the
 // member RPCs from migrations 323 and 324. Minutes are never changed from
 // the app.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,6 +45,9 @@ class CallApi {
       final details = error.details;
       if (details is Map) return Map<String, dynamic>.from(details);
       return {'error': 'http_${error.status}'};
+    } on Exception {
+      // Offline or disconnected. Never log the request body or a token.
+      return const {'error': 'transport'};
     }
   }
 
@@ -53,12 +58,30 @@ class CallApi {
       SupabaseService.client.rpc(name, params: params);
 
   Future<CallStartResult> start(String matchId) async {
-    final json = await _invoke({'action': 'start', 'match_id': matchId});
+    final Map<String, dynamic> json;
+    try {
+      json = await _invoke({'action': 'start', 'match_id': matchId});
+    } on Exception {
+      return const CallStartResult(CallStartOutcome.failed);
+    }
+    final outcome = json['error'] != null
+        ? CallStartOutcome.failed
+        : CallStartOutcome.parse(json['outcome']?.toString());
+    final id = json['request_id']?.toString();
+    var unreachable = false;
+    // A failed push and a private refusal both return "unavailable". Only
+    // an explicit missed, undelivered ring supports the offline hint.
+    if (outcome == CallStartOutcome.unavailable &&
+        id != null &&
+        id.isNotEmpty &&
+        json['reason'] != 'quiet_hours') {
+      final ring = await ringStatus(id);
+      unreachable = ring.outcome == 'missed' && !ring.delivered;
+    }
     return CallStartResult(
-      json['error'] != null
-          ? CallStartOutcome.failed
-          : CallStartOutcome.parse(json['outcome']?.toString()),
-      requestId: json['request_id']?.toString(),
+      outcome,
+      unreachable: unreachable,
+      requestId: id,
       ringSeconds: (json['ring_seconds'] as num?)?.toInt(),
       retryAfter: DateTime.tryParse(json['retry_after']?.toString() ?? ''),
       quietUntil: json['reason'] == 'quiet_hours'
@@ -77,11 +100,19 @@ class CallApi {
   /// other member's phone ("Calling…" until it did, "Ringing…" after).
   Future<({String outcome, bool delivered})> ringStatus(
       String requestId) async {
-    final json = await _invoke({'action': 'status', 'request_id': requestId});
-    return (
-      outcome: json['outcome']?.toString() ?? 'unknown',
-      delivered: json['delivered'] == true
-    );
+    try {
+      final json = await _invoke({'action': 'status', 'request_id': requestId})
+          .timeout(const Duration(seconds: 3));
+      final status = json['outcome']?.toString() ?? 'unknown';
+      return (
+        outcome: status == 'missed' && json['delivered'] is! bool
+            ? 'unconfirmed'
+            : status,
+        delivered: json['delivered'] == true,
+      );
+    } on Exception {
+      return (outcome: 'unknown', delivered: false);
+    }
   }
 
   /// A live call's paid minutes and time limit now: they grow when the
@@ -245,7 +276,7 @@ class CallApi {
     int limit = 40,
     String? otherUserId,
   }) async {
-    final data = await _rpc('get_my_call_log', {
+    final data = await _rpc('get_my_call_log_v2', {
       if (otherUserId != null) 'p_other_user_id': otherUserId,
       'p_filter': filter == CallLogFilter.planned ? 'all' : filter.serverName,
       'p_query': (query?.trim().isEmpty ?? true) ? null : query!.trim(),

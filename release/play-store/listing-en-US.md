@@ -9,15 +9,16 @@ Feature graphic: `feature-graphic-1024x500.png`, rendered from
 
 Phone screenshots: `screenshots/phone-1.png` to `phone-8.png` (1080 x 1920),
 framed from the captures in `screenshots/raw/` by `frame.html` and
-`render_screenshots.sh`. The members shown are illustrated demo profiles
-(`screenshots/demo-portrait.html`), seeded only while capturing and then
-deleted; never put a real member in store graphics.
+`render_screenshots.sh`. Use fictional data and illustrations only. To refresh
+the cover, copy `raw/amina-illustration.png` into `build/qa/tour/illustrated.png`,
+run `flutter test tool/capture_play_card_test.dart` and copy the resulting
+`build/qa/tour/en-discover.png` to `screenshots/raw/discover_51600.png`.
 
-Play order for 51200: Discovery, Before Nikah, filters, photo privacy, wali mode,
-voice calls, guided bio and family biodata. The feature graphic and
+Play order for 51600: Discovery, photo privacy, filters, chat, Before Nikah,
+wali mode, voice calls and family biodata. The feature graphic and
 all eight screenshots use AI-assisted artwork. Check the declaration when uploading. The app icon does not use AI.
 
-Android 1.2.0 (51200), India. Keep release notes and the matching server functionality together.
+Android 1.2.4 (51600), India. Keep release notes and the matching server functionality together.
 
 ## App name (max 30)
 

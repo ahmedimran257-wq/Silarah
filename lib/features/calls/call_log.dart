@@ -9,8 +9,10 @@ import 'call_models.dart';
 enum CallLogOutcome {
   answered,
 
-  /// The caller's view of any call that did not connect: never why.
   noAnswer,
+
+  /// No delivery confirmation. Never infer why someone did not answer.
+  unreachable,
   missed,
   declined,
 
@@ -22,6 +24,7 @@ enum CallLogOutcome {
   static CallLogOutcome parse(String? value) => switch (value) {
         'answered' => answered,
         'no_answer' => noAnswer,
+        'unreachable' => unreachable,
         'declined' => declined,
         'not_connected' => notConnected,
         'ringing' => ringing,
@@ -55,6 +58,7 @@ class CallLogEntry {
     required this.firstName,
     required this.lastName,
     required this.memberUnavailable,
+    this.matchActive,
     required this.unseen,
   });
 
@@ -74,6 +78,14 @@ class CallLogEntry {
   final String lastName;
   final bool memberUnavailable;
   final bool unseen;
+
+  // An old match id survives closure. Unknown metadata must neither authorize
+  // a call nor claim that a member has ended a match.
+  final bool? matchActive;
+  bool get _knownPeer => !memberUnavailable && otherUserId?.isNotEmpty == true;
+  bool get canCallBack =>
+      _knownPeer && matchId?.isNotEmpty == true && matchActive == true;
+  bool get matchEnded => _knownPeer && matchActive == false;
 
   bool get missedByMe => !outgoing && outcome == CallLogOutcome.missed;
 
@@ -106,6 +118,7 @@ class CallLogEntry {
       firstName: (json['other_first_name']?.toString() ?? '').trim(),
       lastName: (json['other_last_name']?.toString() ?? '').trim(),
       memberUnavailable: json['member_unavailable'] == true,
+      matchActive: json['match_active'] as bool?,
       unseen: json['unseen'] == true,
     );
   }

@@ -6,11 +6,9 @@ import 'package:flutter/services.dart';
 /// navigation bars, so this style mainly picks icon brightness. Screens keep
 /// their content clear of the bars with SafeArea or MediaQuery padding.
 ///
-/// The one colour it sets is a transparent navigation bar. Flutter's
-/// MaterialApp pushes `SystemUiOverlayStyle.dark` whenever it builds its
-/// theme, and that preset paints the navigation bar opaque black on Android
-/// 8-14 (three-button navigation shows it as a black strip). Android 15+
-/// ignores bar colours. Status bar and divider colours stay null.
+/// Flutter 3.44 guards bar colour setters below Android 15. On older
+/// phones override FlutterActivity's status scrim and MaterialApp's black
+/// navigation bar so the actual theme is visible behind both sets of icons.
 ///
 /// Apply it through [AnnotatedRegion] at the app root, not only through
 /// [SystemChrome]: region styles are re-applied after every frame, so they
@@ -20,6 +18,7 @@ abstract final class SilarahSystemBars {
   static SystemUiOverlayStyle forDarkTheme(bool isDark) {
     final icons = isDark ? Brightness.light : Brightness.dark;
     return SystemUiOverlayStyle(
+      statusBarColor: const Color(0x00000000),
       statusBarIconBrightness: icons,
       // iOS reads the status bar background brightness, not the icon colour.
       statusBarBrightness: isDark ? Brightness.dark : Brightness.light,

@@ -1,0 +1,21 @@
+<en-US>
+Open a profile from Sent interests and go straight to chat once you match. Calls now show when a match has ended or a phone couldn’t be reached.
+
+We improved update notices and how screens fit around Android’s system bars.
+
+You may see few or no profiles nearby. Browse free and wait for more people to join before buying Premium.
+</en-US>
+<hi-IN>
+जहाँ आपने रुचि भेजी है, वहीं से प्रोफ़ाइल खोलें और मैच होने पर सीधे चैट करें। अब कॉल सूची में पता चलेगा कि मैच खत्म हो गया है या फ़ोन पर संपर्क नहीं हो सका।
+
+अपडेट की सूचना और Android पर स्क्रीन का लेआउट बेहतर किया है।
+
+आपके आस-पास अभी कम प्रोफ़ाइल हो सकती हैं या एक भी नहीं। मुफ़्त में प्रोफ़ाइल देखें और प्रीमियम खरीदने से पहले और लोगों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+جن لوگوں کو آپ نے دلچسپی بھیجی ہے، اسی فہرست سے ان کی پروفائل کھولیں اور میچ ہونے پر براہ راست چیٹ کریں۔ اب کال کی فہرست میں پتا چلے گا کہ میچ ختم ہو گیا ہے یا فون پر رابطہ نہیں ہو سکا۔
+
+اپ ڈیٹ کی اطلاع اور Android پر اسکرین کی ترتیب بہتر بنائی ہے۔
+
+آپ کے علاقے میں ابھی کم پروفائلز ہوں یا کوئی بھی نہ ہو۔ مفت دیکھتے رہیں اور پریمیم خریدنے سے پہلے مزید لوگوں کے شامل ہونے کا انتظار کریں۔
+</ur>

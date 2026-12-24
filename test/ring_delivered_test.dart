@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silarah/features/calls/call_api.dart';
 import 'package:silarah/features/calls/call_controller.dart';
 import 'package:silarah/features/calls/call_notifications.dart';
+import 'package:silarah/features/calls/call_models.dart';
+import 'package:silarah/l10n/calling_ui_copy.dart';
 
 const _me = 'me';
 
@@ -88,6 +90,45 @@ void main() {
     });
   });
 
+  test('Only a confirmed undelivered missed call gives an offline hint',
+      () async {
+    for (final status in [
+      {'outcome': 'missed', 'delivered': false},
+      {'outcome': 'missed', 'delivered': true},
+      {'outcome': 'missed'},
+      {'outcome': 'unavailable', 'delivered': false},
+      {'outcome': 'declined', 'delivered': false},
+      {'outcome': 'unknown'},
+    ]) {
+      final api = CallApi(
+          invoke: (body) async => body['action'] == 'start'
+              ? {'outcome': 'unavailable', 'request_id': 'q'}
+              : status);
+      final result = await api.start('match');
+      expect(result.unreachable,
+          status['outcome'] == 'missed' && status['delivered'] == false);
+    }
+    final offline =
+        CallApi(invoke: (_) async => throw const SocketException('offline'));
+    expect((await offline.start('match')).outcome, CallStartOutcome.failed);
+    expect((await offline.ringStatus('q')).outcome, 'unknown');
+  });
+
+  test('Call explanations available in every additional language', () {
+    expect(callingUiCopy.length, 9);
+    for (final lang in callingUiCopy.values) {
+      for (final key in [
+        CallEndCopy.unreachable,
+        CallEndCopy.failed,
+        neutralUnavailableCopy,
+        callAccessCopy
+      ]) {
+        expect(lang[key], isNotEmpty);
+      }
+      expect(lang[neutralUnavailableCopy], contains('{name}'));
+    }
+  });
+
   group("the caller's screen", () {
     ({CallController call, void Function(Map<String, dynamic>) reply})
         ringing() {
@@ -101,6 +142,21 @@ void main() {
         ..ringEndsAt = DateTime.now().add(const Duration(seconds: 30));
       return (call: call, reply: (value) => next = value);
     }
+
+    testWidgets(
+        'A late delivery or network failure at expiry cannot falsely label the other phone offline',
+        (tester) async {
+      for (final status in ['missed', 'unknown']) {
+        final (:call, :reply) = ringing();
+        call.ringEndsAt = DateTime.now().subtract(const Duration(seconds: 5));
+        reply({'outcome': status, 'delivered': status == 'missed'});
+        call.nudge('r1');
+        await tester.pump();
+        expect(call.endedCopy,
+            status == 'missed' ? CallEndCopy.notAnswered : CallEndCopy.failed);
+        await tester.pump(const Duration(seconds: 6));
+      }
+    });
 
     testWidgets(
         '"Calling…" until the ring reaches the other phone, then "Ringing…"',
@@ -124,8 +180,10 @@ void main() {
       call.nudge('r1');
       await tester.pump();
       expect(call.endedCopy, CallEndCopy.unreachable);
-      await tester
-          .pump(const Duration(seconds: 3)); // "Call ended" goes after 2 s
+      await tester.pump(const Duration(seconds: 3));
+      expect(call.phase, CallPhase.ended);
+      await tester.pump(const Duration(seconds: 3));
+      expect(call.phase, CallPhase.idle);
     });
 
     testWidgets(

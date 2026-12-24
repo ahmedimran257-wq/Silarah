@@ -90,6 +90,8 @@ class SilarahBottomNav extends StatelessWidget {
                   child: SizedBox(
                     height: 68,
                     child: Row(
+                      // Keep the entire tab tappable regardless of label height.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (final tab in tabs)
                           Expanded(

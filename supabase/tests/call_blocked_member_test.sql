@@ -72,8 +72,6 @@ END $$;
 
 DO $$
 BEGIN
-  DELETE FROM private.call_jobs;
-  DELETE FROM private.call_requests;
   UPDATE private.call_settings SET calls_enabled = true, monthly_cap_minutes = 100000,
     auto_cap_minutes = NULL, auto_cap_at = NULL, calling_consent_version = NULL;
 END $$;
@@ -99,6 +97,12 @@ BEGIN
   PERFORM pg_temp.ok('before the block: her name and id in his Calls tab',
     r->0->>'other_first_name' = 'Sana' AND (r->0->>'other_user_id')::uuid = w1, (r->0)::text);
 
+  r := pg_temp.usr(m1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+  PERFORM pg_temp.ok('active match allows call back', (r->>'match_active')::boolean
+    AND r->>'outcome' = 'answered' AND NOT (r ? 'reason'), r::text);
+  PERFORM pg_temp.ok('no anonymous history access', NOT has_function_privilege('anon',
+    'public.get_my_call_log_v2(text,text,timestamptz,uuid,integer,uuid)', 'execute'));
+
   -- She blocks him.
   INSERT INTO public.blocks(blocker_id, blocked_id) VALUES (w1, m1);
   r := pg_temp.usr(m1, 'SELECT jsonb_agg(to_jsonb(l)) FROM public.get_my_call_log() l');
@@ -116,6 +120,34 @@ BEGIN
     (r->0->>'member_unavailable')::boolean AND r->0->>'other_user_id' IS NULL, (r->0)::text);
   r := pg_temp.svc(format('SELECT public.call_service_missed_push(%L)', rid));
   PERFORM pg_temp.ok('no missed-call notification across a block', NOT (r->>'send')::boolean, r::text);
+  r := pg_temp.usr(m1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+  PERFORM pg_temp.ok('blocked peers stay masked and cannot call', NOT (r->>'match_active')::boolean
+    AND (r->>'member_unavailable')::boolean AND r->>'other_user_id' IS NULL, r::text);
+  DELETE FROM public.blocks WHERE blocker_id = w1 AND blocked_id = m1;
+  -- Exercise terminal signals on the same synthetic request in isolation.
+  BEGIN
+    DELETE FROM private.call_sessions WHERE request_id = rid;
+    UPDATE private.call_requests SET status = 'missed', reason = 'timeout', delivered_at = NULL
+    WHERE id = rid;
+    r := pg_temp.usr(m1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+    PERFORM pg_temp.ok('no delivery confirmation', r->>'outcome' = 'unreachable', r::text);
+    r := pg_temp.usr(w1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+    PERFORM pg_temp.ok('recipient still sees missed', r->>'outcome' = 'missed', r::text);
+    UPDATE private.call_requests SET delivered_at = now() WHERE id = rid;
+    r := pg_temp.usr(m1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+    PERFORM pg_temp.ok('delivered timeout is no answer', r->>'outcome' = 'no_answer', r::text);
+    UPDATE private.call_requests SET reason = 'no_device', delivered_at = NULL WHERE id = rid;
+    r := pg_temp.usr(m1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+    PERFORM pg_temp.ok('unreachable device', r->>'outcome' = 'unreachable', r::text);
+    UPDATE private.call_requests SET status = 'declined', reason = 'declined' WHERE id = rid;
+    r := pg_temp.usr(m1, 'SELECT to_jsonb(l) FROM public.get_my_call_log_v2() l');
+    PERFORM pg_temp.ok('decline stays private', r->>'outcome' = 'no_answer', r::text);
+    UPDATE public.matches SET status = 'closed' WHERE id = k;
+    r := pg_temp.usr(m1, format('SELECT to_jsonb(l) FROM public.get_my_call_log_v2(p_other_user_id => %L) l', w1));
+    PERFORM pg_temp.ok('ended match keeps history only', NOT (r->>'match_active')::boolean
+      AND NOT (r->>'member_unavailable')::boolean AND (r->>'match_id')::uuid = k, r::text);
+  END;
+
 END $$;
 
 SELECT '1..' || count(*) FROM t_results;

@@ -10,15 +10,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silarah/core/cubits/chat/chat_cubit.dart';
 import 'package:silarah/core/cubits/interests/interests_cubit.dart';
 import 'package:silarah/core/router/home_tab.dart';
 import 'package:silarah/core/theme/app_colors.dart';
+import 'package:silarah/core/widgets/buttons/silarah_pressable.dart';
 import 'package:silarah/features/calls/call_api.dart';
 import 'package:silarah/features/calls/call_controller.dart';
 import 'package:silarah/features/calls/call_log.dart';
 import 'package:silarah/features/calls/call_log_controller.dart';
+import 'package:silarah/features/calls/call_time_format.dart';
 import 'package:silarah/features/calls/calling_rules.dart';
 import 'package:silarah/features/calls/calls_hub.dart';
 import 'package:silarah/features/calls/screens/calls_tab_screen.dart';
@@ -62,6 +65,7 @@ Map<String, Object?> _row(
   int? talk,
   int? used,
   bool unavailable = false,
+  bool active = true,
   bool unseen = false,
 }) =>
     {
@@ -72,6 +76,7 @@ Map<String, Object?> _row(
       'talk_seconds': talk,
       'minutes_used': used,
       'match_id': 'm-$other',
+      'match_active': active,
       'other_user_id': unavailable ? null : other,
       'other_first_name': unavailable ? 'Silarah member' : name,
       'other_last_name': unavailable ? '' : 'A',
@@ -112,6 +117,57 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets(
+      'Ended call keeps history and removal but no call by tap or swipe',
+      (tester) async {
+    var callbacks = 0, opens = 0;
+    final ended =
+        CallLogEntry.fromJson(_row('old', DateTime.now(), active: false))!;
+    expect(ended.canCallBack, isFalse);
+    await tester.pumpWidget(_app(CallRowTile(
+        row: CallLogRow([ended]),
+        photoUrl: null,
+        onOpen: () => opens++,
+        onCallBack: () => callbacks++,
+        onRemove: () => fail('unexpected remove'))));
+    expect(find.text('Match ended'), findsOneWidget);
+    expect(find.byIcon(Icons.phone_disabled_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.call_outlined), findsNothing);
+    expect(tester.widget<Dismissible>(find.byType(Dismissible)).direction,
+        DismissDirection.endToStart);
+    await tester.tap(find.byIcon(Icons.phone_disabled_outlined));
+    await tester.pumpAndSettle();
+    expect(callbacks, 0);
+    expect(opens, 1);
+  });
+
+  testWidgets(
+      'Only active history allows callback and undelivered calls explain why',
+      (tester) async {
+    var callbacks = 0;
+    final entry = CallLogEntry.fromJson(_row('active', DateTime.now(),
+        direction: 'outgoing', outcome: 'unreachable'))!;
+    expect(entry.canCallBack, isTrue);
+    await tester.pumpWidget(_app(CallRowTile(
+        row: CallLogRow([entry]),
+        photoUrl: null,
+        onOpen: () => fail('unexpected details'),
+        onCallBack: () => callbacks++,
+        onRemove: () => fail('unexpected remove'))));
+    expect(find.textContaining('may be offline'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.call_outlined));
+    await tester.pumpAndSettle();
+    expect(callbacks, 1);
+    for (final row in [
+      _row('masked', DateTime.now(), unavailable: true, active: false),
+      _row('missing', DateTime.now())..remove('match_active')
+    ]) {
+      final restricted = CallLogEntry.fromJson(row)!;
+      expect(restricted.canCallBack, isFalse);
+      expect(restricted.matchEnded, isFalse);
+    }
+  });
+
   group('tabs by name (12.5)', () {
     test('names and the old numbers both open the right tab', () {
       expect(HomeTab.parse('calls'), HomeTab.calls);
@@ -147,6 +203,28 @@ void main() {
           context.uiCopyWith(
               'You can call again after {time}.', {'time': '10:30 AM'}),
           contains(isolateBidi('10:30 AM')));
+    });
+
+    testWidgets('all app languages distinguish morning and evening calls',
+        (tester) async {
+      for (final locale in _locales) {
+        final context = await contextFor(tester, locale);
+        final morning = DateTime(2026, 11, 24, 10, 30);
+        final evening = DateTime(2026, 11, 24, 22, 30);
+        for (final at in [morning, evening]) {
+          final expected = locale == 'ur' || locale == 'en'
+              ? (at.hour < 12 ? '10:30 AM' : '10:30 PM')
+              : DateFormat.jm(locale).format(at);
+          expect(callClock(locale).format(at), expected, reason: locale);
+          expect(callDateAndTime(locale, at), endsWith(expected),
+              reason: locale);
+          expect(planTimeLabel(context, at, morning), contains(expected),
+              reason: locale);
+        }
+        expect(callClock(locale).format(morning),
+            isNot(callClock(locale).format(evening)),
+            reason: locale);
+      }
     });
 
     testWidgets('left-to-right copy is unchanged', (tester) async {
@@ -524,6 +602,7 @@ void main() {
   group('bottom bar', () {
     for (final code in _locales) {
       testWidgets('five tabs fit 360 dp ($code)', (tester) async {
+        final picked = <HomeTab>[];
         tester.view.physicalSize = const Size(360, 720);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -538,7 +617,7 @@ void main() {
               child: SilarahBottomNav(
                 tabs: HomeTab.values,
                 current: HomeTab.calls,
-                onTabSelected: (_) {},
+                onTabSelected: picked.add,
               ),
             ),
             locale: code,
@@ -547,6 +626,33 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
         expect(find.byIcon(Icons.call_rounded), findsOneWidget);
+
+        // Leave 360 dp usable when a cutout or a three-button navigation
+        // bar appears on a side. Check the entire tap targets, not just icons.
+        tester.view.physicalSize = const Size(412, 720);
+        const insets = FakeViewPadding(left: 32, right: 20, bottom: 48);
+        tester.view.viewPadding = insets;
+        tester.view.padding = insets;
+        await tester.pumpAndSettle();
+        final buttons = find.descendant(
+          of: find.byType(SilarahBottomNav),
+          matching: find.byType(SilarahPressable),
+        );
+        expect(buttons, findsNWidgets(5));
+        for (var i = 0; i < 5; i++) {
+          final target = tester.getRect(buttons.at(i));
+          expect(target.left, greaterThanOrEqualTo(32));
+          expect(target.right, lessThanOrEqualTo(412 - 20));
+          expect(target.bottom, lessThanOrEqualTo(720 - 48));
+          expect(target.shortestSide, greaterThanOrEqualTo(48));
+          // Tap just above the system bar, including in RTL layouts.
+          picked.clear();
+          await tester.tapAt(Offset(target.center.dx, 720 - 48 - 2));
+          await tester.pumpAndSettle();
+          final tab = HomeTab.values[i];
+          expect(picked, tab == HomeTab.calls ? isEmpty : equals([tab]));
+        }
+        expect(tester.takeException(), isNull);
       });
     }
   });
@@ -567,7 +673,7 @@ void main() {
         rpc: (name, params) => loading
             ? never.future
             : Future.value(switch (name) {
-                'get_my_call_log' => rows,
+                'get_my_call_log_v2' => rows,
                 'get_my_call_plans' => const [],
                 _ => null,
               }),

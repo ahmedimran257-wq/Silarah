@@ -882,6 +882,7 @@ class _ChatScreenState extends State<ChatScreen>
           resizeToAvoidBottomInset: true,
           backgroundColor: AppColors.obsidianNight,
           appBar: _ChatAppBar(
+            textScaler: MediaQuery.textScalerOf(context),
             displayName: conv.displayName,
             firstName: conv.matchName,
             photoUrl: conv.photoUrl,
@@ -1650,6 +1651,7 @@ class _ChatAccessGate extends StatelessWidget {
 
 class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _ChatAppBar({
+    required this.textScaler,
     required this.displayName,
     required this.firstName,
     required this.photoUrl,
@@ -1677,14 +1679,17 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onBack;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => Size.fromHeight(
+      16 + 48 * (textScaler.scale(16) / 16).clamp(1.0, double.infinity));
+
+  final TextScaler textScaler;
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Container(
-      height: 64 + MediaQuery.of(context).padding.top,
+      height: preferredSize.height + MediaQuery.of(context).padding.top,
       padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
       decoration: BoxDecoration(
         color: AppColors.obsidianNight,
@@ -1750,7 +1755,9 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         UiText(displayName,
-                            style: AppTypography.bodyMedium, maxLines: 1),
+                            style: AppTypography.bodyMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
                         AnimatedSwitcher(
                           duration: reduceMotion
                               ? Duration.zero
@@ -1778,6 +1785,8 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                                     ? context.uiTyping(firstName)
                                     : 'Private conversation',
                             key: ValueKey('${isClosed}_$isTyping'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTypography.caption.copyWith(
                               fontSize: 11,
                               color: isClosed

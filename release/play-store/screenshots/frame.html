@@ -1,74 +1,71 @@
 <!doctype html>
-<!--
-  Silarah Play Store phone screenshot frame (1080 x 1920).
-  The shot is chosen by the URL hash, e.g. frame.html#1.
-  Render: release/play-store/screenshots/render_screenshots.sh
-  Members shown in raw/ are illustrated demo profiles, not real people.
--->
-<html>
-<head>
+<html lang="en">
 <meta charset="utf-8">
+<title>Silarah — Google Play phone gallery</title>
 <style>
-  @font-face { font-family: Playfair; src: url('../../../assets/fonts/PlayfairDisplay.ttf'); }
-  @font-face { font-family: Playfair; font-style: italic; src: url('../../../assets/fonts/PlayfairDisplay-Italic.ttf'); }
-  @font-face { font-family: Inter; src: url('../../../assets/fonts/Inter.ttf'); }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; }
-  body {
-    position: relative; font-family: Inter, sans-serif; color: #18211C;
-    background: radial-gradient(ellipse 90% 60% at 50% 30%, #FFFDF8 0%, #F7F3EA 55%, #EFE8DA 100%);
-  }
-  /* Faint khatam lattice behind everything. */
-  body::before {
-    content: ""; position: absolute; inset: 0; opacity: 0.21;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%23D9C9A8' stroke-width='1'%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Crect x='18' y='18' width='36' height='36' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 38%);
-            mask-image: linear-gradient(to bottom, #000 0%, transparent 38%);
-  }
-  body { color:#113c33; text-align:center; background: radial-gradient(ellipse at top,#fffef8,#f1ebda); }
-  body.dark { color:#fff9e8; background:radial-gradient(ellipse at 50% 94%,#236758,#0b392f 72%,#0c302a); }
-  body.dark::before { opacity:.09; }
-  header { position:relative; margin:0 auto; padding-top:57px; }
-  .brand { font:600 33px Inter; text-transform:uppercase; letter-spacing:.21em; display:flex; align-items:center; justify-content:center; gap:24px; }
-  .brand::before,.brand::after { content:''; width:95px; height:2px; background:#bb9455; }
-  h1 { font:560 98px/1.06 Playfair; letter-spacing:-2.3px; margin:35px auto 23px; }
-  em { font-weight:500; color:#176653; }
-  .dark em { color:#f4d297; }
-  p { font:450 30px/1.28 Inter; }
-  section { position:absolute; top:467px; left:50%; transform:translateX(-50%); border-radius:62px; overflow:hidden; box-shadow:0 40px 80px -20px #06281e55,0 6px 22px #00221224; background:#f7f3ea; }
-  img { display:block; width:100%; }
-  .screen { border:12px solid #18342f; outline:2px solid #c4b893; }
-  .card { border-radius:51px; outline:2px solid #eece9555; background:transparent; }
+@font-face{font-family:Display;src:url(../../../assets/fonts/PlayfairDisplay.ttf);font-weight:400 900}
+@font-face{font-family:Display;src:url(../../../assets/fonts/PlayfairDisplay-Italic.ttf);font-style:italic;font-weight:400 900}
+@font-face{font-family:Inter;src:url(../../../assets/fonts/Inter.ttf);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;width:1080px;height:1920px;overflow:hidden;position:relative;
+  --ink:#fff9e8;--gold:#f7d492;--copy:#fff5dc;--base:#003527;
+  color:var(--ink);background:var(--base);font:500 42px/1.35 Inter}
+body::before{content:"";position:absolute;inset:0;background:url(jasmine.png) center/cover}
+body.paper{--base:#faf2de;--ink:#103f34;--copy:#204c3d;--gold:#935020}
+body.paper::before{opacity:.15;filter:grayscale(1) invert(1);mix-blend-mode:multiply}
+body.rose{--base:#58112e;--ink:#fff9ee;--copy:#ffecdd;--gold:#ffccaa}
+body.rose::before{filter:hue-rotate(219deg) saturate(.7);mix-blend-mode:luminosity;opacity:.7}
+header{position:absolute;left:80px;right:62px;top:40px}
+.brand{display:block;width:260px;height:110px;object-fit:contain;filter:brightness(0) invert(1)}
+.paper .brand{filter:brightness(.4)}
+h1{font:540 113px/1.055 Display;letter-spacing:-3.8px;margin:46px 0 0 -4px}
+i{font-weight:500;color:var(--gold)}
+p{margin:34px 0 0;color:var(--copy);letter-spacing:-1px;font-weight:460}
+.screen{position:absolute;left:50%;transform:translateX(-50%);overflow:hidden;
+  border-radius:52px;box-shadow:0 34px 100px #14080844,0 0 0 4px #f3d79e;
+  background:#f7f4ec}
+.screen img{display:block;width:100%;position:relative}
+.flower{display:none;position:absolute;right:76px;top:50px;width:240px}
+.paper .flower{display:block}
+.garden{display:none;position:absolute;bottom:0;left:0;width:1080px}
+.page1 h1{font-size:124px;margin-top:25px}
+.page1 p{margin-top:27px;font-size:40px}
+.page1 .screen{background:none;box-shadow:none;filter:drop-shadow(0 22px 24px #001c1680)}
+.page2 .garden{display:block;bottom:-313px;mask-image:linear-gradient(transparent,black 19%)}
+.page3 h1{font-size:111px}
+.page3 .screen,.page5 .screen{border-radius:54px 54px 0 0}
+.page4 .screen,.page6 .screen{box-shadow:0 30px 84px #5c34182e,0 0 0 3px #ca9d5f}
+.page7 h1{font-size:106px;margin-top:21px}
+.page7 p{font-size:40px;margin-top:27px}
+.page8 .screen{border-radius:42px}
 </style>
-</head>
-<body>
-<header><div class="brand">Silarah</div><h1></h1><p></p></header>
-<section><img alt=""></section>
-<script>
-  // Captures use only fictional profiles. Trim the Android status bar on older screens.
-  const shots = [
-    ['discover_51200', 'Find a rishta', 'across India', 'Browse at your own pace, with no daily limit.', 778, 0, true, true],
-    ['questions_51200', 'Talk about life', 'before nikah', 'Choose which answers to share with a match.', 648, 0],
-    ['filters_50700', 'Narrow your search', 'to what matters', 'Use every filter and save searches for free.', 695, 184, true],
-    ['private_51200', 'Choose who sees', 'your photos', 'Keep photos private until you accept an interest.', 778, 0, false, true],
-    ['wali_on', 'Invite a wali', 'into your chats', 'Give your guardian the option to reply.', 780, 80, true],
-    ['incoming_mariam', 'Keep your number', 'private', 'Start a voice call with Premium and call minutes.', 676, 63],
-    ['bio_51200', 'Tell your story', 'in your own words', 'A few prompts help you write a short bio.', 934, 245, true],
-    ['biodata_51200', 'Share only what', 'you choose', 'Pick details for a family biodata PDF.', 710, 0]
-  ];
-  const [name, first, second, detail, width, offset, dark, card] = shots[Number(location.hash.slice(1) || 1)-1];
-  document.body.classList.toggle('dark', !!dark);
-  const title = document.querySelector('h1');
-  title.innerHTML = first + '<br><em>' + second + '</em>';
-  if (first.length >= 17) title.style.letterSpacing = '-3.6px';
-  document.querySelector('p').textContent = detail;
-  const frame = document.querySelector('section');
-  frame.className = card ? 'card' : 'screen';
-  frame.style.width = width + 'px';
-  if (!card) frame.style.maxHeight = '1390px';
-  const image = document.querySelector('img');
-  image.style.marginTop = -offset + 'px';
-  image.src = 'raw/' + name + '.png';
+<img class="garden" src="../../../site/assets/nikah-garden-1120.webp" alt="">
+<img class="flower" src="../../../site/assets/jasmine-507.svg" alt="">
+<header>
+  <img class="brand" src="../../../site/assets/silarah-wordmark-v2.png" alt="Silarah">
+  <h1></h1><p></p>
+</header>
+<div class="screen"><img alt="Fictional Silarah demonstration"></div>
+<script type="module">
+// Captures are unmodified app UI. Frame dimensions and crops are in CSS pixels.
+const pages = [
+  ['', 'Find a rishta', 'across India', 'Browse Muslim profiles for free.', 'discover_51600', 742, 564, 0, 1320],
+  ['paper', 'Your photos,', 'your choice', 'Show photos only to matches or<br>approve each request yourself.', 'privacy', 920, 637, 696, 715],
+  ['rose', 'Find what', 'matters to you', 'Filter by location, faith and marriage<br>plans. All search filters are free.', 'filters_50700', 920, 657, 294, 1263],
+  ['paper', 'Chat after', 'mutual interest', 'Women message for free. Men need<br>Premium to send messages.', 'chat_mariam', 934, 651, 89, 1206],
+  ['', 'Talk about life', 'before nikah', 'Compare answers about family,<br>faith and money with your match.', 'questions_51200', 901, 664, 0, 1256],
+  ['paper', 'Invite', 'your wali', 'Choose a guardian to follow your<br>chats. You decide if they can reply.', 'wali_on', 956, 659, 312, 1154],
+  ['', 'Call without', 'sharing numbers', 'Start a voice call with Premium<br>and available call minutes.', 'incoming_mariam', 608, 598, 58, 1274],
+  ['rose', 'Biodata for', 'your family', 'Choose which details to include,<br>then print or save a PDF.', 'biodata_51200', 792, 636, 0, 1232]
+];
+const index = Number(location.hash.slice(1) || 1);
+const [theme,lead,accent,caption,file,width,y,offset,height] = pages[index-1];
+document.body.className = 'page'+index+' '+theme;
+document.querySelector('h1').innerHTML=lead+'<br><i>'+accent+'</i>';
+document.querySelector('p').innerHTML=caption;
+const frame = document.querySelector('.screen');
+Object.assign(frame.style,{width:width+'px',top:y+'px',height:height+'px'});
+frame.firstElementChild.src = 'raw/'+file+'.png';
+frame.firstElementChild.style.top=-offset+'px';
 </script>
-</body>
 </html>

@@ -109,7 +109,7 @@ void main() {
       RegExp(r'uses:\s+\S+@[0-9a-f]{40}').allMatches(workflow).length,
       greaterThanOrEqualTo(6),
     );
-    expect(workflow, contains('flutter-version: "3.41.4"'));
+    expect(workflow, contains('flutter-version: "3.44.9"'));
     expect(workflow, contains('deno-version: "2.8.1"'));
     expect(workflow, contains('version: "2.110.0"'));
     expect(workflow, isNot(contains('version: latest')));

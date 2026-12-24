@@ -2,6 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:silarah/core/cubits/interests/interests_cubit.dart';
+import 'package:silarah/core/cubits/interests/interests_state.dart';
+import 'package:silarah/features/home/screens/interests_screen.dart';
 import 'package:silarah/core/cubits/chat/chat_cubit.dart';
 import 'package:silarah/core/cubits/chat/chat_state.dart';
 import 'package:silarah/core/models/discovery_profile.dart';
@@ -166,7 +170,126 @@ Future<(_TestChatCubit, _RecordingNavigatorObserver)> _discover(
   return (cubit, observer);
 }
 
+class _TestInterests extends InterestsCubit {
+  void seed(
+      {required bool active, InterestStatus status = InterestStatus.accepted}) {
+    final entry = InterestEntry(
+        id: 'interest-1',
+        profile: _profile,
+        timeAgo: '2h',
+        createdAt: DateTime.now(),
+        sentAt: DateTime.now(),
+        status: status);
+    emit(InterestsState(
+        sent: [entry],
+        received: [entry],
+        dailyLimit: 10,
+        interestsSentToday: 1,
+        matches: active ? [entry] : []));
+  }
+}
+
+Future<(_TestInterests, _TestChatCubit)> _sent(WidgetTester tester,
+    {bool active = true,
+    InterestStatus status = InterestStatus.accepted,
+    Locale locale = const Locale('en'),
+    double scale = 1}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(360, 800);
+  addTearDown(tester.view.reset);
+  final interests = _TestInterests()..seed(active: active, status: status);
+  final chat = _TestChatCubit()..seed(_thread([_row(0)]));
+  final router = GoRouter(routes: [
+    GoRoute(
+        path: '/', builder: (_, __) => const Scaffold(body: InterestsScreen())),
+    GoRoute(
+        path: '/profile/:id',
+        builder: (_, state) =>
+            Scaffold(body: Text(state.pathParameters['id']!))),
+  ]);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    router.dispose();
+    await interests.close();
+    await chat.close();
+  });
+  await tester.pumpWidget(MultiBlocProvider(
+      providers: [
+        BlocProvider<InterestsCubit>.value(value: interests),
+        BlocProvider<ChatCubit>.value(value: chat),
+      ],
+      child: MaterialApp.router(
+          routerConfig: router,
+          locale: locale,
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(Tab).last);
+  await tester.pumpAndSettle();
+  return (interests, chat);
+}
+
 void main() {
+  testWidgets(
+      'Sent opens exactly one profile or one checked chat and returns to Sent',
+      (tester) async {
+    final (interests, chat) = await _sent(tester);
+    final profile = find.textContaining('Amina').hitTestable();
+    await tester.tap(profile);
+    await tester.tap(profile);
+    await tester.pumpAndSettle();
+    expect(find.text(_profile.id), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final action = find.byIcon(Icons.chat_bubble_outline_rounded).hitTestable();
+    expect(action, findsOneWidget);
+    final access = Completer<ChatAccessDecision>();
+    chat.accessResult = access.future;
+    await tester.tap(action);
+    await tester.pump();
+    await tester.tap(action);
+    await tester.pump();
+    expect(chat.accessChecks, 1);
+    access.complete(const ChatAccessDecision(ChatAccessReason.allowed));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(chat.activatedConversations, [_conversationId]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(action, findsOneWidget);
+    interests.seed(active: false);
+    await tester.pumpAndSettle();
+    expect(action, findsNothing);
+    expect(profile, findsOneWidget);
+  });
+
+  testWidgets('Sent pending opens profile without withdrawing or messaging',
+      (tester) async {
+    final (_, chat) =
+        await _sent(tester, active: false, status: InterestStatus.pending);
+    expect(find.byIcon(Icons.chat_bubble_outline_rounded).hitTestable(),
+        findsNothing);
+    expect(find.text('Withdraw').hitTestable(), findsOneWidget);
+    await tester.tap(find.textContaining('Amina').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text(_profile.id), findsOneWidget);
+    expect(chat.accessChecks, 0);
+  });
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets(
+        'Sent actions stay usable with large text in ${locale.languageCode}',
+        (tester) async {
+      await _sent(tester, locale: locale, scale: 1.5);
+      expect(find.byIcon(Icons.chat_bubble_outline_rounded).hitTestable(),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final taps in [1, 2, 5]) {
     testWidgets('Discovery Open Chat $taps taps need one Back, then reopen',
         (tester) async {

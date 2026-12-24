@@ -14,6 +14,7 @@ import '../../home/screens/paywall_gate_screen.dart';
 import '../call_api.dart';
 import '../call_controller.dart';
 import '../call_models.dart';
+import '../call_time_format.dart';
 import 'call_microphone_gate.dart';
 import 'call_minutes_sheet.dart';
 import 'calling_guide_sheet.dart';
@@ -81,7 +82,7 @@ void _explainLimit(BuildContext context, String name, DateTime? retryAfter) {
   final limit = CallsHub.instance.rules.value?.unansweredCallLimit;
   final time = retryAfter == null
       ? null
-      : DateFormat.jm(Localizations.localeOf(context).toLanguageTag())
+      : callClock(Localizations.localeOf(context).toLanguageTag())
           .format(retryAfter.toLocal());
   final first = limit == null
       ? context.uiCopyWith(
@@ -118,7 +119,7 @@ String quietHoursCopy(BuildContext context, String name, DateTime quietUntil,
   // The phone's own time format, 12 or 24 hours.
   final time = (MediaQuery.alwaysUse24HourFormatOf(context)
           ? DateFormat.Hm(locale)
-          : DateFormat.jm(locale))
+          : callClock(locale))
       .format(until);
   final sameDay = until.year == today.year &&
       until.month == today.month &&
@@ -153,7 +154,7 @@ Future<void> startCallFromChat(
     return;
   }
   if (state.reason == 'not_allowed' || state.reason == 'account_restricted') {
-    _snack(context, context.uiCopy("You can't call in this chat."));
+    _snack(context, context.uiCopy(callAccessCopy));
     return;
   }
   await placeCall(
@@ -223,9 +224,11 @@ Future<void> _placeCall(
       final quietUntil = result.quietUntil;
       _snack(
         context,
-        quietUntil == null
-            ? context.uiCopyWith(neutralUnavailableCopy, {'name': name})
-            : quietHoursCopy(context, name, quietUntil),
+        result.unreachable
+            ? context.uiCopy(CallEndCopy.unreachable)
+            : quietUntil == null
+                ? context.uiCopyWith(neutralUnavailableCopy, {'name': name})
+                : quietHoursCopy(context, name, quietUntil),
       );
       onUnavailable?.call();
     case CallStartOutcome.premiumRequired:
@@ -242,14 +245,15 @@ Future<void> _placeCall(
     case CallStartOutcome.busySelf:
       _snack(context, context.uiCopy("You're already in a call."));
     case CallStartOutcome.notAllowed:
-      _snack(context, context.uiCopy("You can't call in this chat."));
+      onUnavailable?.call();
+      _snack(context, context.uiCopy(callAccessCopy));
     case CallStartOutcome.rateLimited:
       _snack(
           context, context.uiCopy('Too many calls. Please try again later.'));
     case CallStartOutcome.consentRequired:
       _snack(context, context.uiCopy(callingTermsCopy));
     case CallStartOutcome.failed:
-      _snack(context, context.uiCopy('Call failed. Please try again.'));
+      _snack(context, context.uiCopy(CallEndCopy.failed));
   }
 }
 
@@ -360,7 +364,7 @@ class ChatCallTile extends StatelessWidget {
     final missedForMe = !event.outgoing &&
         (event.outcome == CallEventOutcome.missed ||
             event.outcome == CallEventOutcome.declined);
-    final time = DateFormat.jm(Localizations.localeOf(context).toLanguageTag())
+    final time = callClock(Localizations.localeOf(context).toLanguageTag())
         .format(event.createdAt);
     final String title;
     if (event.outcome == CallEventOutcome.answered) {

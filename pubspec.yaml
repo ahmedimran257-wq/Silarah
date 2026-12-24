@@ -1,10 +1,12 @@
 name: silarah
 description: "Silarah - Premium Muslim Matrimony App"
 publish_to: 'none'
-version: 1.2.3+51500
+version: 1.2.4+51600
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
+  # The Android embedding must guard legacy bar colours on Android 15+.
+  flutter: '>=3.44.9'
 
 dependencies:
   crypto: ^3.0.7                 # Verifies bundled moderation model integrity

@@ -94,5 +94,8 @@ if (-not (Test-Path -LiteralPath $bundle)) {
     throw "Release bundle was not found at $bundle."
 }
 
+& python 'tool/verify_android_optimization.py' $bundle
+if ($LASTEXITCODE -ne 0) { throw 'Android optimization verification failed.' }
+
 Write-Host "Release bundle: $bundle"
 Write-Host "Dart symbols: $symbolDirectory"

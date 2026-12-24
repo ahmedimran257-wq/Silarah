@@ -29,6 +29,7 @@ class CallLogController extends ChangeNotifier {
       ProfilePhotoService.instance.getAuthorizedPhotoUrls(ownerUserIds: ids);
 
   final CallApi _api;
+  CallApi get api => _api;
   final PhotoLoader _photos;
   final DateTime Function() _now;
   final int pageSize;

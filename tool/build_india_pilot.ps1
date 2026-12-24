@@ -2,6 +2,7 @@ param(
   [string]$Defines = "$env:USERPROFILE\silarah\config\staging-device.local.json",
   [switch]$DayPassPreview,
   [switch]$DayPassLicenseTest,
+  [switch]$BuildRingTest,
   [string]$SdkConfig = 'config/dev.local.json'
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +22,7 @@ try {
   if ($google.client.Count -ne 1 -or $google.project_info.project_id -ne $config.FIREBASE_PROJECT_ID -or
       $google.client[0].client_info.mobilesdk_app_id -ne $config.FIREBASE_ANDROID_APP_ID) {throw 'Unexpected Firebase configuration'}
   if ($DayPassLicenseTest) {
+    if ($BuildRingTest) {throw 'The ring test requires the separate staging package'}
     if ($DayPassPreview) {throw 'License testing cannot use preview prices'}
     if ($google.client[0].client_info.android_client_info.package_name -cne 'com.silarah.app') {throw 'Play package mismatch'}
     & "$PSScriptRoot/verify_revenuecat_play_offering.ps1" -Config $SdkConfig -DayPassQA
@@ -47,6 +49,10 @@ try {
   }
   flutter build apk --debug --no-pub --split-per-abi --target-platform android-arm64 "--dart-define-from-file=$Defines" --dart-define=SILARAH_INDIA_PILOT=true "--dart-define=SILARAH_MEMBER_STAGING_REF=$stagingSupabaseRef" --dart-define=REVENUECAT_ANDROID_KEY= --dart-define=REVENUECAT_TEST_KEY= @previewOptions
   if ($LASTEXITCODE -ne 0) {throw 'Staging APK build failed'}
+  if ($BuildRingTest) {
+    & ./android/gradlew.bat -p android :app:assembleDebugAndroidTest -Ptarget-platform=android-arm64 -Psplit-per-abi=true
+    if ($LASTEXITCODE -ne 0) {throw 'Staging ring instrumentation build failed'}
+  }
 } finally {
   if ($created) {Remove-Item -LiteralPath $local}
   $env:SILARAH_QA_PACKAGE=$old

@@ -635,6 +635,7 @@ class _SilarahAppState extends State<SilarahApp> with WidgetsBindingObserver {
         unawaited(_interestsCubit.refreshIfChanged(forceCheck: true));
       }
       if (item.type == 'match_ended') {
+        CallController.historyChanged();
         unawaited(_chatCubit.refreshIfChanged(forceCheck: true));
         unawaited(_interestsCubit.refreshIfChanged(forceCheck: true));
         unawaited(_discoveryFeedCubit.refreshIfChanged(forceCheck: true));

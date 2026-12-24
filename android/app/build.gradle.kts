@@ -59,12 +59,9 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         applicationId = "com.silarah.app"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
@@ -103,6 +100,9 @@ android {
         }
         release {
             signingConfig = signingConfigs.getByName("release")
+            // AGP 9 runs resource shrinking inside R8 when both are enabled.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -112,6 +112,12 @@ android {
                 nativeSymbolUploadEnabled = uploadCrashlyticsSymbols.get()
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
@@ -180,9 +186,12 @@ tasks.matching { it.name == "compileReleaseJavaWithJavac" }.configureEach {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    // WindowCompat.enableEdgeToEdge (MainActivity) first shipped in 1.17.0.
     implementation("androidx.core:core:1.17.0")
     implementation("com.google.android.play:app-update:2.1.0")
+    // Flutter's integration_test also puts the runner on debugRuntimeClasspath.
+    // Both APKs must resolve the same version on AGP 9.
+    debugImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
 
 flutter {

@@ -1,6 +1,7 @@
 // SILARAH Design DNA — ThemeData
 // Complete palette identities. Zero Material widgets allowed to
 // show through — every component uses SILARAH's design language.
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_dimensions.dart';

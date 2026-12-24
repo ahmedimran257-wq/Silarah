@@ -20,8 +20,10 @@ import '../../home/screens/chat_screen.dart';
 import '../../home/screens/paywall_gate_screen.dart';
 import '../../home/widgets/report_bottom_sheet.dart';
 import '../call_api.dart';
+import '../call_controller.dart' show CallController;
 import '../call_log.dart';
 import '../call_models.dart';
+import '../call_time_format.dart';
 import '../calling_rules.dart';
 import '../calls_hub.dart';
 import 'calls_tab_widgets.dart';
@@ -62,7 +64,13 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   bool _loading = true;
   bool _saving = false;
 
-  CallLogEntry get _entry => widget.row.latest;
+  CallLogEntry? _fresh;
+  CallLogEntry get _entry => _fresh ?? widget.row.latest;
+  bool get _canContact =>
+      !_loading &&
+      _entry.canCallBack &&
+      _prefs?.reason != 'not_allowed' &&
+      _prefs?.reason != 'account_restricted';
   bool get _available =>
       !_entry.memberUnavailable && _entry.otherUserId != null;
   String get _name => _entry.memberUnavailable
@@ -72,6 +80,20 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   @override
   void initState() {
     super.initState();
+    CallController.historyVersion.addListener(_historyChanged);
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    CallController.historyVersion.removeListener(_historyChanged);
+    super.dispose();
+  }
+
+  int _generation = 0;
+  void _historyChanged() {
+    if (!mounted || !_available) return;
+    setState(() => _loading = true);
     unawaited(_load());
   }
 
@@ -80,18 +102,26 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
       setState(() => _loading = false);
       return;
     }
+    final generation = ++_generation;
     final matchId = _entry.matchId;
     final results = await Future.wait<Object?>([
       widget.api
           .log(otherUserId: _entry.otherUserId, limit: 100)
           .then<Object?>((value) => value, onError: (_) => null),
-      if (matchId != null) widget.api.chatState(matchId),
+      if (_entry.canCallBack && matchId != null) widget.api.chatState(matchId),
     ]);
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     setState(() {
       final attempts = results.first;
       if (attempts is List<CallLogEntry> && attempts.isNotEmpty) {
         _attempts = attempts;
+        // Refresh the exact request (or the same match), never a new match
+        // with the same person. A masked row must replace stale identity.
+        _fresh = attempts
+                .where((a) => a.requestId == widget.row.latest.requestId)
+                .firstOrNull ??
+            attempts.where((a) => a.matchId == matchId).firstOrNull ??
+            _fresh;
       }
       if (results.length > 1 && results[1] is ChatCallState) {
         _prefs = results[1] as ChatCallState;
@@ -103,7 +133,7 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   Future<void> _setPrefs({bool? muted, bool? blocked}) async {
     final matchId = _entry.matchId;
     final prefs = _prefs;
-    if (matchId == null || prefs == null || _saving) return;
+    if (!_canContact || matchId == null || prefs == null || _saving) return;
     setState(() => _saving = true);
     final ok = await widget.api.setChatPrefs(
       matchId,
@@ -126,7 +156,7 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
 
   Future<void> _callBack() async {
     final matchId = _entry.matchId;
-    if (matchId == null) return;
+    if (!_canContact || matchId == null) return;
     final navigator = Navigator.of(context);
     navigator.pop(CallDetailsResult.changed);
     await placeCall(
@@ -141,12 +171,12 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   /// Opens the chat; [draft] waits in the message box for the member to send.
   Future<void> _message({String? draft}) async {
     final matchId = _entry.matchId;
-    if (matchId == null) return;
+    if (!_canContact || matchId == null) return;
     final router = GoRouter.of(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final access = await context.read<ChatCubit>().checkChatAccess(matchId);
-    if (!mounted) return;
+    if (!mounted || !_canContact) return;
     if (access.requiresSubscription) {
       await PaywallGateSheet.show(context);
       return;
@@ -168,7 +198,8 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
   /// (spec 8 and 12.5.9), the same one as the chat's missed-call tile.
   bool get _canAskToCallBack {
     final prefs = _prefs;
-    return prefs != null &&
+    return _canContact &&
+        prefs != null &&
         prefs.iAmFemale &&
         !prefs.iAmPremium &&
         _entry.missedByMe;
@@ -187,7 +218,7 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
 
   Future<void> _plan() async {
     final matchId = _entry.matchId;
-    if (matchId == null) return;
+    if (!_canContact || matchId == null) return;
     final planned = await showPlanCallSheet(context,
         matchId: matchId, name: _entry.firstName);
     if (planned && mounted) {
@@ -268,7 +299,7 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
               Center(
                 child: CallAvatar(
                   name: _entry.firstName,
-                  photoUrl: widget.photoUrl,
+                  photoUrl: _available ? widget.photoUrl : null,
                   unavailable: _entry.memberUnavailable,
                   size: 76,
                 ),
@@ -285,7 +316,14 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
               const SizedBox(height: AppDimensions.space4),
               UiText.verbatim(summary,
                   textAlign: TextAlign.center, style: AppTypography.caption),
-              if (_available) ...[
+              if (_entry.matchEnded) ...[
+                const SizedBox(height: AppDimensions.space16),
+                Icon(Icons.phone_disabled_outlined, color: AppColors.slateMist),
+                const SizedBox(height: AppDimensions.space4),
+                UiText(context.uiCopy('This match has ended.'),
+                    textAlign: TextAlign.center, style: AppTypography.body),
+              ],
+              if (_canContact) ...[
                 const SizedBox(height: AppDimensions.space20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -318,6 +356,12 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                     onTap: _askToCallBack,
                   ),
                 ],
+              ] else if (_available && !_loading) ...[
+                const SizedBox(height: AppDimensions.space12),
+                CallOutlineButton(
+                    label: 'View profile',
+                    icon: Icons.person_outline_rounded,
+                    onTap: _profile),
               ],
               const SizedBox(height: AppDimensions.space24),
               UiText('Calls',
@@ -342,7 +386,7 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                     ],
                   ),
                 ),
-              if (_available && prefs != null) ...[
+              if (_canContact && prefs != null) ...[
                 const SizedBox(height: AppDimensions.space24),
                 UiText('Safety',
                     style: AppTypography.sectionLabel
@@ -369,6 +413,8 @@ class _CallDetailsSheetState extends State<_CallDetailsSheet> {
                   onChanged: (v) => _setPrefs(blocked: v),
                 ),
                 const SizedBox(height: AppDimensions.space8),
+              ],
+              if (_available) ...[
                 CallOutlineButton(
                     label: 'Report',
                     icon: Icons.flag_outlined,
@@ -457,7 +503,7 @@ class _AttemptRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final missed = entry.missedByMe;
-    final when = DateFormat.yMMMd(locale).add_jm().format(entry.createdAt);
+    final when = callDateAndTime(locale, entry.createdAt);
     final detail = callRowDetail(context, entry);
     return Semantics(
       label: '$detail, $when',
@@ -765,7 +811,7 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                       selected: slot == _slot,
                       button: true,
                       child: SilarahPressable(
-                        semanticLabel: DateFormat.jm(locale).format(slot),
+                        semanticLabel: callClock(locale).format(slot),
                         onTap: () => setState(() => _slot = slot),
                         child: AnimatedContainer(
                           duration: AppDimensions.durationTransition,
@@ -786,7 +832,7 @@ class _PlanCallSheetState extends State<_PlanCallSheet> {
                           ),
                           child: ExcludeSemantics(
                             child: UiText.verbatim(
-                              DateFormat.jm(locale).format(slot),
+                              callClock(locale).format(slot),
                               style: AppTypography.caption.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: slot == _slot

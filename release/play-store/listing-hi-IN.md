@@ -4,7 +4,7 @@ Translation of `listing-en-US.md` for people who search Play in Hindi.
 Same rules: no rankings, no claims the app cannot back, no keyword lists.
 Graphics fall back to the default (English) listing.
 
-Android 1.2.0 (51200), India. Keep release notes and the matching server functionality together.
+Android 1.2.4 (51600), India. Keep release notes and the matching server functionality together.
 
 ## App name (max 30)
 

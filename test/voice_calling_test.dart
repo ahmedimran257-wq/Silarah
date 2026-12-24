@@ -44,7 +44,8 @@ void main() {
     });
 
     test('the caller is told the same neutral words whatever the reason', () {
-      expect(neutralUnavailableCopy, "{name} isn't taking calls right now.");
+      expect(neutralUnavailableCopy,
+          "Couldn't reach {name} right now. Try again later.");
       expect(callingUiCopy['ur']![neutralUnavailableCopy], contains('{name}'));
     });
   });

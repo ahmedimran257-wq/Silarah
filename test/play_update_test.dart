@@ -174,6 +174,74 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+  testWidgets(
+      'temporary store failure retries in the foreground without a restart',
+      (t) async {
+    offered = null;
+    await pump(t);
+    offered = 51600;
+    await t.pump(const Duration(seconds: 11));
+    expect(find.text('Update'), findsNothing);
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(find.text('Update'), findsOneWidget);
+    expect(calls, hasLength(2));
+  });
+
+  testWidgets('returning from Play rechecks even after a recent current result',
+      (t) async {
+    offered = 0;
+    await pump(t);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump(const Duration(minutes: 16));
+    expect(calls, hasLength(1));
+    offered = 51600;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Update'), findsOneWidget);
+    expect(calls, hasLength(2));
+    offered = null;
+    await t.pump(const Duration(minutes: 15));
+    await t.pumpAndSettle();
+    expect(find.text('Update'), findsOneWidget,
+        reason: 'a temporary failure cannot erase an offer');
+  });
+
+  testWidgets('hidden coaching UI waits, then checks when visible', (t) async {
+    await pump(t, visible: false);
+    expect(calls, isEmpty);
+    await pump(t);
+    expect(find.text('Update'), findsOneWidget);
+    expect(calls, hasLength(1));
+  });
+
+  testWidgets(
+      'cancelling Play does not hide the offer for the day or open a second UI',
+      (t) async {
+    bridge.setMockMethodCallHandler(
+        channel, (c) async => c.method == 'availablePlayUpdate' ? 51600 : null);
+    await pump(t);
+    await t.tap(find.text('Update'));
+    await t.pumpAndSettle();
+    expect(find.text('Update'), findsOneWidget);
+    expect(await PlayUpdates.check(), 51600);
+    await t.tap(find.byTooltip('Remind me tomorrow'));
+    await t.pumpAndSettle();
+    expect(await PlayUpdates.check(), isNull);
+  });
+
+  testWidgets('a late Play response cannot undo a dismissal', (t) async {
+    await pump(t);
+    final result = Completer<int>();
+    bridge.setMockMethodCallHandler(channel, (_) => result.future);
+    await t.pump(const Duration(minutes: 15));
+    await t.tap(find.byTooltip('Remind me tomorrow'));
+    await t.pump();
+    result.complete(51301);
+    await t.pumpAndSettle();
+    expect(find.text('Update'), findsNothing);
+  });
+
   testWidgets('prompt fits all languages, themes and larger text', (t) async {
     t.view.physicalSize = const Size(320, 640);
     t.view.devicePixelRatio = 1;

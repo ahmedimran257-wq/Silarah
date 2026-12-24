@@ -33,7 +33,28 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (23 December 2026)
+## 2. Status (24 December 2026)
+
+**India 1.2.4 (51600).** The owner approved release. Migration 383 is
+installed on staging and production. Both versions of the call history RPC
+were verified. It adds `get_my_call_log_v2` and keeps the original RPC for
+installed versions. Read the status of the original match even after a rematch.
+Closed matches keep history and reporting without contact actions. An
+unconfirmed ring can mean an offline phone. Never infer a rejection or
+publish a member's presence. The staging call suites passed 330 assertions.
+Use `supabase/tests/call_blocked_member_test.sql` for the new checks.
+
+The Sent and Received cards share a profile link and offer Open Chat on a
+current match through the usual conversation access checks. On a OnePlus,
+fictional profiles exercised both routes from Sent, one Back to return,
+closed and active call details and a simulated Play update. The standard
+staging app was restored afterward. No member calls or messages were sent.
+
+The first Play update prompt shipped in 51500. The next build checks again
+on resume, retries unknown responses and shows a confirmed offer across
+the main tabs. Only an explicit dismissal snoozes that version. A real
+upgrade still needs an eligible Play account and a newer Play build.
+The Android 15 and 16 display checks in section 5 predate these changes.
 
 **India 1.2.3 (51500) rollout.** Based on 1.2.2 (51400) with
 both Discover fixes. The new day pass costs ₹15 for 24 hours with no
@@ -290,6 +311,29 @@ then the admin-panel improvements (free-plan limits card, email alerts).
   browser work when they can do the job.
 
 ## 5. Building and shipping the Android app
+
+Use **Flutter 3.44.9**, the version pinned in CI. Flutter's Android embedding
+in this version guards legacy bar colour setters on Android 15+. The Gradle
+wrapper uses Gradle 9.1.0 with AGP 9.0.1. Keep the Kotlin plugin and legacy
+DSL compatibility settings until all Android plugins support the new DSL
+and built-in Kotlin. The release script and CI read the actual R8 report in
+the generated bundle with `tool/verify_android_optimization.py`.
+
+For the physical display tests, use `tool/build_india_pilot.ps1 -BuildRingTest`.
+Install the arm64 staging APK and the debug Android test APK on the same
+phone. With notifications allowed for Silarah Staging, run
+`adb shell am instrument -w -e class com.silarah.app.IncomingCallInsetsTest com.silarah.app.staging.test/androidx.test.runner.AndroidJUnitRunner`.
+This check requires the staging package. It uses a local notification and
+fictional caller data. Verify on an Android 15+ phone as well as an older
+device before claiming coverage of Android 15's enforced edge-to-edge mode.
+
+On a **fresh, English-language staging install** on Android 15 or later,
+run the same command without `-e class com.silarah.app.IncomingCallInsetsTest`
+to include `FirstLaunchInsetsTest`. It checks the heading and Continue button
+against the system bars and cutout without progressing through signup.
+Do not clear an existing user's data to run this check. Both ring tests and
+the first-launch test passed on a Pixel 9 (Android 15) and Pixel 10 (Android
+16) in Firebase Test Lab. The ring tests also passed on Android 13.
 
 1. Bump `version:` in `pubspec.yaml` (`x.y.z+versionCode`).
 2. Run the checks: `flutter analyze`, `flutter test`, `python tool/secret_scan.py`.
