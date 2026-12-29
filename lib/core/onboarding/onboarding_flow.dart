@@ -21,6 +21,17 @@ abstract final class OnboardingFlow {
 
   static int quickLocationStep(bool isGuardianPath) => quickLocationStepIndex;
 
+  /// Continue, Retry and restoring the photo step must use the same rules.
+  /// Lifestyle details are optional and belong to Edit Profile.
+  static List<String> missingIslamicIdentityFields({
+    required DeenLevel? deenLevel,
+    required bool? praysFiveDaily,
+  }) =>
+      [
+        if (deenLevel == null) 'Deen level',
+        if (praysFiveDaily == null) 'Five daily prayers',
+      ];
+
   static bool hasValidLocation(OnboardingData data) =>
       data.countryCode?.trim().isNotEmpty == true &&
       data.cityName?.trim().isNotEmpty == true &&

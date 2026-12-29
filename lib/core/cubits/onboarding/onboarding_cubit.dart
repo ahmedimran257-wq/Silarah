@@ -491,12 +491,10 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         }
         return null;
       case OnboardingFlow.islamicIdentityStep:
-        if (data.deenLevel == null ||
-            data.praysFiveDaily == null ||
-            data.dietType?.trim().isNotEmpty != true ||
-            data.smokingHabit?.trim().isNotEmpty != true ||
-            data.vapingHabit?.trim().isNotEmpty != true ||
-            data.hookahHabit?.trim().isNotEmpty != true) {
+        if (OnboardingFlow.missingIslamicIdentityFields(
+          deenLevel: data.deenLevel,
+          praysFiveDaily: data.praysFiveDaily,
+        ).isNotEmpty) {
           return 'Please complete all required Islamic identity details.';
         }
         return null;

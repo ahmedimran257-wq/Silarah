@@ -4,6 +4,7 @@ param(
   [switch]$DayPassLicenseTest,
   [switch]$BuildRingTest,
   [switch]$ProfileSurfaceTest,
+  [switch]$SignupStepTest,
   [string]$SdkConfig = 'config/dev.local.json'
 )
 $ErrorActionPreference = 'Stop'
@@ -22,6 +23,9 @@ try {
   $google = Get-Content -Raw -LiteralPath 'android/app/google-services.json' | ConvertFrom-Json
   if ($google.client.Count -ne 1 -or $google.project_info.project_id -ne $config.FIREBASE_PROJECT_ID -or
       $google.client[0].client_info.mobilesdk_app_id -ne $config.FIREBASE_ANDROID_APP_ID) {throw 'Unexpected Firebase configuration'}
+  if ($SignupStepTest -and ($ProfileSurfaceTest -or $DayPassLicenseTest -or $BuildRingTest -or $DayPassPreview)) {
+    throw 'Signup tests require a separate staging build'
+  }
   if ($ProfileSurfaceTest -and ($DayPassLicenseTest -or $BuildRingTest -or $DayPassPreview)) {
     throw 'Profile UI tests require a separate staging build'
   }
@@ -46,6 +50,9 @@ try {
   $created = $true
   $env:SILARAH_QA_PACKAGE = 'india-pilot'
   $previewOptions = @()
+  if ($SignupStepTest) {
+    $previewOptions = @('--target=integration_test/signup_steps_test.dart')
+  }
   if ($ProfileSurfaceTest) {
     $previewOptions = @('--target=integration_test/profile_surfaces_test.dart')
   }

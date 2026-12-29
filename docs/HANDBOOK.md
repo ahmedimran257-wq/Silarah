@@ -35,6 +35,19 @@ sign-in with a verified email or Continue with Google.
 
 ## 2. Status (29 December 2026)
 
+**India 1.2.6 (51800) signup hotfix.** In 51700 the app still required four
+lifestyle answers that had moved to Edit Profile. Step 4 now uses one rule
+for Continue, Retry and resume. Deen level and a yes or no answer about
+daily prayers are required. Signup saves the optional revert and religious
+leadership answers and preserves existing lifestyle details. Members can
+update and continue with the same account. No database migration is needed.
+
+Run `flutter test test/signup_and_photo_badge_test.dart` and the rollback
+test `supabase/tests/fast_signup_identity_test.sql` on staging. For a phone
+run, `tool/build_india_pilot.ps1 -SignupStepTest` builds a staging-only
+test app with fictional profiles and simulated HTTP. Check for eight distinct
+`SILARAH_SIGNUP_OK` lines and restore the normal staging build afterward.
+
 **India 1.2.5 (51700).** The owner approved the India release. Check Play
 Console for review status and availability. The compact Discover list counts a
 fresh profile only after a settled two-second exposure. Test private media,

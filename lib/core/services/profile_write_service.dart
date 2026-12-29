@@ -571,12 +571,13 @@ class ProfileWriteService {
           'sub_sect': data.subSect,
           'deen_level': _deenLevelToString(data.deenLevel),
           'prays_five_daily': data.praysFiveDaily,
-          'hijab': _modestyOptionToDb(data.hijabStyle),
-          'beard': _modestyOptionToDb(data.beardStyle),
-          'diet_type': data.dietType,
-          'smoking_habit': _habitToDb(data.smokingHabit),
-          'vaping_habit': _habitToDb(data.vapingHabit),
-          'hookah_habit': _habitToDb(data.hookahHabit),
+          'is_revert': data.isRevert,
+          if (data.gender == Gender.female)
+            'hijab': _modestyOptionToDb(data.hijabStyle),
+          if (data.gender == Gender.male) ...{
+            'beard': _modestyOptionToDb(data.beardStyle),
+            'religious_leadership': data.religiousLeadership,
+          },
         });
 
       case OnboardingFlow.photoUploadStep:

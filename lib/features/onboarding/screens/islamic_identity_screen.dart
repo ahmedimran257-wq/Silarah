@@ -7,6 +7,7 @@ import 'package:silarah/l10n/generated/app_localizations.dart';
 import '../../../core/cubits/onboarding/onboarding_cubit.dart';
 import '../../../core/cubits/onboarding/onboarding_state.dart';
 import '../../../core/models/onboarding_data.dart';
+import '../../../core/onboarding/onboarding_flow.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
@@ -266,14 +267,15 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
     'No',
     'Prefer not to say'
   ];
-  bool get _canProceed => _deenLevel != null && _praysFive != null;
+  List<String> get _missingFields =>
+      OnboardingFlow.missingIslamicIdentityFields(
+        deenLevel: _deenLevel,
+        praysFiveDaily: _praysFive,
+      );
 
-  void _showValidation() {
-    final missing = <String>[];
-    if (_deenLevel == null) missing.add('Deen level');
-    if (_praysFive == null) missing.add('Five daily prayers');
-    showValidationSnackbar(context, missing);
-  }
+  bool get _canProceed => _missingFields.isEmpty;
+
+  void _showValidation() => showValidationSnackbar(context, _missingFields);
 
   Gender? get _gender => context.read<OnboardingCubit>().currentData.gender;
 

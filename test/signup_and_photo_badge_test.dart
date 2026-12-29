@@ -1,85 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:silarah/core/cubits/auth/auth_cubit.dart';
 import 'package:silarah/core/cubits/onboarding/onboarding_cubit.dart';
+import 'package:silarah/core/cubits/onboarding/onboarding_state.dart';
 import 'package:silarah/core/models/onboarding_data.dart';
+import 'package:silarah/core/onboarding/onboarding_flow.dart';
 import 'package:silarah/core/services/photo_verification_service.dart';
 import 'package:silarah/core/widgets/cards/silarah_profile_card.dart';
-import 'package:silarah/features/onboarding/screens/islamic_identity_screen.dart';
-import 'package:silarah/features/onboarding/screens/photo_upload_screen.dart';
-import 'package:silarah/features/onboarding/widgets/onboarding_scaffold.dart';
-import 'package:silarah/l10n/generated/app_localizations.dart';
 
-class _Signup extends OnboardingCubit {
-  _Signup(AuthCubit auth, this.seed) : super(authCubit: auth);
-  final OnboardingData seed;
-  OnboardingData? saved;
-  @override
-  OnboardingData get currentData => seed;
-  @override
-  Future<bool> saveAndAdvance(OnboardingData updatedData) async {
-    saved = updatedData;
-    return true;
-  }
-}
+import 'support/signup_step_checks.dart';
 
 void main() {
-  for (final gender in Gender.values) {
-    testWidgets(
-        'faith step allows omitted habits and preserves existing choices for ${gender.name}',
-        (t) async {
-      SharedPreferences.setMockInitialValues({});
-      final auth = AuthCubit();
-      final seed = OnboardingData(
-          gender: gender,
-          deenLevel: DeenLevel.practicing,
-          praysFiveDaily: false,
-          smokingHabit: gender == Gender.male ? 'Never' : null);
-      final signup = _Signup(auth, seed);
-      addTearDown(auth.close);
-      addTearDown(signup.close);
-      Future<void> show(Widget page) async {
-        await t.pumpWidget(MultiBlocProvider(
-            providers: [
-              BlocProvider<AuthCubit>.value(value: auth),
-              BlocProvider<OnboardingCubit>.value(value: signup),
-            ],
-            child: MaterialApp(
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: page)));
-        await t.pump();
-      }
+  registerSignupChecks(onDevice: false);
+  test('step four still requires both visible answers', () async {
+    SharedPreferences.setMockInitialValues({});
+    final auth = AuthCubit();
+    final signup = OnboardingCubit(authCubit: auth);
+    addTearDown(auth.close);
+    addTearDown(signup.close);
+    final base = signupFixture(Gender.female, ProfileFor.myself);
+    for (final seed in [
+      base,
+      base.copyWith(praysFiveDaily: false),
+      base.copyWith(deenLevel: DeenLevel.moderate)
+    ]) {
+      signup.markActive(OnboardingFlow.photoUploadStep, seed);
+      expect((signup.state as OnboardingActive).step,
+          OnboardingFlow.islamicIdentityStep);
+      expect(await signup.saveAndAdvance(seed), isFalse);
+      expect((signup.state as OnboardingError).message,
+          'Please complete all required Islamic identity details.');
+    }
+  });
 
-      await show(const IslamicIdentityScreen());
-      final host = find.byType(OnboardingScaffold);
-      final page = t.widget<OnboardingScaffold>(host);
-      expect(page.isCtaEnabled, isTrue);
-      final l = AppLocalizations.of(t.element(host));
-      for (final label in [
-        l.onboarding_label_diet,
-        l.onboarding_label_smoking,
-        l.onboarding_label_hookah,
-        l.onboarding_label_vaping
-      ]) {
-        expect(find.text(label), findsNothing);
-      }
-      page.onCta!();
-      await t.pump();
-      expect(signup.saved, isNotNull);
-      expect(signup.saved!.smokingHabit, seed.smokingHabit);
-      expect(signup.saved!.dietType, isNull);
-      expect(signup.saved!.praysFiveDaily, isFalse);
-      await show(const PhotoUploadScreen());
-      expect(t.widget<OnboardingScaffold>(host).isCtaEnabled, isFalse);
-      if (gender == Gender.female) {
-        expect(find.text(l.photo_privacy_label), findsOneWidget);
-      }
-      await t.pumpWidget(const SizedBox.shrink());
-    });
-  }
+  test('all combinations of existing optional lifestyle answers allow resume',
+      () {
+    final auth = AuthCubit();
+    final signup = OnboardingCubit(authCubit: auth);
+    addTearDown(auth.close);
+    addTearDown(signup.close);
+    final base = signupFixture(Gender.male, ProfileFor.myself);
+    for (int mask = 0; mask < 16; mask++) {
+      signup.markActive(
+          OnboardingFlow.photoUploadStep,
+          base.copyWith(
+              deenLevel: DeenLevel.moderate,
+              praysFiveDaily: false,
+              dietType: mask & 1 == 1 ? 'halal_only' : null,
+              smokingHabit: mask & 2 == 2 ? 'Never' : null,
+              vapingHabit: mask & 4 == 4 ? 'Never' : null,
+              hookahHabit: mask & 8 == 8 ? 'Never' : null));
+      expect((signup.state as OnboardingActive).step,
+          OnboardingFlow.photoUploadStep);
+    }
+  });
+
   for (final state in PhotoVerificationState.values) {
     testWidgets('only active photo approval shows a badge for ${state.name}',
         (t) async {
