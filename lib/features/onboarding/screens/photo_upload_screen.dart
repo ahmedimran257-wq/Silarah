@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 // SILARAH - Photo Upload Screen (fast-start step 5)
 // 4-slot grid. Slot 0 = primary photo (required to proceed).
 // Real image picking via image_picker (Camera / Gallery).
@@ -7,7 +8,6 @@
 import 'package:silarah/l10n/ui_copy.dart';
 import 'dart:io';
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -75,7 +75,6 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
   bool _loadingExisting = false;
   String? _existingLoadError;
   PhotoPrivacy _privacy = PhotoPrivacy.publicAll;
-  final _privacyChoicesKey = GlobalKey();
   int? _activeSlot;
   String? _operationTitle;
   String? _operationDetail;
@@ -733,25 +732,6 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: AppDimensions.space16),
-              // Women choose their photo audience at the end of this step;
-              // the summary card takes them straight to those choices.
-              GestureDetector(
-                onTap: _gender != Gender.female
-                    ? null
-                    : () {
-                        final target = _privacyChoicesKey.currentContext;
-                        if (target != null) {
-                          Scrollable.ensureVisible(
-                            target,
-                            duration: AppDimensions.durationTransition,
-                            curve: Curves.easeOutCubic,
-                            alignment: 0.1,
-                          );
-                        }
-                      },
-                child: PhotoAudienceSummary(privacy: _privacy),
-              ),
-              const SizedBox(height: AppDimensions.space32),
               StepHeader(
                 title: widget.returnToPreviousOnSave
                     ? 'Curate your gallery'
@@ -766,6 +746,25 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
               ),
               const SizedBox(height: AppDimensions.space24),
 
+              // Read and set the audience before choosing a main photo.
+              if (_gender == Gender.female) ...[
+                UiText.verbatim(l10n.photo_privacy_label,
+                    style: AppTypography.sectionLabel),
+                const SizedBox(height: 10),
+                AbsorbPointer(
+                    absorbing: _loadingExisting ||
+                        _work != _PhotoWork.idle ||
+                        _uploading,
+                    child: _PrivacyToggle(
+                        current: _privacy,
+                        onChanged: (p) {
+                          if (_privacy == p) return;
+                          HapticFeedback.selectionClick();
+                          setState(() => _privacy = p);
+                        })),
+              ] else
+                PhotoAudienceSummary(privacy: _privacy),
+              const SizedBox(height: 16),
               _GallerySummary(photoCount: _filledPhotoCount),
               AnimatedSwitcher(
                 duration: AppDimensions.durationReveal,
@@ -860,18 +859,6 @@ class _PhotoUploadScreenState extends State<PhotoUploadScreen> {
               ),
               const SizedBox(height: AppDimensions.space16),
               const _SafetyPolicyNote(),
-
-              // Privacy toggle for women
-              if (_gender == Gender.female) ...[
-                const SizedBox(height: AppDimensions.space24),
-                UiText(l10n.photo_privacy_label,
-                    key: _privacyChoicesKey, style: AppTypography.sectionLabel),
-                const SizedBox(height: AppDimensions.space12),
-                _PrivacyToggle(
-                  current: _privacy,
-                  onChanged: (p) => setState(() => _privacy = p),
-                ),
-              ],
 
               const SizedBox(height: AppDimensions.space32),
             ],

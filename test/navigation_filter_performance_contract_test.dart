@@ -89,15 +89,15 @@ void main() {
   test('discovery swipe isolates transforms from the full screen', () {
     expect(discovery, isNot(contains('_pageOffset')));
     expect(discovery, isNot(contains('_pageCtrl.addListener')));
-    expect(discovery, contains('AnimatedBuilder('));
-    expect(discovery, contains('RepaintBoundary(child: child)'));
+    expect(discovery, contains('SliverList.builder('));
+    expect(discovery, contains('findChildIndexCallback:'));
     expect(discoveryCubit, contains('FeedStatus.refreshing'));
     expect(
       discovery,
       contains('if (feedState.status == FeedStatus.refreshing)'),
     );
     expect(
-      RegExp(r'_pageCtrl\.positions\.length == 1').allMatches(discovery).length,
+      RegExp(r'_scroll\.positions\.length != 1').allMatches(discovery).length,
       greaterThanOrEqualTo(2),
     );
   });

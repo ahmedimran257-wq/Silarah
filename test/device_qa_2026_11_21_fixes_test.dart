@@ -126,8 +126,8 @@ void main() {
       () {
     final feed = read('lib/features/home/screens/discovery_feed_screen.dart');
     // The logo does not grow with the system text size ...
-    expect('textScaler: TextScaler.noScaling'.allMatches(feed).length,
-        greaterThanOrEqualTo(2));
+    expect(feed, contains("'Silarah'"));
+    expect('textScaler: TextScaler.noScaling'.allMatches(feed), hasLength(1));
     expect(feed, isNot(contains('_FreeTierCounter')));
     expect(feed, contains('DiscoveryOptions('));
   });

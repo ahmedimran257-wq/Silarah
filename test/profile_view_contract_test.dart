@@ -86,11 +86,12 @@ void main() {
     expect(activityRail, lessThan(accountStanding));
     expect(profile, isNot(contains('_ProfileViewsSpotlight')));
     expect(accountStanding, lessThan(actions));
-    expect(actions, lessThan(premium));
+    expect(actions, lessThan(saved));
+    expect(saved, lessThan(premium));
     expect(premium, lessThan(trustCenter));
     expect(profile, isNot(contains('_BoostLocked')));
     expect(profile, contains('if (!showBoost)'));
-    expect(trustCenter, lessThan(saved));
+    expect(trustCenter, lessThan(boost));
     expect(saved, lessThan(boost));
     expect(saved, lessThan(referral));
   });

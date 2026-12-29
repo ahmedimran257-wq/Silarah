@@ -25,9 +25,9 @@ void main() {
 
     final hero = find.byType(Hero);
     expect(hero, findsOneWidget);
-    expect(find.text('Transition Test'), findsOneWidget);
+    expect(find.text('Transition Test, 29'), findsOneWidget);
     expect(
-      find.descendant(of: hero, matching: find.text('Transition Test')),
+      find.descendant(of: hero, matching: find.text('Transition Test, 29')),
       findsNothing,
     );
     expect(

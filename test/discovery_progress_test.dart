@@ -22,6 +22,39 @@ void main() {
             .map((e) => e.id),
         ['b', 'c']);
   });
+  testWidgets('cache, briefly visible rows and moving rows do not count',
+      (tester) async {
+    final seen = <String>[];
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(MaterialApp(
+        home: Center(
+            child: SizedBox(
+                height: 300,
+                child: ListView.builder(
+                    controller: controller,
+                    itemCount: 10,
+                    itemBuilder: (_, i) => DiscoveryExposure(
+                        profileId: i.toString(),
+                        onSeen: (id) async {
+                          seen.add(id);
+                          return true;
+                        },
+                        child: const SizedBox(height: 200)))))));
+    await tester.pump(const Duration(seconds: 2));
+    expect(seen, ['0']); // row 1 is half visible and row 2 is prefetched.
+    controller.jumpTo(200);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1900));
+    controller.jumpTo(350);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1999));
+    expect(seen, ['0']);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(seen, ['0', '2']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
       'a visible first card counts once after two seconds, skipped and hidden cards never count',
       (t) async {

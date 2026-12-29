@@ -1,0 +1,15 @@
+<en-US>
+Discover now shows more profiles at a glance, with easier-to-read bios. Find saved profiles faster and open profiles from Interests. When you send an interest, the send buttons stay in view as you browse optional notes.
+
+You may see few or no profiles nearby. Browse free and wait for more people to join before buying Premium.
+</en-US>
+<hi-IN>
+अब आप एक नज़र में ज़्यादा प्रोफ़ाइल देख सकते हैं और परिचय आसानी से पढ़ सकते हैं। सेव की गई प्रोफ़ाइल जल्दी मिलेंगी। रुचि की सूची से भी प्रोफ़ाइल खोलें। रुचि भेजते समय आप अलग-अलग संदेश पढ़ सकते हैं और भेजने के बटन सामने ही रहेंगे।
+
+आपके आस-पास अभी कम प्रोफ़ाइल हो सकती हैं या एक भी नहीं। मुफ़्त में प्रोफ़ाइल देखें और प्रीमियम खरीदने से पहले और लोगों के जुड़ने का इंतज़ार करें।
+</hi-IN>
+<ur>
+اب آپ ایک نظر میں زیادہ پروفائلز دیکھ سکتے ہیں اور تعارف آسانی سے پڑھ سکتے ہیں۔ محفوظ پروفائلز جلدی ملیں گی۔ دلچسپی کی فہرست سے بھی پروفائل کھولیں۔ دلچسپی بھیجتے وقت آپ مختلف پیغامات پڑھ سکتے ہیں اور بھیجنے کے بٹن سامنے ہی رہیں گے۔
+
+آپ کے علاقے میں ابھی کم پروفائلز ہوں یا کوئی بھی نہ ہو۔ مفت دیکھتے رہیں اور پریمیم خریدنے سے پہلے مزید لوگوں کے شامل ہونے کا انتظار کریں۔
+</ur>

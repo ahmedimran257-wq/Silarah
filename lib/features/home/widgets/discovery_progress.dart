@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:silarah/l10n/browse_copy.dart';
 import '../../../core/cubits/discovery/discovery_feed_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 
-/// Only a settled, foreground card counts. Page zero gets the same treatment
-/// as the next card, including after a refresh that replaces it in place.
+/// One exposure per visible row. Prefetched rows must never count as seen.
 class DiscoveryExposure extends StatefulWidget {
   const DiscoveryExposure(
       {super.key,
@@ -27,6 +27,33 @@ class _DiscoveryExposureState extends State<DiscoveryExposure>
   String? _completed;
   bool _active = true;
   bool _scrolling = false;
+  ScrollPosition? _position;
+
+  void _scrollChanged() {
+    _scrolling = _position?.isScrollingNotifier.value ?? false;
+    _schedule();
+  }
+
+  void _offsetChanged() {
+    // jumpTo and layout corrections can change the viewport without starting
+    // a drag. During a real drag we wait for isScrollingNotifier to settle.
+    if (!_scrolling) _schedule();
+  }
+
+  bool _inView() {
+    final child = context.findRenderObject();
+    if (child is! RenderBox || !child.attached || !child.hasSize) return false;
+    final viewport = RenderAbstractViewport.maybeOf(child);
+    if (viewport is! RenderBox) return _position == null;
+    final box = viewport as RenderBox;
+    if (!box.hasSize || child.size.isEmpty || box.size.isEmpty) return false;
+    final origin = child.localToGlobal(Offset.zero, ancestor: box);
+    final intersection =
+        (origin & child.size).intersect(Offset.zero & box.size);
+    final target = child.size.height.clamp(0.0, box.size.height);
+    return !intersection.isEmpty && intersection.height >= target * .70;
+  }
+
   bool _visible = false;
   int _epoch = 0;
   @override
@@ -41,6 +68,15 @@ class _DiscoveryExposureState extends State<DiscoveryExposure>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final next = Scrollable.maybeOf(context, axis: Axis.vertical)?.position;
+    if (!identical(_position, next)) {
+      _position?.removeListener(_offsetChanged);
+      _position?.isScrollingNotifier.removeListener(_scrollChanged);
+      _position = next;
+      _position?.addListener(_offsetChanged);
+      _position?.isScrollingNotifier.addListener(_scrollChanged);
+      _scrolling = _position?.isScrollingNotifier.value ?? false;
+    }
     _visible = TickerMode.valuesOf(context).enabled &&
         (ModalRoute.isCurrentOf(context) ?? true);
     _schedule();
@@ -68,8 +104,16 @@ class _DiscoveryExposureState extends State<DiscoveryExposure>
     if (!_active || !_visible || _scrolling || id == null || _completed == id) {
       return;
     }
+    // The clock starts on settle/resume, even when no new frame is due.
+    // Check again at expiry in case layout has changed without a scroll.
+    if (_position != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && epoch == _epoch && !_inView()) _timer?.cancel();
+      });
+    }
     _timer = Timer(Duration(seconds: retry ? 5 : 2), () async {
       if (!mounted || epoch != _epoch) return;
+      if (!_inView()) return;
       final ok = await widget.onSeen(id);
       if (!mounted || epoch != _epoch) return;
       if (ok) {
@@ -95,6 +139,8 @@ class _DiscoveryExposureState extends State<DiscoveryExposure>
           child: widget.child);
   @override
   void dispose() {
+    _position?.removeListener(_offsetChanged);
+    _position?.isScrollingNotifier.removeListener(_scrollChanged);
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();

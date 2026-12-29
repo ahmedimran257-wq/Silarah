@@ -76,9 +76,9 @@ class PhotoVerificationService {
   static final instance = PhotoVerificationService._();
   static const _bucket = 'photo-verification-captures';
 
-  // The Profile tab asks for this from two widgets in the same refresh; one
-  // shared request and a short cache serve both.
+  // A late response must not override a review notification or another account.
   Future<PhotoVerificationStatus>? _statusInFlight;
+  String? _pendingFor;
   PhotoVerificationStatus? _cachedStatus;
   String? _cachedFor;
   DateTime? _cachedAt;
@@ -90,6 +90,7 @@ class PhotoVerificationService {
     if (userId == null) {
       return Future.value(const PhotoVerificationStatus.notStarted());
     }
+    if (force) invalidateStatus();
     final cached = _cachedStatus;
     final cachedAt = _cachedAt;
     if (!force &&
@@ -100,18 +101,31 @@ class PhotoVerificationService {
       return Future.value(cached);
     }
     final pending = _statusInFlight;
-    if (pending != null && !force) return pending;
-    final request = _loadStatus().then((status) {
-      _cachedStatus = status;
-      _cachedFor = userId;
-      _cachedAt = DateTime.now();
+    if (!force && pending != null && _pendingFor == userId) return pending;
+    _pendingFor = userId;
+    late final Future<PhotoVerificationStatus> request;
+    request = _loadStatus().then((status) {
+      if (identical(_statusInFlight, request) &&
+          SupabaseService.currentUserId == userId) {
+        _cachedStatus = status;
+        _cachedFor = userId;
+        _cachedAt = DateTime.now();
+      }
       return status;
-    }).whenComplete(() => _statusInFlight = null);
+    }).whenComplete(() {
+      if (identical(_statusInFlight, request)) {
+        _statusInFlight = null;
+        _pendingFor = null;
+      }
+    });
     _statusInFlight = request;
     return request;
   }
 
   void invalidateStatus() {
+    _pendingFor = null;
+    _statusInFlight = null;
+    _cachedFor = null;
     _cachedStatus = null;
     _cachedAt = null;
   }

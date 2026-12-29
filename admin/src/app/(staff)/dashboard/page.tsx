@@ -135,7 +135,7 @@ export default async function DashboardPage() {
           <p>From the 15-minute metrics snapshot</p>
         </div>
         <div className="stat-grid">
-          <Stat label="Total members" value={metrics.totalUsers} icon={Users} href="/users" />
+          <Stat label="Profile records" value={metrics.totalUsers} icon={Users} href="/users" />
           <Stat label="Active in 7 days" value={metrics.activeSevenDays} icon={Users} />
           <Stat label="Recurring plans" value={metrics.activeSubscriptions} hint={metrics.dayPasses != null ? `Plus ${metrics.dayPasses} prepaid passes` : undefined} icon={WalletCards} href="/subscriptions" />
         </div>

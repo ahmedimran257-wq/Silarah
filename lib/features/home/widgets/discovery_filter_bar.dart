@@ -2,7 +2,8 @@
 // Each shortcut opens the matching section of the comprehensive filter sheet.
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../../l10n/discover_layout_copy.dart';
+import '../../../core/widgets/buttons/silarah_pressable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/cubits/discovery/discovery_feed_cubit.dart';
 import '../../../core/cubits/discovery/discovery_feed_state.dart';
@@ -24,23 +25,13 @@ class DiscoveryFilterBar extends StatelessWidget {
       builder: (context, f) {
         final l10n = AppLocalizations.of(context);
         final radius = f.effectiveMaxDistanceKm;
+        final copy = DiscoverLayoutCopy.of(context);
         return SizedBox(
-          height: 52,
-          child: ListView(
+          height: MediaQuery.textScalerOf(context).scale(14).clamp(14, 40) + 38,
+          child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppDimensions.space24),
-            children: [
-              _Chip(
-                icon: Icons.tune_rounded,
-                accentSlot: 0,
-                label: f.activeCount > 0
-                    ? l10n.discovery_filters_count(f.activeCount)
-                    : context.uiCopy('All Filters'),
-                isActive: f.isActive,
-                onTap: () => _showAllFilters(context, f),
-              ),
-              const SizedBox(width: AppDimensions.space8),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(children: [
               _Chip(
                 icon: Icons.place_outlined,
                 accentSlot: 2,
@@ -57,61 +48,80 @@ class DiscoveryFilterBar extends StatelessWidget {
                     initial: f, scrollToSection: 'all_india'),
               ),
               const SizedBox(width: AppDimensions.space8),
+              _Chip(
+                icon: Icons.tune_rounded,
+                accentSlot: 0,
+                label: f.activeCount > 0
+                    ? l10n.discovery_filters_count(f.activeCount)
+                    : copy.filters,
+                isActive: f.isActive,
+                onTap: () => _showAllFilters(context, f),
+              ),
               if (onSaved != null) ...[
+                const SizedBox(width: AppDimensions.space8),
                 _Chip(
                     icon: Icons.bookmark_outline_rounded,
                     accentSlot: 1,
-                    label: context.uiCopy('Saved profiles'),
+                    label: copy.saved,
                     isActive: false,
                     onTap: onSaved!),
-                const SizedBox(width: AppDimensions.space8),
               ],
-              _Chip(
-                icon: Icons.cake_outlined,
-                accentSlot: 1,
-                label: (f.ageMin != null || f.ageMax != null)
-                    ? '${f.ageMin ?? 18}–${f.ageMax ?? 65}'
-                    : 'Age Range',
-                isActive: f.ageMin != null || f.ageMax != null,
-                onTap: () => _showAgeFilter(context, f),
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              _Chip(
-                icon: Icons.mosque_outlined,
-                accentSlot: 2,
-                label: f.sect != null ? discoveryFacetLabel(f.sect!) : 'Sect',
-                isActive: f.sect != null,
-                onTap: () => _showSectFilter(context, f),
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              _Chip(
-                icon: Icons.brightness_5_outlined,
-                accentSlot: 3,
-                label: f.deenLevel != null
-                    ? _formatDeen(f.deenLevel!)
-                    : 'Deen Level',
-                isActive: f.deenLevel != null,
-                onTap: () => _showDeenFilter(context, f),
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              _Chip(
-                icon: Icons.verified_user_outlined,
-                accentSlot: 4,
-                label: 'Trust checks',
-                isActive: f.trustFilter != null,
-                onTap: () => _showTrustFilter(context, f),
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              _Chip(
-                icon: Icons.people_outline_rounded,
-                accentSlot: 5,
-                label: f.familyType != null
-                    ? discoveryFacetLabel(f.familyType!)
-                    : 'Family Type',
-                isActive: f.familyType != null,
-                onTap: () => _showFamilyFilter(context, f),
-              ),
-            ],
+              // The full list is in Filters. Surface active criteria for quick edits.
+              if (f.ageMin != null || f.ageMax != null) ...[
+                const SizedBox(width: AppDimensions.space8),
+                _Chip(
+                  icon: Icons.cake_outlined,
+                  accentSlot: 1,
+                  label: '${f.ageMin ?? 18}–${f.ageMax ?? 65}',
+                  isActive: f.ageMin != null || f.ageMax != null,
+                  onTap: () => _showAgeFilter(context, f),
+                ),
+              ],
+              if (f.sect != null) ...[
+                const SizedBox(width: AppDimensions.space8),
+                _Chip(
+                  icon: Icons.mosque_outlined,
+                  accentSlot: 2,
+                  label: f.sect != null ? discoveryFacetLabel(f.sect!) : 'Sect',
+                  isActive: f.sect != null,
+                  onTap: () => _showSectFilter(context, f),
+                ),
+              ],
+              if (f.deenLevel != null) ...[
+                const SizedBox(width: AppDimensions.space8),
+                _Chip(
+                  icon: Icons.brightness_5_outlined,
+                  accentSlot: 3,
+                  label: f.deenLevel != null
+                      ? _formatDeen(f.deenLevel!)
+                      : 'Deen Level',
+                  isActive: f.deenLevel != null,
+                  onTap: () => _showDeenFilter(context, f),
+                ),
+              ],
+              if (f.trustFilter != null) ...[
+                const SizedBox(width: AppDimensions.space8),
+                _Chip(
+                  icon: Icons.verified_user_outlined,
+                  accentSlot: 4,
+                  label: 'Trust checks',
+                  isActive: f.trustFilter != null,
+                  onTap: () => _showTrustFilter(context, f),
+                ),
+              ],
+              if (f.familyType != null) ...[
+                const SizedBox(width: AppDimensions.space8),
+                _Chip(
+                  icon: Icons.people_outline_rounded,
+                  accentSlot: 5,
+                  label: f.familyType != null
+                      ? discoveryFacetLabel(f.familyType!)
+                      : 'Family Type',
+                  isActive: f.familyType != null,
+                  onTap: () => _showFamilyFilter(context, f),
+                ),
+              ],
+            ]),
           ),
         );
       },
@@ -178,28 +188,27 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.spectrum(accentSlot);
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      // The horizontal list forces full height; centring keeps a slim pill.
+    return SilarahPressable(
+      onTap: onTap,
+      pressedScale: .96,
       child: Center(
         child: AnimatedContainer(
-          duration: AppDimensions.durationTransition,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppDimensions.durationTransition,
           constraints: const BoxConstraints(
-            minHeight: 38,
+            minHeight: 46,
             maxWidth: 176,
           ),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space12,
+            horizontal: 13,
             vertical: AppDimensions.space8,
           ),
           decoration: BoxDecoration(
             color: isActive
                 ? accent.withValues(alpha: 0.12)
                 : AppColors.surfaceGlass,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isActive
                   ? accent.withValues(alpha: .55)

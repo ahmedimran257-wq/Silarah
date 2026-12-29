@@ -139,7 +139,8 @@ class _MyProfileScreenState extends State<MyProfileScreen>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   List<DiscoveryProfile> _savedProfiles = [];
   bool _guardianEnabled = false;
-  bool _hasVerificationBadge = false;
+  bool get _hasVerificationBadge => _photoVerificationStatus.isApproved;
+  int _trustRevision = 0;
   bool _verificationLoading = true;
   bool _trustStateLoading = true;
   bool _emailVerified = SupabaseService.isInitialized &&
@@ -194,6 +195,9 @@ class _MyProfileScreenState extends State<MyProfileScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_refreshProfileFromDb());
+      if (_photoVerificationStatus.isPending || _hasVerificationBadge) {
+        unawaited(_loadTrustState());
+      }
       unawaited(_loadViewActivity());
       unawaited(_loadIncognito(force: true));
     }
@@ -244,28 +248,10 @@ class _MyProfileScreenState extends State<MyProfileScreen>
     } catch (_) {}
   }
 
-  Future<void> _loadVerificationBadge() async {
-    var hasBadge = false;
-    if (SupabaseService.isInitialized) {
-      try {
-        final status = await PhotoVerificationService.instance.fetchStatus();
-        hasBadge = status.isApproved;
-        _photoVerificationStatus = status;
-      } catch (_) {
-        hasBadge = false;
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _hasVerificationBadge = hasBadge;
-      _verificationLoading = false;
-    });
-  }
-
   Future<void> _openVerification() async {
     await context.push(AppRoutes.badgeVerification);
     if (!mounted) return;
-    await Future.wait([_loadVerificationBadge(), _loadTrustState()]);
+    await _loadTrustState(force: true);
   }
 
   Future<void> _openGuardianSettings() async {
@@ -430,13 +416,20 @@ class _MyProfileScreenState extends State<MyProfileScreen>
     );
   }
 
-  Future<void> _loadTrustState() async {
+  Future<void> _loadTrustState({bool force = false}) async {
     if (!SupabaseService.isInitialized) return;
+    final revision = ++_trustRevision;
     final userId = await SupabaseService.currentUserIdOrRefresh();
-    if (userId == null) return;
+    if (!mounted || userId == null || revision != _trustRevision) return;
 
     try {
-      final photo = await PhotoVerificationService.instance.fetchStatus();
+      final photo =
+          await PhotoVerificationService.instance.fetchStatus(force: force);
+      if (!mounted ||
+          revision != _trustRevision ||
+          SupabaseService.currentUserId != userId) {
+        return;
+      }
       final authUser = SupabaseService.client.auth.currentUser;
       final accountCreatedAt = authUser == null
           ? null
@@ -444,7 +437,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
       if (!mounted) return;
       setState(() {
         _photoVerificationStatus = photo;
-        _hasVerificationBadge = photo.isApproved;
+        _verificationLoading = false;
         _accountEmail = authUser?.email;
         _emailVerified = authUser?.emailConfirmedAt != null;
         _establishedMember = accountCreatedAt != null &&
@@ -452,7 +445,16 @@ class _MyProfileScreenState extends State<MyProfileScreen>
         _trustStateLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _trustStateLoading = false);
+      if (mounted && revision == _trustRevision) {
+        setState(() {
+          _verificationLoading = false;
+          _trustStateLoading = false;
+          if (force) {
+            _photoVerificationStatus =
+                const PhotoVerificationStatus.notStarted();
+          }
+        });
+      }
     }
   }
 
@@ -489,8 +491,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
         _loadApprovedPhotoCount(),
         _loadViewActivity(),
         _loadGuardian(),
-        _loadVerificationBadge(),
-        _loadTrustState(),
+        _loadTrustState(force: force),
         _loadIncognito(force: force),
       ]);
       _lastProfileRefreshAt = DateTime.now();
@@ -596,15 +597,29 @@ class _MyProfileScreenState extends State<MyProfileScreen>
     final guardianManaged =
         currentProfile.profileOwnerType == ProfileOwnerType.guardian ||
             currentProfile.isGuardianMode;
-    return BlocListener<NotificationsCubit, NotificationsState>(
-      listenWhen: (previous, current) =>
-          previous.profileViewUnreadAlertCount !=
-          current.profileViewUnreadAlertCount,
-      listener: (context, state) {
-        if (state.profileViewUnreadAlertCount > 0) {
-          unawaited(_loadViewActivity());
-        }
-      },
+    String? review(NotificationsState state) => state.items
+        .where((item) =>
+            item.type == 'photo_verification_approved' ||
+            item.type == 'photo_verification_reviewed')
+        .firstOrNull
+        ?.id;
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<NotificationsCubit, NotificationsState>(
+            listenWhen: (before, after) =>
+                review(after) != null && review(before) != review(after),
+            // Notification text never grants a badge. Re-read the authoritative review.
+            listener: (_, state) => unawaited(_loadTrustState(force: true))),
+        BlocListener<NotificationsCubit, NotificationsState>(
+            listenWhen: (previous, current) =>
+                previous.profileViewUnreadAlertCount !=
+                current.profileViewUnreadAlertCount,
+            listener: (context, state) {
+              if (state.profileViewUnreadAlertCount > 0) {
+                unawaited(_loadViewActivity());
+              }
+            }),
+      ],
       child: SingleChildScrollView(
         child: Column(
           children: [
@@ -619,13 +634,6 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                       children: [
                         UiText(context.uiCopy('Profile'),
                             style: AppTypography.screenTitle),
-                        const SizedBox(height: 2),
-                        UiText(
-                          'Your presence on Silarah',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.caption,
-                        ),
                       ],
                     ),
                   ),
@@ -657,7 +665,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
               ),
             ),
 
-            const SizedBox(height: AppDimensions.space20),
+            const SizedBox(height: 12),
 
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -688,7 +696,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
 
             // Profile card preview (live completeness)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: BlocBuilder<OnboardingCubit, OnboardingState>(
                 builder: (context, _) {
                   final data = context.read<OnboardingCubit>().currentData;
@@ -698,13 +706,18 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                     approvedPhotoCount: _approvedPhotoCount,
                   );
                   return _ProfilePreviewCard(
+                    actions: _ProfilePrimaryActions(
+                      onEdit: _openEditProfile,
+                      onPreview: _openOwnProfilePreview,
+                      previewOpening: _profilePreviewOpening,
+                    ),
                     score: _completenessScore,
                     nextStep: _photoCountKnown ? next : null,
                     stepsKnown: _photoCountKnown,
                     loadingSteps: !_photoCountKnown && !_profileRefreshFailed,
                     data: data,
                     guardianManaged: guardianManaged,
-                    hasVerificationBadge: _hasVerificationBadge,
+                    verification: _photoVerificationStatus,
                     verificationLoading: _verificationLoading,
                     onVerify: _openVerification,
                     onManagePhotos: _openManagePhotos,
@@ -722,34 +735,43 @@ class _MyProfileScreenState extends State<MyProfileScreen>
             const SizedBox(height: AppDimensions.space16),
 
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _ProfilePrimaryActions(
-                onEdit: _openEditProfile,
-                onPreview: _openOwnProfilePreview,
-                previewOpening: _profilePreviewOpening,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _SavedProfilesSection(
+                savedProfiles: _savedProfiles,
+                onChanged: _loadBookmarks,
+                onManage: () => context.push(AppRoutes.shortlist),
               ),
             ),
-
-            const SizedBox(height: AppDimensions.space16),
-
             if (pilotEnabled)
               Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: OutlinedButton.icon(
-                      icon: const Icon(Icons.description_outlined),
-                      label: UiText.verbatim(PilotText.pdf(context)),
-                      onPressed: () {
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SilarahPressable(
+                      semanticLabel: PilotText.pdf(context),
+                      onTap: () {
                         final data =
                             context.read<OnboardingCubit>().currentData;
                         Navigator.push(
                             context,
                             MaterialPageRoute<void>(
                                 builder: (_) => BiodataSheet(data: data)));
-                      })),
+                      },
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 52),
+                          child: Row(children: [
+                            Icon(Icons.description_outlined,
+                                size: 21, color: AppColors.champagneGold),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: UiText.verbatim(PilotText.pdf(context),
+                                    style: AppTypography.bodyMedium)),
+                            Icon(Icons.chevron_right_rounded,
+                                color: AppColors.slateMist),
+                          ])))),
+            const SizedBox(height: 12),
             const _SubscriptionCard.upgrade(),
 
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: _TrustCenterCard(
                 loading: _trustStateLoading,
                 photoStatus: _photoVerificationStatus,
@@ -758,20 +780,7 @@ class _MyProfileScreenState extends State<MyProfileScreen>
                 establishedMember: _establishedMember,
                 email: _accountEmail,
                 emailVerified: _emailVerified,
-                onPhotoVerification: _openVerification,
                 onGuardianConnection: _openGuardianSettings,
-              ),
-            ),
-
-            const SizedBox(height: AppDimensions.space16),
-
-            // Saved profiles section — always shown (empty state if none)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: _SavedProfilesSection(
-                savedProfiles: _savedProfiles,
-                onChanged: _loadBookmarks,
-                onManage: () => context.push(AppRoutes.shortlist),
               ),
             ),
 
@@ -902,6 +911,7 @@ class _ProfilePrimaryActions extends StatelessWidget {
         Expanded(
           flex: 6,
           child: SilarahPressable(
+            key: const ValueKey('my-profile-edit'),
             semanticLabel: context.uiCopy('Edit your profile'),
             onTap: onEdit,
             child: Container(
@@ -933,6 +943,7 @@ class _ProfilePrimaryActions extends StatelessWidget {
         Expanded(
           flex: 5,
           child: SilarahPressable(
+            key: const ValueKey('my-profile-preview'),
             semanticLabel: context.uiCopy('View your public profile'),
             onTap: previewOpening ? null : onPreview,
             child: Container(
@@ -996,6 +1007,15 @@ class _ProfileLifecycleCard extends StatelessWidget {
     final isPaused = standing.kind == AccountStandingKind.paused;
     final isActive = standing.kind == AccountStandingKind.active;
     final isRestricted = isBanned || isSuspended || isDeactivated;
+    // A missing response is not proof that the member lacks a photo.
+    if (standing.kind == AccountStandingKind.unavailable) {
+      return Semantics(
+          liveRegion: true,
+          child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UiText(standing.errorMessage ?? 'Checking account status',
+                  style: AppTypography.caption)));
+    }
     final needsPhoto = !standing.hasPublishedPhoto && !isRestricted;
     final color = isRestricted
         ? AppColors.softCoral
@@ -1072,10 +1092,12 @@ class _ProfileLifecycleCard extends StatelessWidget {
         liveRegion: true,
         label: '${context.uiCopy(title)}. ${context.uiCopy(body)}',
         child: AnimatedContainer(
-          duration: AppDimensions.durationReveal,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppDimensions.durationReveal,
           padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-            vertical: AppDimensions.space12,
+            horizontal: 12,
+            vertical: 8,
           ),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.07),
@@ -1112,13 +1134,16 @@ class _ProfileLifecycleCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 UiText(
                   context.uiCopy('ACCOUNT STANDING'),
                   style: AppTypography.sectionLabel,
                 ),
-                const Spacer(),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -1175,15 +1200,16 @@ class _ProfileLifecycleCard extends StatelessWidget {
             if (actionLabel != null && action != null) ...[
               const SizedBox(height: AppDimensions.space14),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: SilarahPressable(
                   semanticLabel: actionLabel,
                   onTap: standing.updating ? null : action,
                   enabled: !standing.updating,
                   child: Container(
-                    height: 42,
-                    constraints: const BoxConstraints(minWidth: 142),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    constraints:
+                        const BoxConstraints(minWidth: 142, minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isRestricted ? Colors.transparent : color,
@@ -1225,7 +1251,6 @@ class _TrustCenterCard extends StatelessWidget {
     required this.establishedMember,
     required this.email,
     required this.emailVerified,
-    required this.onPhotoVerification,
     required this.onGuardianConnection,
   });
 
@@ -1236,7 +1261,6 @@ class _TrustCenterCard extends StatelessWidget {
   final bool establishedMember;
   final String? email;
   final bool emailVerified;
-  final VoidCallback onPhotoVerification;
   final VoidCallback onGuardianConnection;
 
   @override
@@ -1285,45 +1309,30 @@ class _TrustCenterCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
         border: Border.all(color: AppColors.cardBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: ExpansionTile(
+        key: const PageStorageKey('profile-trust-checks'),
+        expansionAnimationStyle: MediaQuery.disableAnimationsOf(context)
+            ? AnimationStyle.noAnimation
+            : null,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        leading: Icon(Icons.shield_outlined, color: AppColors.champagneGold),
+        title: UiText('Trust checks', style: AppTypography.bodyMedium),
+        subtitle: UiText('Independent checks that strengthen your profile',
+            style: AppTypography.caption),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(
-              children: [
-                Icon(Icons.shield_outlined,
-                    color: AppColors.champagneGold, size: 20),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      UiText(context.uiCopy('Trust checks'),
-                          style: AppTypography.bodyMedium),
-                      const SizedBox(height: 2),
-                      UiText(
-                          context.uiCopy(
-                              'Independent checks that strengthen your profile'),
-                          style: AppTypography.caption),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
           Divider(height: 1, color: AppColors.cardBorder),
-          _TrustRow(
-            icon: Icons.face_retouching_natural_outlined,
-            title: 'Profile photo check',
-            subtitle: photoPresentation.subtitle,
-            status: photoPresentation.status,
-            statusColor: photoPresentation.color,
-            onTap: photoStatus.isApproved || photoStatus.isPending || loading
-                ? null
-                : onPhotoVerification,
-          ),
-          Divider(height: 1, indent: 56, color: AppColors.cardBorder),
+          if (!loading &&
+              photoStatus.state != PhotoVerificationState.notStarted) ...[
+            _TrustRow(
+              icon: Icons.face_retouching_natural_outlined,
+              title: 'Profile photo check',
+              subtitle: photoPresentation.subtitle,
+              status: photoPresentation.status,
+              statusColor: photoPresentation.color,
+            ),
+            Divider(height: 1, indent: 56, color: AppColors.cardBorder),
+          ],
           _TrustRow(
             icon: Icons.alternate_email_rounded,
             title: 'Account email',
@@ -1430,18 +1439,21 @@ class _TrustRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                UiText(title, style: AppTypography.body),
-                const SizedBox(height: 2),
-                UiText(subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption),
+                Wrap(
+                    spacing: 10,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      UiText(title, style: AppTypography.bodyMedium),
+                      UiText(status,
+                          style: AppTypography.captionMedium
+                              .copyWith(color: statusColor)),
+                    ]),
+                const SizedBox(height: 3),
+                UiText(subtitle, style: AppTypography.caption),
               ],
             ),
           ),
-          const SizedBox(width: AppDimensions.space8),
-          UiText(status,
-              style: AppTypography.captionMedium.copyWith(color: statusColor)),
           if (onTap != null) ...[
             const SizedBox(width: AppDimensions.space4),
             Icon(Icons.chevron_right_rounded, color: statusColor, size: 18),
@@ -2144,13 +2156,14 @@ class _ProfileAvatar extends StatelessWidget {
 
 class _ProfilePreviewCard extends StatelessWidget {
   const _ProfilePreviewCard({
+    required this.actions,
     required this.score,
     required this.nextStep,
     required this.stepsKnown,
     required this.loadingSteps,
     required this.data,
     required this.guardianManaged,
-    required this.hasVerificationBadge,
+    required this.verification,
     required this.verificationLoading,
     required this.onVerify,
     required this.onManagePhotos,
@@ -2161,13 +2174,14 @@ class _ProfilePreviewCard extends StatelessWidget {
     required this.primaryPhotoUrl,
     required this.onPhotoLoadFailed,
   });
+  final Widget actions;
   final int score;
   final ProfileQualityStep? nextStep;
   final bool stepsKnown;
   final bool loadingSteps;
   final OnboardingData data;
   final bool guardianManaged;
-  final bool hasVerificationBadge;
+  final PhotoVerificationStatus verification;
   final bool verificationLoading;
   final VoidCallback onVerify;
   final VoidCallback onManagePhotos;
@@ -2196,6 +2210,7 @@ class _ProfilePreviewCard extends StatelessWidget {
       }
     }
     return ProfileQualityCard(
+      actions: actions,
       score: score,
       nextStep: nextStep,
       stepsKnown: stepsKnown,
@@ -2203,9 +2218,8 @@ class _ProfilePreviewCard extends StatelessWidget {
       onNextStep: (step) =>
           step.opensPhotos ? onManagePhotos() : onEditProfile(step.section),
       avatar: _ProfileAvatar(
-        primaryPhotoUrl: primaryPhotoUrl,
-        onPhotoLoadFailed: onPhotoLoadFailed,
-      ),
+          primaryPhotoUrl: primaryPhotoUrl,
+          onPhotoLoadFailed: onPhotoLoadFailed),
       name: displayName.isEmpty
           ? AppLocalizations.of(context).profile_quality_name_fallback
           : displayName,
@@ -2228,14 +2242,14 @@ class _ProfilePreviewCard extends StatelessWidget {
       identityStatus: verificationLoading
           ? null
           : _VerificationIdentityStatus(
-              isVerified: hasVerificationBadge,
+              verification: verification,
               onVerify: onVerify,
             ),
       membership: const _PremiumMembership(),
       tips: verificationLoading
           ? null
           : ProfileRankTips(
-              photoVerified: hasVerificationBadge,
+              photoVerified: verification.isApproved,
               approvedPhotoCount: approvedPhotoCount,
               bioLength: data.bio?.trim().runes.length ?? 0,
               guardianLinked: guardianLinked,
@@ -2260,16 +2274,33 @@ class _ProfilePreviewCard extends StatelessWidget {
 // Saved Profiles
 class _VerificationIdentityStatus extends StatelessWidget {
   const _VerificationIdentityStatus({
-    required this.isVerified,
+    required this.verification,
     required this.onVerify,
   });
 
-  final bool isVerified;
+  final PhotoVerificationStatus verification;
   final VoidCallback onVerify;
 
   @override
   Widget build(BuildContext context) {
-    if (isVerified) {
+    if (verification.isPending || verification.pausedAt != null) {
+      final pending = verification.isPending;
+      return SilarahPressable(
+          onTap: onVerify,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(pending ? Icons.schedule_rounded : Icons.refresh_rounded,
+                color: AppColors.champagneGold, size: 17),
+            const SizedBox(width: 4),
+            Flexible(
+                child: UiText(
+                    pending
+                        ? 'In review'
+                        : 'Verify again after changing your primary photo',
+                    style: AppTypography.captionMedium
+                        .copyWith(color: AppColors.champagneGold))),
+          ]));
+    }
+    if (verification.isApproved) {
       return Semantics(
         label: context.uiCopy('Profile photo verified'),
         child: Row(
@@ -2278,12 +2309,13 @@ class _VerificationIdentityStatus extends StatelessWidget {
             Icon(Icons.verified_rounded,
                 color: AppColors.verifiedTeal, size: 16),
             const SizedBox(width: AppDimensions.space4),
-            UiText(
+            Flexible(
+                child: UiText(
               context.uiCopy('Photo verified'),
               style: AppTypography.captionMedium.copyWith(
                 color: AppColors.verifiedTeal,
               ),
-            ),
+            )),
           ],
         ),
       );
@@ -2291,43 +2323,26 @@ class _VerificationIdentityStatus extends StatelessWidget {
 
     return SilarahPressable(
       onTap: onVerify,
-      child: Semantics(
-        button: true,
-        label: context.uiCopy(
-            'Verify profile photo with guided smile and blink captures'),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            AppDimensions.space10,
-            AppDimensions.space4,
-            AppDimensions.space8,
-            AppDimensions.space4,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.champagneGold.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: AppColors.champagneGold.withValues(alpha: 0.35),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.verified_user_outlined,
-                  color: AppColors.champagneGold, size: 14),
-              const SizedBox(width: AppDimensions.space6),
-              UiText(
-                context.uiCopy('Verify photo'),
-                style: AppTypography.captionMedium.copyWith(
-                  color: AppColors.champagneGold,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: AppDimensions.space4),
-              Icon(Icons.arrow_forward_rounded,
-                  color: AppColors.champagneGold, size: 13),
-            ],
-          ),
+      semanticLabel: context
+          .uiCopy('Verify profile photo with guided smile and blink captures'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.verified_user_outlined,
+                color: AppColors.champagneGold, size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+                child: UiText(context.uiCopy('Verify photo'),
+                    style: AppTypography.captionMedium.copyWith(
+                        color: AppColors.champagneGold,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600))),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded,
+                color: AppColors.champagneGold, size: 18),
+          ],
         ),
       ),
     );
@@ -2352,10 +2367,17 @@ class _SavedProfilesSection extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: UiText(context.uiCopy('SAVED PROFILES'),
-                  style: AppTypography.sectionLabel),
+              child: Row(children: [
+                Icon(Icons.bookmark_outline_rounded,
+                    size: 20, color: AppColors.champagneGold),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: UiText(context.uiCopy('SAVED PROFILES'),
+                        style: AppTypography.sectionLabel)),
+              ]),
             ),
-            TextButton.icon(
+            Flexible(
+                child: TextButton.icon(
               onPressed: onManage,
               icon: Icon(
                   context.select((SubscriptionCubit c) =>
@@ -2364,7 +2386,7 @@ class _SavedProfilesSection extends StatelessWidget {
                       : Icons.lock_outline_rounded,
                   size: 16),
               label: UiText(context.uiCopy('Organize')),
-            ),
+            )),
           ],
         ),
         const SizedBox(height: AppDimensions.space12),
@@ -2373,7 +2395,7 @@ class _SavedProfilesSection extends StatelessWidget {
               style: AppTypography.bodyMuted)
         else
           SizedBox(
-            height: 120,
+            height: 90 + MediaQuery.textScalerOf(context).scale(38),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: savedProfiles.length,

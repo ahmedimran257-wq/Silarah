@@ -74,8 +74,8 @@ export function LiveOperationsCockpit({ initial }: { initial: DashboardOverview 
 
   const today = [
     { label: "Online now", value: traffic.onlineNow, icon: Radio },
-    { label: "Active today", value: traffic.activeToday, icon: Users },
-    { label: "New members today", value: traffic.signupsToday, icon: Sparkles },
+    { label: "Active in last 24h", value: traffic.activeToday, icon: Users },
+    { label: "New accounts today", value: traffic.signupsToday, icon: Sparkles },
     { label: "Messages today", value: engagement.messagesToday, icon: MessageCircle },
     { label: "Interests today", value: engagement.interestsToday, icon: Heart },
     { label: "Matches today", value: engagement.matchesToday, icon: BadgeCheck },
@@ -92,7 +92,7 @@ export function LiveOperationsCockpit({ initial }: { initial: DashboardOverview 
     <div className="stack-lg">
       <section aria-labelledby="today-title">
         <div className="section-head">
-          <h2 id="today-title">Today</h2>
+          <h2 id="today-title">Today · India time</h2>
           <p className="row" aria-live="polite">
             {status === "error" ? (
               <span className="pill warn plain">Live figures could not refresh</span>

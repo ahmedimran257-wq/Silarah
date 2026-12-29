@@ -3,19 +3,21 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silarah/core/theme/app_colors.dart';
+import 'package:silarah/core/theme/app_typography.dart';
+import 'package:silarah/core/widgets/loaders/silarah_blur_image.dart';
 import 'package:silarah/core/widgets/cards/silarah_profile_card.dart';
 import 'package:silarah/core/widgets/loaders/silarah_shimmer.dart';
 
 void main() {
   tearDown(() => AppColors.activate(SilarahThemeMode.ivoryEmerald));
 
-  test('filter refresh keeps one stable PageView controller attachment', () {
+  test('filter refresh keeps one stable lazy scroll attachment', () {
     final source = File(
       'lib/features/home/screens/discovery_feed_screen.dart',
     ).readAsStringSync();
 
     expect(
-      'positions.length == 1'.allMatches(source),
+      'positions.length != 1'.allMatches(source),
       hasLength(greaterThanOrEqualTo(2)),
     );
     expect(
@@ -31,6 +33,48 @@ void main() {
       contains('if (feedState.status == FeedStatus.refreshing)'),
     );
   });
+
+  test('bios use an upright, readable body font', () {
+    expect(AppTypography.bio.fontFamily, 'Inter');
+    expect(AppTypography.bio.fontStyle, FontStyle.normal);
+    expect(AppTypography.bio.height, greaterThanOrEqualTo(1.45));
+  });
+
+  for (final reduce in [true, false]) {
+    testWidgets(
+        'private card actions stay independent, reduced motion = $reduce',
+        (tester) async {
+      var view = 0, save = 0, interest = 0;
+      await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduce),
+              child: Scaffold(
+                  body: SizedBox(
+                      width: 365,
+                      child: SilarahProfileCard(
+                          displayName: 'Sample',
+                          age: 28,
+                          cityName: 'Mysuru',
+                          isPhotoPrivate: true,
+                          photoUrl: 'https://invalid.example/protected.jpg',
+                          photoCount: 2,
+                          onTap: () => view++,
+                          onBookmark: () => save++,
+                          onSendInterest: () => interest++))))));
+      expect(find.byType(SilarahBlurImage), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Private photo')), findsWidgets);
+      final switches =
+          tester.widgetList<AnimatedSwitcher>(find.byType(AnimatedSwitcher));
+      expect(switches.length, greaterThanOrEqualTo(2));
+      expect(switches.every((s) => s.duration == Duration.zero), reduce);
+      await tester.tap(find.byIcon(Icons.bookmark_outline_rounded));
+      await tester.tap(find.text('Send Interest'));
+      expect((view, save, interest), (0, 1, 1));
+      await tester.tap(find.text('View profile'));
+      await tester.pumpAndSettle();
+      expect((view, save, interest), (1, 1, 1));
+    });
+  }
 
   testWidgets('bookmark control is high contrast and reflects saved state',
       (tester) async {
@@ -62,14 +106,14 @@ void main() {
     final unsavedIcon = tester.widget<Icon>(
       find.byIcon(Icons.bookmark_outline_rounded),
     );
-    expect(unsavedIcon.color, AppColors.onMedia);
+    expect(unsavedIcon.color, AppColors.pearlWhite);
     expect(find.bySemanticsLabel('Save profile'), findsOneWidget);
 
     await pumpCard(saved: true);
     final savedIcon = tester.widget<Icon>(
       find.byIcon(Icons.bookmark_rounded),
     );
-    expect(savedIcon.color, AppColors.overlayBlack87);
+    expect(savedIcon.color, AppColors.champagneGold);
     expect(find.bySemanticsLabel('Remove saved profile'), findsOneWidget);
   });
 
@@ -160,7 +204,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Photo'), findsOneWidget);
+    expect(find.byIcon(Icons.verified_outlined), findsOneWidget);
     expect(find.text('23 hr ago'), findsOneWidget);
     expect(find.text('Previously matched on Jul 18'), findsOneWidget);
     expect(
@@ -170,8 +214,9 @@ void main() {
     expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
     expect(find.byIcon(Icons.history_rounded), findsOneWidget);
 
-    final displayName = tester.widget<Text>(find.text('Khatun Khatun'));
-    expect(displayName.style?.color, AppColors.onMedia);
+    final displayName =
+        tester.widget<Text>(find.textContaining('Khatun Khatun'));
+    expect(displayName.style?.color, AppColors.pearlWhite);
     expect(tester.takeException(), isNull);
   });
 
@@ -206,7 +251,7 @@ void main() {
       final frame = tester.widget<Container>(
         find.byKey(const Key('discovery_profile_card_frame')),
       );
-      final frameDecoration = frame.foregroundDecoration! as BoxDecoration;
+      final frameDecoration = frame.decoration! as BoxDecoration;
       final frameBorder = frameDecoration.border! as Border;
       for (final side in [
         frameBorder.top,
@@ -223,17 +268,16 @@ void main() {
         find.byKey(const Key('discovery_interest_action')),
       );
       final actionDecoration = action.decoration! as BoxDecoration;
-      final actionGradient = actionDecoration.gradient! as LinearGradient;
-      expect(actionGradient.colors, isNot(contains(AppColors.overlayBlack87)));
-      expect(actionDecoration.boxShadow, isNotEmpty);
-      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
-
+      expect(actionDecoration.color, AppColors.champagneGold);
+      expect(actionDecoration.gradient, isNull);
+      expect(actionDecoration.boxShadow, isNull);
       final label = tester.widget<Text>(find.text('Send Interest Again'));
+      expect(label.style?.color, AppColors.readableOn(AppColors.champagneGold));
       expect(
-        label.style?.color,
-        AppColors.readableOn(actionGradient.colors[1]),
-      );
-      expect(actionGradient.colors.first, AppColors.champagneLight);
+          tester
+              .getSize(find.byKey(const Key('discovery_interest_action')))
+              .height,
+          greaterThanOrEqualTo(48));
       expect(tester.takeException(), isNull);
     });
   }
@@ -269,14 +313,10 @@ void main() {
       await tester.pump();
 
       // One centred caption under the placeholder icon, not a second pill.
-      expect(
-        find.textContaining('visible after acceptance'),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
-      // The lock + count chip in the corner stays.
-      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
+      expect(find.text('Private photo'), findsOneWidget);
+      expect(find.textContaining('visible after acceptance'), findsNothing);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsWidgets);
+      expect(find.byType(Image), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

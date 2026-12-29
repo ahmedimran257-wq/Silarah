@@ -1,6 +1,7 @@
 // English keys are shared by labels and accessibility announcements.
 const Map<String, Map<String, String>> memberJourneyCopy = {
   'ar': {
+    'Visible after matching': 'يظهر بعد القبول المتبادل',
     '25 interests per day': '٢٥ طلب اهتمام يوميًا',
     'Music': 'الموسيقى',
     'Finance': 'المالية',
@@ -43,6 +44,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'فتح المحادثات',
   },
   'bn': {
+    'Visible after matching': 'দুজনের সম্মতিতে ম্যাচ হলে দেখা যাবে',
     '25 interests per day': 'প্রতিদিন ২৫টি আগ্রহের অনুরোধ',
     'Music': 'সংগীত',
     'Finance': 'অর্থব্যবস্থা',
@@ -86,6 +88,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'চ্যাট খুলুন',
   },
   'de': {
+    'Visible after matching': 'Nach dem Match sichtbar',
     '25 interests per day': '25 Interessenbekundungen pro Tag',
     'Music': 'Musik',
     'Finance': 'Finanzen',
@@ -129,6 +132,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'Chats öffnen',
   },
   'fr': {
+    'Visible after matching': 'Visible après un intérêt mutuel',
     '25 interests per day': '25 marques d’intérêt par jour',
     'Music': 'Musique',
     'Finance': 'Finances',
@@ -172,6 +176,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'Ouvrir les discussions',
   },
   'hi': {
+    'Visible after matching': 'दोनों की सहमति के बाद दिखेगा',
     '25 interests per day': 'हर दिन 25 रुचि अनुरोध',
     'Music': 'संगीत',
     'Finance': 'वित्त',
@@ -215,6 +220,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'चैट खोलें',
   },
   'id': {
+    'Visible after matching': 'Terlihat setelah saling menyukai',
     '25 interests per day': '25 permintaan per hari',
     'Music': 'Musik',
     'Finance': 'Keuangan',
@@ -258,6 +264,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'Buka obrolan',
   },
   'ms': {
+    'Visible after matching': 'Dipaparkan selepas saling berminat',
     '25 interests per day': '25 permintaan minat sehari',
     'Music': 'Muzik',
     'Finance': 'Kewangan',
@@ -301,6 +308,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'Buka sembang',
   },
   'tr': {
+    'Visible after matching': 'Eşleşince görünür',
     '25 interests per day': 'Günde 25 ilgi isteği',
     'Music': 'Müzik',
     'Finance': 'Finans',
@@ -344,6 +352,7 @@ const Map<String, Map<String, String>> memberJourneyCopy = {
     'Open chats': 'Sohbetleri aç',
   },
   'ur': {
+    'Visible after matching': 'دونوں کی رضامندی کے بعد نظر آئے گا',
     '25 interests per day': 'روزانہ دلچسپی کی 25 درخواستیں',
     'Music': 'موسیقی',
     'Finance': 'مالیات',

@@ -171,7 +171,9 @@ void main() {
           .substring(discovery.indexOf('Future<void> _handleBookmark'));
       final recordAt = save.indexOf('_recordVisibleProfileView(id)');
       final writeAt = save.indexOf('BookmarkService.setSaved');
-      expect(save, contains('if (!_bookmarked.contains(id)) {'));
+      expect(save, contains('final targetSaved = !_bookmarked.contains(id);'));
+      expect(save.indexOf('if (targetSaved) {'), inInclusiveRange(0, recordAt));
+      expect(save, contains('BookmarkService.setSaved(id, targetSaved)'));
       expect(recordAt, greaterThan(0));
       expect(writeAt, greaterThan(recordAt));
       final pending =

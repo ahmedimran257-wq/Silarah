@@ -1,5 +1,5 @@
 // SILARAH - Islamic Identity Screen (fast-start step 4)
-// Saves required Islamic identity and lifestyle signals for matching.
+// Keep sign-up focused. Optional lifestyle answers live in Edit Profile.
 import 'package:silarah/l10n/ui_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,10 +30,6 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
   String?
       _beardStyle; // 'yes','no','prefer_not_to_say' — maps to profiles.beard
   String? _religiousLeadership; // male-only
-  String? _dietType;
-  String? _smokingHabit;
-  String? _vapingHabit;
-  String? _hookahHabit;
   String? _isRevert;
 
   @override
@@ -47,10 +43,6 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
     _hijab = data.hijabStyle;
     _beardStyle = data.beardStyle;
     _religiousLeadership = data.religiousLeadership;
-    _dietType = data.dietType;
-    _smokingHabit = data.smokingHabit;
-    _vapingHabit = data.vapingHabit;
-    _hookahHabit = data.hookahHabit;
     _isRevert = data.isRevert;
   }
 
@@ -274,36 +266,12 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
     'No',
     'Prefer not to say'
   ];
-  static const _habitOptions = [
-    'Never',
-    'Occasionally',
-    'Frequently',
-    'Prefer not to say'
-  ];
-  static const _dietOptions = [
-    ('Strict Zabiha', 'zabiha_strict'),
-    ('Halal only', 'halal_only'),
-    ('Eats anything halal', 'eats_anything'),
-    ('Vegetarian', 'vegetarian'),
-    ('Vegan', 'vegan'),
-  ];
-
-  bool get _canProceed =>
-      _deenLevel != null &&
-      _praysFive != null &&
-      _dietType != null &&
-      _smokingHabit != null &&
-      _vapingHabit != null &&
-      _hookahHabit != null;
+  bool get _canProceed => _deenLevel != null && _praysFive != null;
 
   void _showValidation() {
     final missing = <String>[];
     if (_deenLevel == null) missing.add('Deen level');
     if (_praysFive == null) missing.add('Five daily prayers');
-    if (_dietType == null) missing.add('Diet type');
-    if (_smokingHabit == null) missing.add('Smoking habit');
-    if (_vapingHabit == null) missing.add('Vaping habit');
-    if (_hookahHabit == null) missing.add('Hookah habit');
     showValidationSnackbar(context, missing);
   }
 
@@ -329,10 +297,6 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
           hijabStyle: _hijab,
           beardStyle: _beardStyle,
           religiousLeadership: _religiousLeadership,
-          dietType: _dietType,
-          smokingHabit: _smokingHabit,
-          vapingHabit: _vapingHabit,
-          hookahHabit: _hookahHabit,
           isRevert: _isRevert,
         );
     await context.read<OnboardingCubit>().saveAndAdvance(data);
@@ -361,36 +325,6 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
         return l10n.onboarding_label_preferNotToSay;
     }
     return raw;
-  }
-
-  String _getLocalizedHabit(AppLocalizations l10n, String raw) {
-    switch (raw) {
-      case 'Never':
-        return l10n.onboarding_habit_never;
-      case 'Occasionally':
-        return l10n.onboarding_habit_occasionally;
-      case 'Frequently':
-        return l10n.onboarding_habit_frequently;
-      case 'Prefer not to say':
-        return l10n.onboarding_habit_preferNotToSay;
-    }
-    return raw;
-  }
-
-  String _getLocalizedDiet(AppLocalizations l10n, String key) {
-    switch (key) {
-      case 'zabiha_strict':
-        return l10n.onboarding_diet_zabihaStrict;
-      case 'halal_only':
-        return l10n.onboarding_diet_halalOnly;
-      case 'eats_anything':
-        return l10n.onboarding_diet_eatsAnything;
-      case 'vegetarian':
-        return l10n.onboarding_diet_vegetarian;
-      case 'vegan':
-        return l10n.onboarding_diet_vegan;
-    }
-    return key;
   }
 
   @override
@@ -605,81 +539,6 @@ class _IslamicIdentityScreenState extends State<IslamicIdentityScreen> {
                       .toList(),
                 ),
               ],
-
-              // LIFESTYLE & DIET
-              const SizedBox(height: AppDimensions.space28),
-              _SectionTitle(l10n.onboarding_label_lifestyleDiet.toUpperCase()),
-              const SizedBox(height: AppDimensions.space6),
-              UiText(l10n.onboarding_label_lifestyleDietSub,
-                  style: AppTypography.caption),
-              const SizedBox(height: AppDimensions.space16),
-
-              _SectionTitle(l10n.onboarding_label_diet.toUpperCase()),
-              const SizedBox(height: AppDimensions.space12),
-              Wrap(
-                spacing: AppDimensions.space8,
-                runSpacing: AppDimensions.space8,
-                children: _dietOptions
-                    .map((opt) => _SelectChip(
-                          label: _getLocalizedDiet(l10n, opt.$2),
-                          isSelected: _dietType == opt.$2,
-                          onTap: () => setState(() => _dietType = opt.$2),
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: AppDimensions.space20),
-
-              // SUBSTANCE USE
-              const SizedBox(height: AppDimensions.space20),
-              _SectionTitle(l10n.onboarding_label_substanceUse.toUpperCase()),
-              const SizedBox(height: AppDimensions.space12),
-
-              UiText(l10n.onboarding_label_smoking,
-                  style: AppTypography.caption),
-              const SizedBox(height: AppDimensions.space8),
-              Wrap(
-                spacing: AppDimensions.space8,
-                runSpacing: AppDimensions.space8,
-                children: _habitOptions
-                    .map((o) => _SelectChip(
-                          label: _getLocalizedHabit(l10n, o),
-                          isSelected: _smokingHabit == o,
-                          onTap: () => setState(() => _smokingHabit = o),
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: AppDimensions.space16),
-
-              UiText(l10n.onboarding_label_vaping,
-                  style: AppTypography.caption),
-              const SizedBox(height: AppDimensions.space8),
-              Wrap(
-                spacing: AppDimensions.space8,
-                runSpacing: AppDimensions.space8,
-                children: _habitOptions
-                    .map((o) => _SelectChip(
-                          label: _getLocalizedHabit(l10n, o),
-                          isSelected: _vapingHabit == o,
-                          onTap: () => setState(() => _vapingHabit = o),
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: AppDimensions.space16),
-
-              UiText(l10n.onboarding_label_hookah,
-                  style: AppTypography.caption),
-              const SizedBox(height: AppDimensions.space8),
-              Wrap(
-                spacing: AppDimensions.space8,
-                runSpacing: AppDimensions.space8,
-                children: _habitOptions
-                    .map((o) => _SelectChip(
-                          label: _getLocalizedHabit(l10n, o),
-                          isSelected: _hookahHabit == o,
-                          onTap: () => setState(() => _hookahHabit = o),
-                        ))
-                    .toList(),
-              ),
 
               const SizedBox(height: AppDimensions.space32),
             ],

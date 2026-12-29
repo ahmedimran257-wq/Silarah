@@ -53,7 +53,7 @@ export const getDashboardOverview = () =>
 export const userPageSize = 50;
 export function getUsers(query: string, cursor: Cursor | null) {
   return keyset<UserRow>(
-    "admin_user_directory_keyset",
+    "admin_user_directory_keyset_v2",
     {
       p_query: query,
       p_cursor_joined_at: cursor?.at ?? null,
@@ -203,7 +203,7 @@ export function getAdminInbox(unreadOnly: boolean, cursor: Cursor | null) {
   );
 }
 
-export type UserRow = { user_id:string; profile_id:string; name:string; email:string|null; country_code:string; gender:string; joined_at:string; last_active_at:string|null; onboarding_step:number; completeness_score:number; visibility:string; is_banned:boolean; is_shadowbanned:boolean; subscription_status:string; verification_status:string; has_verification_badge:boolean; can_approve_profile:boolean; approval_block_reason:string|null };
+export type UserRow = { user_id:string; profile_id:string|null; member_state:string; name:string; email:string|null; country_code:string|null; gender:string|null; joined_at:string; last_active_at:string|null; onboarding_step:number; completeness_score:number|null; visibility:string|null; is_banned:boolean; is_shadowbanned:boolean; subscription_status:string; verification_status:string|null; has_verification_badge:boolean; can_approve_profile:boolean; approval_block_reason:string|null };
 export type RevealedUserPii = { user_id:string; name:string; email:string|null; revealed_at:string };
 export type PhotoVerificationRow = {
   submission_id:string; user_id:string; profile_id:string; member_name:string;

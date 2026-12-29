@@ -4,7 +4,7 @@
 //
 //   Heading Font: Playfair Display (Serif)
 //     Vibe: Prestigious, timeless, elegant.
-//     Usage: Screen titles, user names, wordmark tagline, bios (Italic).
+//     Usage: Screen titles, user names, wordmark tagline.
 //     Weight: Semi-Bold (600) or Bold (700).
 //
 //   Body Font: Inter (Geometric Sans-Serif)
@@ -44,16 +44,14 @@ abstract final class AppTypography {
         height: 1.25,
       );
 
-  /// Bio — Playfair Display 17px Italic, Pearl White, wide line-height
-  /// "Displayed in italic — these are the person's own words."
+  /// Member-written text uses upright type with room for multiline scripts.
   static TextStyle get bio => TextStyle(
-        fontFamily: _heading,
+        fontFamily: _body,
         fontSize: 17,
         fontWeight: FontWeight.w400,
-        fontStyle: FontStyle.italic,
+        fontStyle: FontStyle.normal,
         color: AppColors.pearlWhite,
-        height: 1.6, // "wide line-height to feel like a handwritten letter"
-        letterSpacing: 0.1,
+        height: 1.5,
       );
 
   /// Tagline — "Begin with bismillah" — Playfair Display 16px Italic
@@ -248,7 +246,7 @@ abstract final class AppTypography {
         displaySmall: tagline,
         headlineLarge: screenTitle,
         headlineMedium: userName,
-        headlineSmall: bio,
+        headlineSmall: userName,
         titleLarge: bodyMedium,
         titleMedium: body,
         titleSmall: caption,

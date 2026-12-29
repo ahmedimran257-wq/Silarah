@@ -1,3 +1,4 @@
+import { directoryStatus } from "@/lib/discovery";
 import { ChevronRight, MoreHorizontal, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -88,29 +89,30 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <tbody>
                 {page.rows.map((user) => {
                   const restricted = user.visibility === "suspended" || user.is_shadowbanned || user.is_banned;
-                  const canRestore = !user.is_banned || canBan;
-                  const status = user.is_banned ? "banned" : user.is_shadowbanned ? "shadowbanned" : user.visibility;
+                  const hasProfile = !!user.profile_id && user.member_state !== "pending_deletion";
+                  const canRestore = hasProfile && (!user.is_banned || canBan);
+                  const unfinished = ["signup_started", "incomplete"].includes(user.member_state);
                   return (
                     <tr key={user.user_id}>
                       {canModerate ? (
                         <td className="check">
-                          <input form={bulkFormId} type="checkbox" name="userIds" value={user.user_id} aria-label={`Select ${user.name}`} />
+                          {hasProfile && <input form={bulkFormId} type="checkbox" name="userIds" value={user.user_id} aria-label={`Select ${user.name}`} />}
                         </td>
                       ) : null}
                       <td>
-                        <MemberIdentity userId={user.user_id} maskedName={user.name} maskedEmail={user.email} canReveal={canReveal} />
+                        <MemberIdentity userId={user.user_id} maskedName={user.name} maskedEmail={user.email} canReveal={canReveal && hasProfile} />
                       </td>
                       <td><span className="cell-main num">{formatDate(user.joined_at)}</span><span className="cell-sub">{user.country_code || "—"} · {user.gender || "—"}</span></td>
                       <td className="muted">{relativeTime(user.last_active_at)}</td>
                       <td>
-                        <span className="cell-main num">{user.completeness_score ?? 0}% complete</span>
+                        <span className="cell-main num">{unfinished ? `Signup · step ${user.onboarding_step}` : `${user.completeness_score ?? 0}% complete`}</span>
                         <span className="cell-sub">
-                          {user.has_verification_badge ? "Photo verified" : "Not photo verified"}
-                          {user.approval_block_reason ? ` · ${user.approval_block_reason}` : ""}
+                          {hasProfile ? (user.has_verification_badge ? "Photo verified" : "Not photo verified") : user.approval_block_reason}
+                          {hasProfile && user.approval_block_reason ? ` · ${user.approval_block_reason}` : ""}
                         </span>
                       </td>
                       <td><StatusPill status={user.subscription_status || "none"} label={planLabel[user.subscription_status] ?? undefined} /></td>
-                      <td><StatusPill status={status} /></td>
+                      <td><StatusPill {...directoryStatus(user.member_state)} /></td>
                       {canModerate ? (
                         <td className="right">
                           {canRestore ? (

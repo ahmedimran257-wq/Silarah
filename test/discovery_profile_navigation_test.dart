@@ -149,7 +149,7 @@ void main() {
         final (feed, _) = await _discover(tester,
             locale: locale, theme: mode, size: size, scale: scale);
         final frame = find.byKey(const Key('discovery_profile_card_frame'));
-        final carousel = find.byType(PageView);
+        final list = find.byKey(const Key('discovery-list'));
         final label = find.text(
             AppLocalizations.of(tester.element(card)).discovery_wildcard_label);
         expect(label, findsNothing);
@@ -165,7 +165,7 @@ void main() {
         expect(label, findsOneWidget);
         final badge = tester
             .getRect(find.byKey(const ValueKey('discovery-suggestion-label')));
-        final viewport = tester.getRect(carousel);
+        final viewport = tester.getRect(list);
         expect(badge.top, greaterThanOrEqualTo(viewport.top));
         expect(badge.left, greaterThanOrEqualTo(viewport.left));
         expect(badge.right, lessThanOrEqualTo(viewport.right));
@@ -254,7 +254,8 @@ void main() {
     await tapCard(tester);
     expect(feed.replies, hasLength(2));
     feed.replies.first.complete(ProfileViewResult.allowed);
-    await tester.pumpAndSettle();
+    // The second authorization check is still in progress.
+    await tester.pump(const Duration(milliseconds: 300));
     expect(routes.pushes, 0);
     await tapCard(tester);
     expect(feed.replies, hasLength(2));
@@ -282,24 +283,39 @@ void main() {
     expect(detail, findsNothing);
   });
 
-  testWidgets('swiping to another card cancels the first delayed open',
+  testWidgets(
+      'two compact rows can be opened independently without a stale response taking over',
       (tester) async {
     final (feed, routes) = await _discover(tester);
     feed.show([_first, _second]);
     await tester.pumpAndSettle();
-    final carousel = find.byType(PageView);
-    await tester.tapAt(tester.getCenter(carousel));
-    await tester.drag(carousel, const Offset(-350, 0));
+    expect(card, findsNWidgets(2));
+    expect(tester.getBottomLeft(card.at(1)).dy, lessThan(899));
+    await tester.tap(card.first);
+    await tester.pump();
+    await tester.tap(card.at(1));
+    expect(feed.checks, [_first.profile.id, _second.profile.id]);
+    feed.replies.first.complete(ProfileViewResult.allowed);
+    await tester.pump();
+    expect(routes.pushes, 0);
+    feed.replies.last.complete(ProfileViewResult.allowed);
+    await tester.pumpAndSettle();
+    expect(routes.pushes, 1);
+    expect(tester.widget<ProfileDetailScreen>(detail).profile.id,
+        _second.profile.id);
+  });
+
+  testWidgets('scrolling the list cancels a delayed open', (tester) async {
+    final (feed, routes) = await _discover(tester, size: const Size(340, 445));
+    feed.show([_first, _second]);
+    await tester.pumpAndSettle();
+    await tester.tap(card.first);
+    await tester.drag(card.first, const Offset(0, -180));
     await tester.pumpAndSettle();
     feed.replies.single.complete(ProfileViewResult.allowed);
     await tester.pumpAndSettle();
     expect(routes.pushes, 0);
-    await tester.tapAt(tester.getCenter(carousel));
-    expect(feed.checks, [_first.profile.id, _second.profile.id]);
-    feed.replies.last.complete(ProfileViewResult.allowed);
-    await tester.pumpAndSettle();
-    expect(tester.widget<ProfileDetailScreen>(detail).profile.id,
-        _second.profile.id);
+    expect(detail, findsNothing);
   });
 
   testWidgets('a block during the access check prevents navigation',

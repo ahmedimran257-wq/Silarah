@@ -3,6 +3,7 @@ param(
   [switch]$DayPassPreview,
   [switch]$DayPassLicenseTest,
   [switch]$BuildRingTest,
+  [switch]$ProfileSurfaceTest,
   [string]$SdkConfig = 'config/dev.local.json'
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +22,9 @@ try {
   $google = Get-Content -Raw -LiteralPath 'android/app/google-services.json' | ConvertFrom-Json
   if ($google.client.Count -ne 1 -or $google.project_info.project_id -ne $config.FIREBASE_PROJECT_ID -or
       $google.client[0].client_info.mobilesdk_app_id -ne $config.FIREBASE_ANDROID_APP_ID) {throw 'Unexpected Firebase configuration'}
+  if ($ProfileSurfaceTest -and ($DayPassLicenseTest -or $BuildRingTest -or $DayPassPreview)) {
+    throw 'Profile UI tests require a separate staging build'
+  }
   if ($DayPassLicenseTest) {
     if ($BuildRingTest) {throw 'The ring test requires the separate staging package'}
     if ($DayPassPreview) {throw 'License testing cannot use preview prices'}
@@ -42,6 +46,9 @@ try {
   $created = $true
   $env:SILARAH_QA_PACKAGE = 'india-pilot'
   $previewOptions = @()
+  if ($ProfileSurfaceTest) {
+    $previewOptions = @('--target=integration_test/profile_surfaces_test.dart')
+  }
   if ($DayPassPreview) {
     $previewOptions = @('--dart-define=SILARAH_PREVIEW_DAY_PASS=true',
       '--dart-define=QA_PASS_PRICE=₹15','--dart-define=QA_MONTH_PRICE=₹299',

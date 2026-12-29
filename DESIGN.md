@@ -47,7 +47,7 @@ We avoid using pure blacks or harsh primary colors. Every color is calibrated to
 SILARAH utilizes a **Dual Font-Pairing Strategy** to evoke an editorial, high-end magazine feel.
 
 1.  **Heading Font:** `Playfair Display` (Elegant Serif)
-    *   *Usage:* Screen titles, user profiles, tagline, and bios (in italic style to represent authentic voice).
+    *   *Usage:* Selected screen titles and the tagline. Member bios use upright Inter.
 2.  **Body Font:** `Inter` (Clean Geometric Sans-Serif)
     *   *Usage:* Body copy, chips, buttons, labels, and text inputs.
 
@@ -57,7 +57,7 @@ SILARAH utilizes a **Dual Font-Pairing Strategy** to evoke an editorial, high-en
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Screen Title** | Playfair Display | `28px` | Bold (700) | `1.2` | `pearlWhite` | `0.5px` |
 | **User Name** | Playfair Display | `24px` | SemiBold (600) | `1.25` | `pearlWhite` | `0.2px` |
-| **Bio (Italic)** | Playfair Display | `17px` | Regular (400) | `1.6` | `pearlWhite` | Italic, `0.1px` |
+| **Bio** | Inter | `17px` | Regular (400) | `1.5` | `pearlWhite` | Upright |
 | **Tagline** | Playfair Display | `16px` | Regular (400) | `1.4` | `slateMist` | Italic |
 | **Wordmark Logo** | Inter | `22px` | ExtraBold (800) | Default | `champagneGold` | `2.0px` Tracking |
 | **Section Label** | Inter | `11px` | Medium (500) | `1.2` | `slateMist` | UPPERCASE, `1.5px` |
@@ -97,7 +97,7 @@ A strict layout structure ensures visual consistency and touch-friendly interact
 *   **Focus State Border:** `2px` (`borderFocus`).
 
 ### Aspect Ratio
-*   **Main Discovery Cards:** `3:4` portrait ratio.
+*   **Discovery portraits** use a height of 1.21 times the width. Each row adapts to its content.
 
 ---
 
@@ -125,11 +125,13 @@ A strict layout structure ensures visual consistency and touch-friendly interact
     *   *Layout:* 6 distinct input boxes aligned horizontally with spacing.
     *   *Styles:* Full underline border. Muted `slateMist` when inactive, turning to `champagneGold` on focus. Large text (`24px` Playfair Display style) showing entered digit or a bullet placeholder (`·`).
 
-### C. SILARAH Profile Card (The Discovery Engine)
-*   *Ratio:* `3:4` Portrait container.
-*   *Edges:* `24px` corner radius with `1px cardBorder`.
-*   *Overlay:* Vertical gradient starting at top (transparent) through middle (`30% obsidian`) to bottom (`100% obsidian`) to guarantee white text readability.
-*   *Layout:* User details (Name in `Playfair Display 24px`, Location in `Inter 14px`) positioned at the bottom left with verified indicators and badge counters.
+### C. Discover and member profiles
+
+- Use a vertical list with 18dp corners, a thin border and 14dp between cards. The leading portrait sits beside the name, age, city, occupation and faith details. Use the reading direction of the current language.
+- Show the photo badge by the name only for an active, approved verification. Private portraits use a placeholder without requesting protected media.
+- Separate View profile from Send Interest. Keep the bookmark and hide menu specific to the member. Press feedback stays local to each control. Bookmark and interest transitions take 180–190ms and respect reduced motion.
+- A fresh profile counts as seen after two uninterrupted seconds with at least 70% of the row or available viewport visible. Scrolling, tab changes and overlays interrupt that timer.
+- Show the original bio in upright Inter. Keep profile details above Premium tools, with extra space for the full-size photo permission controls when needed.
 
 ### D. Skeleton Loaders (Shimmer)
 *   *Animation:* Smooth left-to-right linear transition using a gradient (from `slateMist` to `obsidianNight`).

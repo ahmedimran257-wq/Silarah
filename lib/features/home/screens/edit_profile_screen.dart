@@ -97,6 +97,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   DeenLevel? _deenLevel;
   bool? _praysFive;
   String? _hijabStyle;
+  String? _dietType;
+  String? _smokingHabit;
+  String? _vapingHabit;
+  String? _hookahHabit;
   String? _beardStyle; // 'yes','no','prefer_not_to_say'
 
   // Education & career
@@ -177,6 +181,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _deenLevel = d.deenLevel;
     _praysFive = d.praysFiveDaily;
     _hijabStyle = d.hijabStyle;
+    _dietType = d.dietType;
+    _smokingHabit = d.smokingHabit;
+    _vapingHabit = d.vapingHabit;
+    _hookahHabit = d.hookahHabit;
     _beardStyle = d.beardStyle;
     _section = widget.initialSection;
     _originalCountry = _country.iso2;
@@ -211,6 +219,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _deenLevel?.name,
         _praysFive,
         _hijabStyle,
+        _dietType,
+        _smokingHabit,
+        _vapingHabit,
+        _hookahHabit,
         _beardStyle,
         _educationLabel,
         _income,
@@ -405,6 +417,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       deenLevel: _deenLevel,
       praysFiveDaily: _praysFive,
       hijabStyle: _hijabStyle,
+      dietType: _dietType,
+      smokingHabit: _smokingHabit,
+      vapingHabit: _vapingHabit,
+      hookahHabit: _hookahHabit,
       beardStyle: _beardStyle,
       educationLabel: _educationLabel,
       educationRank: _educationLabel != _originalEducation
@@ -757,9 +773,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       setState(() => _beardStyle = v),
                                 ),
                               ],
-                              const SizedBox(height: AppDimensions.space28),
-
-                              // About
+                              _LifestyleEditor(
+                                diet: _dietType,
+                                smoking: _smokingHabit,
+                                vaping: _vapingHabit,
+                                hookah: _hookahHabit,
+                                onDiet: (v) => setState(() => _dietType = v),
+                                onSmoking: (v) =>
+                                    setState(() => _smokingHabit = v),
+                                onVaping: (v) =>
+                                    setState(() => _vapingHabit = v),
+                                onHookah: (v) =>
+                                    setState(() => _hookahHabit = v),
+                              ),
                             ],
                             if (_section == ProfileSection.about) ...[
                               const SizedBox(height: AppDimensions.space12),
@@ -1918,5 +1944,71 @@ class _InterestChips extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// Keep the original wire values, including null when no answer was given.
+class _LifestyleEditor extends StatelessWidget {
+  const _LifestyleEditor(
+      {required this.diet,
+      required this.smoking,
+      required this.vaping,
+      required this.hookah,
+      required this.onDiet,
+      required this.onSmoking,
+      required this.onVaping,
+      required this.onHookah});
+  final String? diet, smoking, vaping, hookah;
+  final ValueChanged<String?> onDiet, onSmoking, onVaping, onHookah;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 22),
+      UiText.verbatim(l.onboarding_label_lifestyleDiet,
+          style: AppTypography.bodyMedium),
+      const SizedBox(height: 12),
+      _DropdownField(
+          label: l.onboarding_label_diet,
+          value: diet,
+          options: const [
+            'zabiha_strict',
+            'halal_only',
+            'eats_anything',
+            'vegetarian',
+            'vegan'
+          ],
+          optionLabels: [
+            l.onboarding_diet_zabihaStrict,
+            l.onboarding_diet_halalOnly,
+            l.onboarding_diet_eatsAnything,
+            l.onboarding_diet_vegetarian,
+            l.onboarding_diet_vegan
+          ],
+          onChanged: onDiet),
+      for (final row in [
+        (l.onboarding_label_smoking, smoking, onSmoking),
+        (l.onboarding_label_vaping, vaping, onVaping),
+        (l.onboarding_label_hookah, hookah, onHookah)
+      ]) ...[
+        const SizedBox(height: 12),
+        _DropdownField(
+            label: row.$1,
+            value: row.$2,
+            options: const [
+              'Never',
+              'Occasionally',
+              'Frequently',
+              'Prefer not to say'
+            ],
+            optionLabels: [
+              l.onboarding_habit_never,
+              l.onboarding_habit_occasionally,
+              l.onboarding_habit_frequently,
+              l.onboarding_habit_preferNotToSay
+            ],
+            onChanged: row.$3)
+      ]
+    ]);
   }
 }

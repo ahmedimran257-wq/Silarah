@@ -20,6 +20,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/silarah_empty_state.dart';
+import '../../../core/widgets/buttons/silarah_pressable.dart';
 import '../../../core/widgets/loaders/silarah_blur_image.dart';
 import '../../../core/widgets/loaders/silarah_shimmer.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
@@ -118,7 +119,8 @@ class _InterestsScreenState extends State<InterestsScreen>
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.champagneGold,
-                        foregroundColor: AppColors.obsidianNight,
+                        foregroundColor:
+                            AppColors.readableOn(AppColors.champagneGold),
                         shape: RoundedRectangleBorder(
                           borderRadius:
                               BorderRadius.circular(AppDimensions.radiusButton),
@@ -435,7 +437,11 @@ class _DailyLimitBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!atLimit) ...[
+              // The first label already includes both numbers. Don't squeeze
+              // it into half a line at larger accessibility sizes.
+              if (!atLimit &&
+                  MediaQuery.sizeOf(context).width >= 360 &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 20) ...[
                 const SizedBox(width: AppDimensions.space6),
                 Flexible(
                     child: UiText(
@@ -482,7 +488,7 @@ class _ReceivedList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space24,
+        horizontal: AppDimensions.space16,
         vertical: AppDimensions.space4,
       ),
       itemCount: entries.length,
@@ -501,6 +507,27 @@ class _ReceivedList extends StatelessWidget {
       },
     );
   }
+}
+
+class _InterestCard extends StatelessWidget {
+  const _InterestCard({required this.accepted, required this.child});
+  final bool accepted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppDimensions.durationTransition,
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+            color: accepted ? AppColors.goldBorder : AppColors.cardBorder),
+      ),
+      child: child);
 }
 
 class _ReceivedTile extends StatelessWidget {
@@ -523,59 +550,29 @@ class _ReceivedTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = entry.effectiveStatus;
     final isAccepted = status == InterestStatus.accepted;
-    final isDeclined = status == InterestStatus.declined;
     final isPending = status == InterestStatus.pending;
 
-    return AnimatedContainer(
-      duration: AppDimensions.durationTransition,
-      padding: const EdgeInsets.all(AppDimensions.space12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(
-          color: isAccepted
-              ? AppColors.goldBorder
-              : isDeclined
-                  ? AppColors.cardBorder.withValues(alpha: 0.5)
-                  : AppColors.cardBorder,
-        ),
-      ),
+    return _InterestCard(
+      accepted: isAccepted,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _InterestProfile(entry: entry, onOpen: onOpen, received: true),
+          _InterestProfile(entry: entry, onOpen: onOpen),
 
           // G3: Display sender's interest note
           if (InterestNote.fromWire(entry.note) case final option?) ...[
             const SizedBox(height: AppDimensions.space10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(AppDimensions.space12),
+              padding: const EdgeInsetsDirectional.only(
+                  start: 12, top: 3, bottom: 3),
               decoration: BoxDecoration(
-                color: AppColors.champagneGold.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-                border: Border.all(
-                  color: AppColors.goldBorder.withValues(alpha: 0.4),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.format_quote_rounded,
-                      color: AppColors.champagneGold.withValues(alpha: 0.5),
-                      size: 16),
-                  const SizedBox(width: AppDimensions.space8),
-                  Expanded(
-                    child: UiText.verbatim(
-                      option.label(AppLocalizations.of(context)),
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.pearlWhite.withValues(alpha: 0.85),
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                  border: BorderDirectional(
+                      start: BorderSide(
+                          color: AppColors.champagneGold, width: 2))),
+              child: UiText.verbatim(option.label(AppLocalizations.of(context)),
+                  style:
+                      AppTypography.body.copyWith(height: 1.45, fontSize: 15)),
             ),
           ],
 
@@ -589,9 +586,9 @@ class _ReceivedTile extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      // Same height as Accept; the two themes differ.
                       minimumSize: const Size.fromHeight(48),
-                      maximumSize: const Size.fromHeight(48),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 12, horizontal: 8),
                       side: BorderSide(color: AppColors.cardBorder),
                       foregroundColor: AppColors.slateMist,
                       shape: RoundedRectangleBorder(
@@ -607,6 +604,7 @@ class _ReceivedTile extends StatelessWidget {
                           },
                     child: UiText(
                         AppLocalizations.of(context).interests_button_decline,
+                        textAlign: TextAlign.center,
                         style: AppTypography.bodyMuted),
                   ),
                 ),
@@ -615,7 +613,8 @@ class _ReceivedTile extends StatelessWidget {
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
-                      maximumSize: const Size.fromHeight(48),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 12, horizontal: 8),
                       backgroundColor: AppColors.champagneGold,
                       foregroundColor: AppColors.obsidianNight,
                       shape: RoundedRectangleBorder(
@@ -633,12 +632,16 @@ class _ReceivedTile extends StatelessWidget {
                     child: accepting
                         ? SilarahActivityIndicator(
                             size: 18,
-                            color: AppColors.obsidianNight,
+                            color:
+                                AppColors.readableOn(AppColors.champagneGold),
                           )
                         : UiText(
                             AppLocalizations.of(context)
                                 .interests_button_accept,
-                            style: AppTypography.button),
+                            textAlign: TextAlign.center,
+                            style: AppTypography.button.copyWith(
+                                color: AppColors.readableOn(
+                                    AppColors.champagneGold))),
                   ),
                 ),
               ],
@@ -708,7 +711,7 @@ class _SentList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space24,
+        horizontal: AppDimensions.space16,
         vertical: AppDimensions.space4,
       ),
       itemCount: entries.length,
@@ -727,11 +730,9 @@ class _SentList extends StatelessWidget {
 }
 
 class _InterestProfile extends StatelessWidget {
-  const _InterestProfile(
-      {required this.entry, required this.onOpen, required this.received});
+  const _InterestProfile({required this.entry, required this.onOpen});
   final InterestEntry entry;
   final VoidCallback onOpen;
-  final bool received;
 
   @override
   Widget build(BuildContext context) {
@@ -741,59 +742,79 @@ class _InterestProfile extends StatelessWidget {
     final isAccepted = status == InterestStatus.accepted;
     final isExpired = status == InterestStatus.expired;
     final isWithdrawn = status == InterestStatus.withdrawn;
-    return Semantics(
-      button: true,
-      label: context.uiCopyWith('View {name} profile', {'name': p.displayName}),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpen,
-        child: Row(children: [
-          _CircleAvatar(
-            photoUrl: p.photoUrl,
-            borderColor:
-                isAccepted ? AppColors.champagneGold : AppColors.cardBorder,
-            opacity: (isWithdrawn || isExpired) ? 0.5 : 1.0,
-          ),
-          const SizedBox(width: AppDimensions.space12),
-          Expanded(
-              child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              UiText(p.displayName,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: (isWithdrawn || isExpired)
-                        ? AppColors.slateMist
-                        : AppColors.pearlWhite,
-                  )),
-              UiText('${p.age} · ${p.cityName}', style: AppTypography.caption),
-              if (received && p.occupation != null)
-                UiText(p.occupation!, style: AppTypography.caption),
-              const SizedBox(height: AppDimensions.space4),
-              Wrap(
-                  spacing: AppDimensions.space6,
-                  runSpacing: AppDimensions.space4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (isAccepted)
-                      _StatusPill(
-                          label: '✓ Accepted', color: AppColors.champagneGold)
-                    else if (isExpired)
-                      _StatusPill(label: 'Expired', color: AppColors.slateMist)
-                    else if (isWithdrawn)
-                      _StatusPill(
-                          label: 'Withdrawn', color: AppColors.slateMist)
-                    else if (!isPending)
-                      _StatusPill(
-                          label: 'Declined', color: AppColors.softCoral),
-                    UiText(context.uiRelativeTime(entry.timeAgo),
-                        style: AppTypography.caption),
-                  ]),
-              if (isPending && !received) _ExpiryRow(entry: entry),
-            ],
-          )),
-          Icon(Icons.chevron_right_rounded, color: AppColors.slateMist),
-        ]),
-      ),
+    return SilarahPressable(
+      key: ValueKey('interest-profile-${entry.id}'),
+      semanticLabel:
+          context.uiCopyWith('View {name} profile', {'name': p.displayName}),
+      pressedScale: .98,
+      onTap: onOpen,
+      child: Row(children: [
+        _CircleAvatar(
+          photoUrl: p.photoUrl,
+          borderColor:
+              isAccepted ? AppColors.champagneGold : AppColors.cardBorder,
+          opacity: (isWithdrawn || isExpired) ? 0.5 : 1.0,
+        ),
+        const SizedBox(width: AppDimensions.space12),
+        Expanded(
+            child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 5,
+                children: [
+                  UiText.verbatim(p.displayName,
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.22,
+                        color: (isWithdrawn || isExpired)
+                            ? AppColors.slateMist
+                            : AppColors.pearlWhite,
+                      )),
+                  if (p.isVerified)
+                    Icon(Icons.verified_rounded,
+                        color: AppColors.verifiedTeal,
+                        size: 18,
+                        semanticLabel:
+                            context.uiCopy('Profile photo verified')),
+                ]),
+            const SizedBox(height: 4),
+            UiText.verbatim('${p.age} · ${p.cityName}',
+                style: AppTypography.caption.copyWith(fontSize: 14)),
+            if (p.occupation?.trim().isNotEmpty == true)
+              UiText(p.occupation!, style: AppTypography.caption),
+            const SizedBox(height: AppDimensions.space4),
+            Wrap(
+                spacing: AppDimensions.space6,
+                runSpacing: AppDimensions.space4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (isAccepted)
+                    _StatusPill(
+                        label: '✓ Accepted', color: AppColors.champagneGold)
+                  else if (isExpired)
+                    _StatusPill(label: 'Expired', color: AppColors.slateMist)
+                  else if (isWithdrawn)
+                    _StatusPill(label: 'Withdrawn', color: AppColors.slateMist)
+                  else if (!isPending)
+                    _StatusPill(label: 'Declined', color: AppColors.softCoral),
+                  UiText(context.uiRelativeTime(entry.timeAgo),
+                      style: AppTypography.caption),
+                ]),
+          ],
+        )),
+        const SizedBox(width: 6),
+        DecoratedBox(
+            decoration: BoxDecoration(
+                color: AppColors.champagneGold.withValues(alpha: .08),
+                shape: BoxShape.circle),
+            child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(Icons.chevron_right_rounded,
+                    size: 20, color: AppColors.champagneGold))),
+      ]),
     );
   }
 }
@@ -811,20 +832,13 @@ class _SentTile extends StatelessWidget {
     final isPending = status == InterestStatus.pending;
     final isAccepted = status == InterestStatus.accepted;
 
-    return AnimatedContainer(
-      duration: AppDimensions.durationTransition,
-      padding: const EdgeInsets.all(AppDimensions.space12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-        border: Border.all(
-          color: isAccepted ? AppColors.goldBorder : AppColors.cardBorder,
-        ),
-      ),
+    return _InterestCard(
+      accepted: isAccepted,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _InterestProfile(entry: entry, onOpen: onOpen, received: false),
+          _InterestProfile(entry: entry, onOpen: onOpen),
+          if (isPending) _ExpiryRow(entry: entry),
           if (isAccepted) _InterestChatAction(entry: entry),
           if (isPending)
             Align(
@@ -860,6 +874,8 @@ class _InterestChatAction extends StatelessWidget {
           width: double.infinity,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
               side: BorderSide(color: AppColors.goldBorder),
               foregroundColor: AppColors.champagneGold,
               shape: RoundedRectangleBorder(
@@ -927,14 +943,10 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space8,
-        vertical: AppDimensions.space4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusTiny),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: UiText(
         label,

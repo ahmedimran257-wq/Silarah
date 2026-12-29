@@ -1,11 +1,11 @@
 //
-//   • Full-screen hero photo: 55% of screen height
+//   • Compact portrait for members, full space for privacy controls
 //   • Stretch + parallax via SliverAppBar stretchModes
 //   • Multiple photos swipeable horizontally with dot indicators
 //   • Tapping photo → full-screen viewer
 //   • Back (top-left) + Share (top-right) + three-dot menu
 //   • Three-dot → Report / Block (bottom sheet)
-//   • Bio in italic Playfair Display ("their own words")
+//   • Bio in upright Inter with the original wording and script
 //   • Interests as outlined GOLD chips
 //   • Compatibility indicator: "You match N of their M preferences"
 //   • Sticky bottom bar: bookmark + gold "Send Interest"
@@ -44,7 +44,6 @@ import '../../../core/widgets/overlays/silarah_bottom_sheet.dart';
 import '../../../core/utils/member_name.dart';
 import '../../../core/widgets/overlays/silarah_dialog.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../widgets/interest_ceremony_overlay.dart';
 import '../widgets/interest_note_sheet.dart';
 import '../widgets/report_bottom_sheet.dart';
 import 'chat_navigation.dart';
@@ -83,7 +82,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   int _bookmarkRevision = 0;
   // Covers the quota check, note sheet and send, so a double tap cannot
   // stack two note sheets or send twice.
+  // Guard the entire interaction, but only show progress during the write.
   bool _sendingInterest = false;
+  bool _interestWritePending = false;
   ShortlistDetail? _shortlistDetail;
   bool _shortlistLoading = false;
   int _photoPage = 0;
@@ -363,6 +364,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       sent = await _sendInterestWithNote();
     } finally {
       _sendingInterest = false;
+      if (mounted && _interestWritePending) {
+        setState(() => _interestWritePending = false);
+      }
     }
     if (!mounted) return;
     if (!sent) {
@@ -370,7 +374,6 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       return;
     }
     HapticFeedback.mediumImpact();
-    await showInterestCeremony(context, firstName: widget.profile.firstName);
   }
 
   Future<bool> _sendInterestWithNote() async {
@@ -385,6 +388,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     // null = user cancelled
     if (note == null || !mounted) return false;
 
+    setState(() => _interestWritePending = true);
     // M6: Sync interest to cubit so feed state stays consistent
     return context.read<InterestsCubit>().sendInterest(
           widget.profile,
@@ -597,316 +601,315 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         ? p.rematchCooldownDaysRemaining
         : null;
 
+    // Keep private access prompts, retries and owner preview controls full width.
+    final compact = !widget.isOwnProfile &&
+        _canViewPhotos &&
+        _photoUrls.firstOrNull?.isNotEmpty == true &&
+        MediaQuery.sizeOf(context).width >= 360 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 21;
+    final noPhoto = !widget.isOwnProfile &&
+        !_requiresPhotoAuthorization &&
+        p.photoCount == 0 &&
+        _photoUrls.every((url) => url == null || url.isEmpty) &&
+        !_isGalleryLoading &&
+        _galleryRetryAt == null;
+    final name = _NameBlock(profile: p, showSurnameNote: !widget.isOwnProfile);
+    // The feed card and gallery use different crops, gradients,
+    // and privacy affordances. A Hero swaps those mid-flight and
+    // flashes an uncropped image on pop. Keep the media inside
+    // the opaque page so the route owns the entire movement.
+    final gallery = HeroMode(
+      enabled: false,
+      child: pilotEnabled &&
+              widget.isOwnProfile &&
+              !photoVisibleTo(p.effectivePhotoPrivacy, _audience)
+          ? ColoredBox(
+              color: AppColors.obsidianDeep,
+              child: Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.lock_outline_rounded,
+                    color: AppColors.champagneGold, size: 36),
+                const SizedBox(height: 8),
+                UiText.verbatim(PilotText.hidden(context),
+                    style: AppTypography.body),
+              ])))
+          : _PhotoCarousel(
+              profile: p,
+              controller: _photoController,
+              compact: compact,
+              photoUrls: _photoUrls,
+              totalPhotos: _totalPhotos,
+              currentPage: _photoPage,
+              onPageChanged: (i) => setState(() => _photoPage = i),
+              canViewPhotos: _canViewPhotos,
+              privacy: _photoAccess?.privacy ??
+                  ProfilePhotoPrivacy.fromDatabase(
+                    p.effectivePhotoPrivacy,
+                  ),
+              requestStatus: _photoAccess?.requestStatus,
+              accessLoading: _photoAccessLoading,
+              requestUpdating: _photoRequestUpdating,
+              accessError: _photoAccessError,
+              onRequestAccess: _requestPhotoAccess,
+              onCancelRequest: _cancelPhotoRequest,
+              onRetryAccess: _loadPhotoAccessContext,
+              isLoading: _isGalleryLoading,
+              retryAt: _galleryRetryAt,
+              onRetry: _loadAuthorizedGallery,
+              onPhotoLoadError: _refreshExpiredPhoto,
+              gallery: _gallery,
+            ),
+    );
     return Scaffold(
       backgroundColor: AppColors.obsidianNight,
-      body: Stack(
-        children: [
-          // Scrollable content
-          CustomScrollView(
-            slivers: [
-              // Photo hero with parallax + carousel
-              SliverAppBar(
-                expandedHeight: MediaQuery.of(context).size.height * 0.55,
-                pinned: true,
-                stretch: true,
-                backgroundColor: AppColors.obsidianNight,
-                title: widget.isOwnProfile ? const _PreviewModeTitle() : null,
-                centerTitle: true,
-                leading: _HeaderButton(
-                  icon: Icons.arrow_back_rounded,
-                  semanticLabel: l10n.common_button_back,
-                  onTap: () => Navigator.pop(context),
-                ),
-                actions: [
-                  _HeaderButton(
-                    icon: Icons.ios_share_rounded,
-                    semanticLabel: l10n.profile_share,
-                    onTap: _handleShare,
-                  ),
-                  if (!widget.isOwnProfile) ...[
-                    const SizedBox(width: AppDimensions.space4),
-                    _HeaderButton(
-                      icon: Icons.more_vert_rounded,
-                      semanticLabel:
-                          MaterialLocalizations.of(context).showMenuTooltip,
-                      onTap: _showMoreMenu,
-                    ),
-                  ],
-                  const SizedBox(width: AppDimensions.space8),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  stretchModes: const [StretchMode.zoomBackground],
-                  // The feed card and gallery use different crops, gradients,
-                  // and privacy affordances. A Hero swaps those mid-flight and
-                  // flashes an uncropped image on pop. Keep the media inside
-                  // the opaque page so the route owns the entire movement.
-                  background: HeroMode(
-                    enabled: false,
-                    child: pilotEnabled &&
-                            widget.isOwnProfile &&
-                            !photoVisibleTo(p.effectivePhotoPrivacy, _audience)
-                        ? ColoredBox(
-                            color: AppColors.obsidianDeep,
-                            child: Center(
-                                child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                  Icon(Icons.lock_outline_rounded,
-                                      color: AppColors.champagneGold, size: 36),
-                                  const SizedBox(height: 8),
-                                  UiText.verbatim(PilotText.hidden(context),
-                                      style: AppTypography.body),
-                                ])))
-                        : _PhotoCarousel(
-                            profile: p,
-                            controller: _photoController,
-                            photoUrls: _photoUrls,
-                            totalPhotos: _totalPhotos,
-                            currentPage: _photoPage,
-                            onPageChanged: (i) =>
-                                setState(() => _photoPage = i),
-                            canViewPhotos: _canViewPhotos,
-                            privacy: _photoAccess?.privacy ??
-                                ProfilePhotoPrivacy.fromDatabase(
-                                  p.effectivePhotoPrivacy,
-                                ),
-                            requestStatus: _photoAccess?.requestStatus,
-                            accessLoading: _photoAccessLoading,
-                            requestUpdating: _photoRequestUpdating,
-                            accessError: _photoAccessError,
-                            onRequestAccess: _requestPhotoAccess,
-                            onCancelRequest: _cancelPhotoRequest,
-                            onRetryAccess: _loadPhotoAccessContext,
-                            isLoading: _isGalleryLoading,
-                            retryAt: _galleryRetryAt,
-                            onRetry: _loadAuthorizedGallery,
-                            onPhotoLoadError: _refreshExpiredPhoto,
-                            gallery: _gallery,
-                          ),
-                  ),
-                ),
+      body: CustomScrollView(
+        slivers: [
+          // Keep navigation independent from the compact portrait.
+          SliverAppBar(
+            expandedHeight: compact
+                ? kToolbarHeight
+                : MediaQuery.sizeOf(context).height * (noPhoto ? .25 : .48),
+            pinned: true,
+            stretch: !compact,
+            backgroundColor: AppColors.obsidianNight,
+            title: widget.isOwnProfile
+                ? const _PreviewModeTitle()
+                : compact
+                    ? UiText('Profile',
+                        style: AppTypography.bodyMedium.copyWith(
+                            fontSize: 18, fontWeight: FontWeight.w700))
+                    : null,
+            centerTitle: true,
+            leading: _HeaderButton(
+              icon: Icons.arrow_back_rounded,
+              semanticLabel: l10n.common_button_back,
+              onTap: () => Navigator.pop(context),
+            ),
+            actions: [
+              _HeaderButton(
+                icon: Icons.ios_share_rounded,
+                semanticLabel: l10n.profile_share,
+                onTap: _handleShare,
               ),
-
-              // Profile content
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  AppDimensions.space24,
-                  AppDimensions.space24,
-                  AppDimensions.space24,
-                  // The sticky bar is ~92dp plus the system navigation area;
-                  // a fixed gap let the last section slide under it on
-                  // phones with button navigation.
-                  116 + MediaQuery.paddingOf(context).bottom,
+              if (!widget.isOwnProfile) ...[
+                const SizedBox(width: AppDimensions.space4),
+                _HeaderButton(
+                  icon: Icons.more_vert_rounded,
+                  semanticLabel:
+                      MaterialLocalizations.of(context).showMenuTooltip,
+                  onTap: _showMoreMenu,
                 ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    // Name + age + location
-                    _NameBlock(
-                      profile: p,
-                      showSurnameNote: !widget.isOwnProfile,
-                    ),
-                    const SizedBox(height: AppDimensions.space20),
-
-                    // Compatibility indicator
-                    if (widget.isOwnProfile && pilotEnabled)
-                      AudienceSelector(
-                          viewer: _audience,
-                          privacy: p.effectivePhotoPrivacy,
-                          onChange: (v) => setState(() => _audience = v))
-                    else if (widget.isOwnProfile)
-                      _OwnProfilePreviewNotice(photoCount: _totalPhotos)
-                    else
-                      _CompatibilityIndicator(profile: p),
-                    if (!widget.isOwnProfile) ...[
-                      const SizedBox(height: AppDimensions.space12),
-                      _PrivateShortlistCard(
-                        detail: _shortlistDetail,
-                        loading: _shortlistLoading,
-                        onTap: _openShortlistEditor,
-                      ),
-                    ],
-                    const SizedBox(height: AppDimensions.space28),
-
-                    // About — bio in italic Playfair Display
-                    if (p.bio?.trim().isNotEmpty == true) ...[
-                      const _SectionHeader(label: 'About'),
-                      const SizedBox(height: AppDimensions.space12),
-                      UiText(p.bio!, style: AppTypography.bio),
-                      const SizedBox(height: AppDimensions.space28),
-                    ],
-
-                    // Islamic Background
-                    if (p.sect?.trim().isNotEmpty == true ||
-                        p.deenLevel?.trim().isNotEmpty == true ||
-                        p.motherTongue?.trim().isNotEmpty == true ||
-                        p.smokingHabit?.trim().isNotEmpty == true ||
-                        p.vapingHabit?.trim().isNotEmpty == true ||
-                        p.hookahHabit?.trim().isNotEmpty == true ||
-                        p.quranMemorization?.trim().isNotEmpty == true ||
-                        p.religiousEducation?.trim().isNotEmpty == true) ...[
-                      const _SectionHeader(label: 'Faith & lifestyle'),
-                      const SizedBox(height: AppDimensions.space12),
-                      _DetailGrid(items: [
-                        if (p.sect?.trim().isNotEmpty == true)
-                          _DetailItem(label: 'Sect', value: p.sect!),
-                        if (p.deenLevel?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Deen Level',
-                              value: _formatDeen(p.deenLevel!)),
-                        if (p.motherTongue?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Mother Tongue', value: p.motherTongue!),
-                        if (p.quranMemorization?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Quran',
-                              value: _formatQuran(p.quranMemorization!)),
-                        if (p.religiousEducation?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Religious Education',
-                              value:
-                                  _formatReligiousEdu(p.religiousEducation!)),
-                        if (p.smokingHabit?.trim().isNotEmpty == true)
-                          _DetailItem(label: 'Smoking', value: p.smokingHabit!),
-                        if (p.vapingHabit?.trim().isNotEmpty == true)
-                          _DetailItem(label: 'Vaping', value: p.vapingHabit!),
-                        if (p.hookahHabit?.trim().isNotEmpty == true)
-                          _DetailItem(label: 'Hookah', value: p.hookahHabit!),
-                      ]),
-                      const SizedBox(height: AppDimensions.space28),
-                    ],
-
-                    // Background
-                    // Education & Career (no marital/family — those go in Family)
-                    if (p.occupation?.trim().isNotEmpty == true ||
-                        p.education?.trim().isNotEmpty == true ||
-                        p.incomeBracket?.trim().isNotEmpty == true) ...[
-                      const _SectionHeader(label: 'Education & Career'),
-                      const SizedBox(height: AppDimensions.space12),
-                      _DetailGrid(items: [
-                        if (p.occupation?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Occupation', value: p.occupation!),
-                        if (p.education?.trim().isNotEmpty == true)
-                          _DetailItem(label: 'Education', value: p.education!),
-                        if (p.incomeBracket?.trim().isNotEmpty == true)
-                          _DetailItem(
-                            label: 'Income Bracket',
-                            value: _effectiveMutualMatch
-                                ? p.incomeBracket!
-                                : '🔒 Locked (Mutual match only)',
-                          ),
-                      ]),
-                      const SizedBox(height: AppDimensions.space28),
-                    ],
-
-                    // Family — blueprint section 5 of 6
-                    if (p.familyType?.trim().isNotEmpty == true ||
-                        p.maritalStatus?.trim().isNotEmpty == true ||
-                        p.marriageTimeline?.trim().isNotEmpty == true ||
-                        p.willingToRelocate != null ||
-                        p.livingExpectation?.trim().isNotEmpty == true ||
-                        p.familyOriginCity?.trim().isNotEmpty == true) ...[
-                      const _SectionHeader(label: 'Family & Future'),
-                      const SizedBox(height: AppDimensions.space12),
-                      _DetailGrid(items: [
-                        if (p.familyType?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Family Type', value: p.familyType!),
-                        if (p.maritalStatus?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Marital Status', value: p.maritalStatus!),
-                        if (p.marriageTimeline?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Timeline',
-                              value: _formatTimeline(p.marriageTimeline!)),
-                        if (p.willingToRelocate != null)
-                          _DetailItem(
-                              label: 'Relocate',
-                              value: _formatRelocate(p.willingToRelocate!)),
-                        if (p.livingExpectation?.trim().isNotEmpty == true)
-                          _DetailItem(
-                              label: 'Living',
-                              value: _formatLiving(p.livingExpectation!)),
-                        if (p.familyOriginCity?.trim().isNotEmpty == true)
-                          _DetailItem(
-                            label: 'Origin City',
-                            value: _effectiveMutualMatch
-                                ? p.familyOriginCity!
-                                : '🔒 Locked (Mutual match only)',
-                          ),
-                      ]),
-                      const SizedBox(height: AppDimensions.space28),
-                    ],
-
-                    // Interests — gold outlined chips (blueprint: after Family)
-                    if (p.interests != null && p.interests!.isNotEmpty) ...[
-                      const _SectionHeader(label: 'Interests'),
-                      const SizedBox(height: AppDimensions.space12),
-                      Wrap(
-                        spacing: AppDimensions.space8,
-                        runSpacing: AppDimensions.space8,
-                        children: p.interests!
-                            .map((i) => _GoldChip(label: i))
-                            .toList(),
-                      ),
-                      const SizedBox(height: AppDimensions.space28),
-                    ],
-
-                    // Languages
-                    if (p.languages != null && p.languages!.isNotEmpty) ...[
-                      const _SectionHeader(label: 'Languages'),
-                      const SizedBox(height: AppDimensions.space12),
-                      Wrap(
-                        spacing: AppDimensions.space8,
-                        runSpacing: AppDimensions.space8,
-                        children: p.languages!
-                            .map((l) => _DetailChip(label: l))
-                            .toList(),
-                      ),
-                      const SizedBox(height: AppDimensions.space28),
-                    ],
-                  ]),
-                ),
-              ),
+              ],
+              const SizedBox(width: AppDimensions.space8),
             ],
+            flexibleSpace: compact
+                ? null
+                : FlexibleSpaceBar(
+                    stretchModes: const [StretchMode.zoomBackground],
+                    background: gallery,
+                  ),
           ),
 
-          // Sticky bottom bar
-          if (!widget.isOwnProfile)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _CtaBar(
-                firstName: p.firstName,
-                interaction: interaction,
-                rematchCooldownDays: cooldownDays,
-                isRematchCandidate: p.isRematchCandidate,
-                isBookmarked: _bookmarked,
-                onSendInterest: interaction == ProfileInteractionState.none &&
-                        cooldownDays == null
-                    ? _handleSendInterest
-                    : null,
-                onOpenInterests: () => context.go(HomeTab.interests.path),
-                onOpenConversation:
-                    interaction == ProfileInteractionState.matched
-                        ? _openMatchedConversation
-                        : null,
-                onBookmark: _handleBookmark,
-              ),
-            )
-          else
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _OwnProfileActionBar(
-                onEdit: widget.onEditOwnProfile,
-                onManagePhotos: widget.onManageOwnPhotos,
-              ),
+          // Profile content
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                if (compact)
+                  Row(
+                    key: const Key('compact-member-header'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child:
+                            SizedBox(width: 104, height: 132, child: gallery),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(child: name),
+                    ],
+                  )
+                else
+                  name,
+                const SizedBox(height: AppDimensions.space20),
+
+                // Preserve the exact words and script that the member entered.
+                if (p.bio?.trim().isNotEmpty == true) ...[
+                  const _SectionHeader(label: 'About'),
+                  const SizedBox(height: AppDimensions.space12),
+                  UiText.verbatim(p.bio!, style: AppTypography.bio),
+                  const SizedBox(height: 22),
+                ],
+
+                if (widget.isOwnProfile) ...[
+                  if (pilotEnabled)
+                    AudienceSelector(
+                        viewer: _audience,
+                        privacy: p.effectivePhotoPrivacy,
+                        onChange: (v) => setState(() => _audience = v))
+                  else
+                    _OwnProfilePreviewNotice(photoCount: _totalPhotos),
+                  const SizedBox(height: 22),
+                ],
+
+                // Islamic Background
+                if (p.sect?.trim().isNotEmpty == true ||
+                    p.deenLevel?.trim().isNotEmpty == true ||
+                    p.motherTongue?.trim().isNotEmpty == true ||
+                    p.smokingHabit?.trim().isNotEmpty == true ||
+                    p.vapingHabit?.trim().isNotEmpty == true ||
+                    p.hookahHabit?.trim().isNotEmpty == true ||
+                    p.quranMemorization?.trim().isNotEmpty == true ||
+                    p.religiousEducation?.trim().isNotEmpty == true) ...[
+                  const _SectionHeader(label: 'Faith & lifestyle'),
+                  const SizedBox(height: AppDimensions.space12),
+                  _DetailGrid(items: [
+                    if (p.sect?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Sect', value: p.sect!),
+                    if (p.deenLevel?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Deen Level',
+                          value: _formatDeen(p.deenLevel!)),
+                    if (p.motherTongue?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Mother Tongue', value: p.motherTongue!),
+                    if (p.quranMemorization?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Quran',
+                          value: _formatQuran(p.quranMemorization!)),
+                    if (p.religiousEducation?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Religious Education',
+                          value: _formatReligiousEdu(p.religiousEducation!)),
+                    if (p.smokingHabit?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Smoking', value: p.smokingHabit!),
+                    if (p.vapingHabit?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Vaping', value: p.vapingHabit!),
+                    if (p.hookahHabit?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Hookah', value: p.hookahHabit!),
+                  ]),
+                  const SizedBox(height: 22),
+                ],
+
+                // Background
+                // Education & Career (no marital/family — those go in Family)
+                if (p.occupation?.trim().isNotEmpty == true ||
+                    p.education?.trim().isNotEmpty == true ||
+                    p.incomeBracket?.trim().isNotEmpty == true) ...[
+                  const _SectionHeader(label: 'Education & Career'),
+                  const SizedBox(height: AppDimensions.space12),
+                  _DetailGrid(items: [
+                    if (p.occupation?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Occupation', value: p.occupation!),
+                    if (p.education?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Education', value: p.education!),
+                    if (p.incomeBracket?.trim().isNotEmpty == true)
+                      _DetailItem(
+                        label: 'Income Bracket',
+                        value: _effectiveMutualMatch ? p.incomeBracket! : null,
+                      ),
+                  ]),
+                  const SizedBox(height: 22),
+                ],
+
+                // Family — blueprint section 5 of 6
+                if (p.familyType?.trim().isNotEmpty == true ||
+                    p.maritalStatus?.trim().isNotEmpty == true ||
+                    p.marriageTimeline?.trim().isNotEmpty == true ||
+                    p.willingToRelocate != null ||
+                    p.livingExpectation?.trim().isNotEmpty == true ||
+                    p.familyOriginCity?.trim().isNotEmpty == true) ...[
+                  const _SectionHeader(label: 'Family & Future'),
+                  const SizedBox(height: AppDimensions.space12),
+                  _DetailGrid(items: [
+                    if (p.familyType?.trim().isNotEmpty == true)
+                      _DetailItem(label: 'Family Type', value: p.familyType!),
+                    if (p.maritalStatus?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Marital Status', value: p.maritalStatus!),
+                    if (p.marriageTimeline?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Timeline',
+                          value: _formatTimeline(p.marriageTimeline!)),
+                    if (p.willingToRelocate != null)
+                      _DetailItem(
+                          label: 'Relocate',
+                          value: _formatRelocate(p.willingToRelocate!)),
+                    if (p.livingExpectation?.trim().isNotEmpty == true)
+                      _DetailItem(
+                          label: 'Living',
+                          value: _formatLiving(p.livingExpectation!)),
+                    if (p.familyOriginCity?.trim().isNotEmpty == true)
+                      _DetailItem(
+                        label: 'Origin City',
+                        value:
+                            _effectiveMutualMatch ? p.familyOriginCity! : null,
+                      ),
+                  ]),
+                  const SizedBox(height: 22),
+                ],
+
+                // Interests — gold outlined chips (blueprint: after Family)
+                if (p.interests != null && p.interests!.isNotEmpty) ...[
+                  const _SectionHeader(label: 'Interests'),
+                  const SizedBox(height: AppDimensions.space12),
+                  Wrap(
+                    spacing: AppDimensions.space8,
+                    runSpacing: AppDimensions.space8,
+                    children:
+                        p.interests!.map((i) => _GoldChip(label: i)).toList(),
+                  ),
+                  const SizedBox(height: 22),
+                ],
+
+                // Languages
+                if (p.languages != null && p.languages!.isNotEmpty) ...[
+                  const _SectionHeader(label: 'Languages'),
+                  const SizedBox(height: AppDimensions.space12),
+                  Wrap(
+                    spacing: AppDimensions.space8,
+                    runSpacing: AppDimensions.space8,
+                    children:
+                        p.languages!.map((l) => _DetailChip(label: l)).toList(),
+                  ),
+                  const SizedBox(height: 22),
+                ],
+                if (!widget.isOwnProfile) ...[
+                  _CompatibilityIndicator(profile: p),
+                  const SizedBox(height: AppDimensions.space12),
+                  _PrivateShortlistCard(
+                    detail: _shortlistDetail,
+                    loading: _shortlistLoading,
+                    onTap: _openShortlistEditor,
+                  ),
+                ],
+              ]),
             ),
+          ),
         ],
       ),
+      bottomNavigationBar: !widget.isOwnProfile
+          ? _CtaBar(
+              sending: _interestWritePending,
+              firstName: p.firstName,
+              interaction: interaction,
+              rematchCooldownDays: cooldownDays,
+              isRematchCandidate: p.isRematchCandidate,
+              isBookmarked: _bookmarked,
+              onSendInterest: interaction == ProfileInteractionState.none &&
+                      cooldownDays == null
+                  ? _handleSendInterest
+                  : null,
+              onOpenInterests: () => context.go(HomeTab.interests.path),
+              onOpenConversation: interaction == ProfileInteractionState.matched
+                  ? _openMatchedConversation
+                  : null,
+              onBookmark: _handleBookmark,
+            )
+          : _OwnProfileActionBar(
+              onEdit: widget.onEditOwnProfile,
+              onManagePhotos: widget.onManageOwnPhotos,
+            ),
     );
   }
 
@@ -1004,6 +1007,7 @@ class _PhotoCarousel extends StatelessWidget {
   const _PhotoCarousel({
     required this.profile,
     required this.controller,
+    required this.compact,
     required this.photoUrls,
     required this.totalPhotos,
     required this.currentPage,
@@ -1026,6 +1030,7 @@ class _PhotoCarousel extends StatelessWidget {
 
   final DiscoveryProfile profile;
   final PageController controller;
+  final bool compact;
   final List<String?> photoUrls;
   final int totalPhotos;
   final int currentPage;
@@ -1078,20 +1083,37 @@ class _PhotoCarousel extends StatelessWidget {
         ),
 
         // Bottom gradient fade
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, AppColors.obsidianNight],
-                stops: const [0.5, 1.0],
+        if (!compact)
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, AppColors.obsidianNight],
+                  stops: const [0.5, 1.0],
+                ),
               ),
             ),
           ),
-        ),
 
-        if (totalPhotos > 1) ...[
+        if (compact && totalPhotos > 1)
+          PositionedDirectional(
+              end: 6,
+              bottom: 6,
+              child: IgnorePointer(
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          color: AppColors.overlayBlack87,
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          child: UiText.verbatim(
+                              '${currentPage + 1} / $totalPhotos',
+                              style: AppTypography.caption
+                                  .copyWith(color: AppColors.onMedia)))))),
+        if (!compact && totalPhotos > 1) ...[
           Positioned(
             right: AppDimensions.space16,
             top: MediaQuery.of(context).padding.top + 64,
@@ -1147,7 +1169,7 @@ class _PhotoCarousel extends StatelessWidget {
         ],
 
         // Photo dot indicators — bottom center
-        if (totalPhotos > 1)
+        if (!compact && totalPhotos > 1)
           Positioned(
             bottom: AppDimensions.space20,
             left: 0,
@@ -1825,7 +1847,8 @@ class _HeaderButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
-      child: GestureDetector(
+      child: SilarahPressable(
+        pressedScale: 0.94,
         onTap: onTap,
         child: Container(
           margin: const EdgeInsets.all(AppDimensions.space4),
@@ -1860,9 +1883,9 @@ class _NameBlock extends StatelessWidget {
     if (profile.heightCm != null) {
       final cm = profile.heightCm!;
       final totalInches = cm / 2.54;
-      final feet = totalInches ~/ 12;
+      final feet = totalInches.round() ~/ 12;
       final inches = totalInches.round() % 12;
-      heightStr = '$cm cm ($feet ft $inches in)';
+      heightStr = '$cm cm ($feet′ $inches″)';
     }
 
     final displayName = profile.displayName;
@@ -1870,14 +1893,14 @@ class _NameBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: UiText(
-                displayName,
-                style: AppTypography.screenTitle.copyWith(fontSize: 30),
-              ),
-            ),
+            UiText.verbatim(displayName,
+                style: AppTypography.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700, fontSize: 23, height: 1.2)),
             if (profile.isVerified) _VerifiedPill(),
           ],
         ),
@@ -1904,7 +1927,7 @@ class _NameBlock extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppDimensions.space8),
-        UiText(
+        UiText.verbatim(
           [
             '${profile.age}',
             profile.cityName,
@@ -1979,13 +2002,14 @@ class _VerifiedPill extends StatelessWidget {
         children: [
           Icon(Icons.verified_rounded, color: AppColors.verifiedTeal, size: 12),
           const SizedBox(width: AppDimensions.space4),
-          UiText(
-            context.uiCopy('Verified'),
+          Flexible(
+              child: UiText(
+            context.uiCopy('Photo verified'),
             style: AppTypography.caption.copyWith(
               color: AppColors.verifiedTeal,
               fontWeight: FontWeight.w600,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -2016,13 +2040,14 @@ class _GuardianManagedDetailPill extends StatelessWidget {
             size: 14,
           ),
           const SizedBox(width: AppDimensions.space6),
-          UiText(
+          Flexible(
+              child: UiText(
             context.uiCopy('Guardian-managed profile'),
             style: AppTypography.caption.copyWith(
               color: AppColors.champagneGold,
               fontWeight: FontWeight.w700,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -2194,15 +2219,11 @@ class _OwnProfileAction extends StatelessWidget {
       onTap: onTap,
       semanticLabel: label,
       child: Container(
-        height: AppDimensions.buttonHeight,
+        constraints:
+            const BoxConstraints(minHeight: AppDimensions.buttonHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         decoration: BoxDecoration(
-          gradient: primary
-              ? LinearGradient(colors: [
-                  AppColors.champagneLight,
-                  AppColors.champagneGold,
-                ])
-              : null,
-          color: primary ? null : AppColors.surfaceElevated,
+          color: primary ? AppColors.champagneGold : AppColors.surfaceElevated,
           borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
           border: Border.all(
             color: primary ? AppColors.champagneGold : AppColors.goldBorder,
@@ -2212,17 +2233,19 @@ class _OwnProfileAction extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon,
-                color:
-                    primary ? AppColors.obsidianNight : AppColors.champagneGold,
+                color: primary
+                    ? AppColors.readableOn(AppColors.champagneGold)
+                    : AppColors.champagneGold,
                 size: 19),
             const SizedBox(width: AppDimensions.space8),
             Flexible(
               child: UiText(
                 label,
-                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: AppTypography.button.copyWith(
-                  color:
-                      primary ? AppColors.obsidianNight : AppColors.pearlWhite,
+                  color: primary
+                      ? AppColors.readableOn(AppColors.champagneGold)
+                      : AppColors.pearlWhite,
                   fontSize: 14,
                 ),
               ),
@@ -2590,14 +2613,9 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        UiText(label.toUpperCase(), style: AppTypography.sectionLabel),
-        const SizedBox(height: AppDimensions.space8),
-        Divider(color: AppColors.divider, height: 1),
-      ],
-    );
+    return UiText(label,
+        style: AppTypography.bodyMedium
+            .copyWith(fontSize: 17, height: 1.3, fontWeight: FontWeight.w700));
   }
 }
 
@@ -2605,7 +2623,8 @@ class _SectionHeader extends StatelessWidget {
 class _DetailItem {
   const _DetailItem({required this.label, required this.value});
   final String label;
-  final String value;
+  // Null denotes a protected field. Do not pass its raw value to the widget.
+  final String? value;
 }
 
 class _DetailGrid extends StatelessWidget {
@@ -2614,39 +2633,71 @@ class _DetailGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppDimensions.space12,
-      runSpacing: AppDimensions.space12,
-      children: items.map((item) => _DetailTile(item: item)).toList(),
-    );
+    // Keep related facts together without creating a separate card per fact.
+    return LayoutBuilder(builder: (context, constraints) {
+      final stack = constraints.maxWidth < 300 ||
+          MediaQuery.textScalerOf(context).scale(16) > 20;
+      return DecoratedBox(
+          decoration: BoxDecoration(
+              color: AppColors.surfaceElevated,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.cardBorder)),
+          child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, item) in items.indexed) ...[
+                    if (index != 0)
+                      Divider(height: 1, color: AppColors.divider),
+                    _DetailTile(item: item, stack: stack),
+                  ],
+                ],
+              )));
+    });
   }
 }
 
 class _DetailTile extends StatelessWidget {
-  const _DetailTile({required this.item});
+  const _DetailTile({required this.item, required this.stack});
   final _DetailItem item;
+  final bool stack;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 120),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space12,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceGlass,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          UiText(item.label, style: AppTypography.sectionLabel),
-          const SizedBox(height: AppDimensions.space4),
-          UiText(_displayValue(item.value), style: AppTypography.bodyMedium),
-        ],
-      ),
+    final label = UiText(item.label,
+        style: AppTypography.caption.copyWith(fontSize: 14, height: 1.35));
+    final raw = item.value;
+    final value = raw != null
+        ? UiText(_displayValue(raw),
+            textAlign: stack ? TextAlign.start : TextAlign.end,
+            style:
+                AppTypography.bodyMedium.copyWith(fontSize: 15, height: 1.35))
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment:
+                stack ? MainAxisAlignment.start : MainAxisAlignment.end,
+            children: [
+                Icon(Icons.lock_outline_rounded,
+                    size: 15, color: AppColors.slateMist),
+                const SizedBox(width: 5),
+                Flexible(
+                    child: UiText('Visible after matching',
+                        textAlign: stack ? TextAlign.start : TextAlign.end,
+                        style: AppTypography.caption
+                            .copyWith(fontSize: 14, height: 1.35))),
+              ]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: stack
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [label, const SizedBox(height: 3), value])
+          : Row(children: [
+              Expanded(flex: 4, child: label),
+              const SizedBox(width: 12),
+              Expanded(flex: 6, child: value)
+            ]),
     );
   }
 }
@@ -2706,6 +2757,7 @@ class _CtaBar extends StatelessWidget {
     required this.interaction,
     this.rematchCooldownDays,
     required this.isRematchCandidate,
+    required this.sending,
     required this.isBookmarked,
     this.onSendInterest,
     this.onOpenInterests,
@@ -2717,6 +2769,7 @@ class _CtaBar extends StatelessWidget {
   final ProfileInteractionState interaction;
   final int? rematchCooldownDays;
   final bool isRematchCandidate;
+  final bool sending;
   final bool isBookmarked;
   final Future<void> Function()? onSendInterest;
   final VoidCallback? onOpenInterests;
@@ -2729,104 +2782,101 @@ class _CtaBar extends StatelessWidget {
     final isActive = interaction != ProfileInteractionState.none || isCooldown;
     final isMatched = interaction == ProfileInteractionState.matched;
     final normalizedName = firstName.trim();
-    final (label, icon) = isCooldown
-        ? (
-            context.uiCopyWith(
-              rematchCooldownDays == 1
-                  ? 'Rematch available in {count} day'
-                  : 'Rematch available in {count} days',
-              {'count': '$rematchCooldownDays'},
-            ),
-            Icons.schedule_rounded,
-          )
-        : switch (interaction) {
-            ProfileInteractionState.pendingSent => (
-                normalizedName.isEmpty
-                    ? 'Interest sent · Awaiting response'
-                    : context.uiCopyWith('Interest sent · Awaiting {name}',
-                        {'name': normalizedName}),
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppDimensions.durationTransition;
+    final busy = sending && !isActive;
+    final (label, icon) = busy
+        ? ('Sending...', Icons.schedule_rounded)
+        : isCooldown
+            ? (
+                context.uiCopyWith(
+                  rematchCooldownDays == 1
+                      ? 'Rematch available in {count} day'
+                      : 'Rematch available in {count} days',
+                  {'count': '$rematchCooldownDays'},
+                ),
                 Icons.schedule_rounded,
-              ),
-            ProfileInteractionState.pendingReceived => (
-                'Review interest',
-                Icons.favorite_outline_rounded,
-              ),
-            ProfileInteractionState.matched => (
-                'Open conversation',
-                Icons.chat_bubble_outline_rounded,
-              ),
-            ProfileInteractionState.none => (
-                isRematchCandidate
-                    ? 'Send interest again'
-                    : context.uiCopyWith(
-                        'Send interest to {name}', {'name': firstName}),
-                Icons.favorite_outline_rounded,
-              ),
-          };
-    final canTap = !isCooldown &&
+              )
+            : switch (interaction) {
+                ProfileInteractionState.pendingSent => (
+                    normalizedName.isEmpty
+                        ? 'Interest sent · Awaiting response'
+                        : context.uiCopyWith('Interest sent · Awaiting {name}',
+                            {'name': normalizedName}),
+                    Icons.check_rounded,
+                  ),
+                ProfileInteractionState.pendingReceived => (
+                    'Review interest',
+                    Icons.favorite_outline_rounded,
+                  ),
+                ProfileInteractionState.matched => (
+                    'Open conversation',
+                    Icons.chat_bubble_outline_rounded,
+                  ),
+                ProfileInteractionState.none => (
+                    isRematchCandidate
+                        ? 'Send interest again'
+                        : context.uiCopyWith(
+                            'Send interest to {name}', {'name': firstName}),
+                    Icons.favorite_outline_rounded,
+                  ),
+              };
+    final canTap = !busy &&
+        !isCooldown &&
         (interaction == ProfileInteractionState.none ||
             interaction == ProfileInteractionState.pendingReceived ||
             isMatched);
+    final foreground = isActive
+        ? AppColors.champagneGold
+        : AppColors.readableOn(AppColors.champagneGold);
     return Container(
       padding: EdgeInsets.fromLTRB(
-        AppDimensions.space24,
-        AppDimensions.space24,
-        AppDimensions.space24,
-        AppDimensions.space12 + MediaQuery.of(context).padding.bottom,
-      ),
-      // A short fade above the buttons, then solid: content scrolling
-      // underneath must not show through around them.
+          16, 10, 16, 10 + MediaQuery.paddingOf(context).bottom),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.obsidianNight.withValues(alpha: 0),
-            AppColors.obsidianNight,
-            AppColors.obsidianNight,
-          ],
-          stops: const [0, 0.28, 1],
-        ),
+        color: AppColors.navBarSurface,
+        border: Border(top: BorderSide(color: AppColors.navBarBorder)),
       ),
       child: Row(
         children: [
-          // Bookmark button — left
           Semantics(
-            button: true,
-            label: context.uiCopy(isBookmarked ? 'Saved' : 'Save'),
-            child: GestureDetector(
+            toggled: isBookmarked,
+            child: SilarahPressable(
               onTap: onBookmark,
+              haptic: false,
+              semanticLabel:
+                  isBookmarked ? 'Remove saved profile' : 'Save profile',
+              pressedScale: .93,
               child: AnimatedContainer(
-                duration: AppDimensions.durationTransition,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
                 width: AppDimensions.buttonHeight,
                 height: AppDimensions.buttonHeight,
                 decoration: BoxDecoration(
                   color: isBookmarked
-                      ? AppColors.onMedia
-                      : AppColors.overlayBlack87,
+                      ? AppColors.champagneGold.withValues(alpha: .10)
+                      : AppColors.surfaceElevated,
+                  border: Border.all(
+                      color: isBookmarked
+                          ? AppColors.champagneGold
+                          : AppColors.cardBorder),
                   borderRadius:
                       BorderRadius.circular(AppDimensions.radiusButton),
-                  border: Border.all(
-                    color: isBookmarked
-                        ? AppColors.overlayBlack45
-                        : AppColors.onMedia.withValues(alpha: 0.72),
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.overlayBlack55,
-                      blurRadius: 14,
-                      offset: Offset(0, 7),
-                    ),
-                  ],
                 ),
-                child: Icon(
-                  isBookmarked
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_outline_rounded,
-                  color: isBookmarked
-                      ? AppColors.overlayBlack87
-                      : AppColors.onMedia,
-                  size: AppDimensions.iconSizeLarge,
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: Icon(
+                      isBookmarked
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_outline_rounded,
+                      key: ValueKey(isBookmarked),
+                      color: isBookmarked
+                          ? AppColors.champagneGold
+                          : AppColors.pearlWhite,
+                      size: AppDimensions.iconSizeLarge),
                 ),
               ),
             ),
@@ -2836,8 +2886,9 @@ class _CtaBar extends StatelessWidget {
           // Send Interest — fills remaining space
           Expanded(
             child: SilarahPressable(
+              key: const ValueKey('profile-primary-action'),
               semanticLabel: label,
-              enabled: canTap,
+              pressedScale: .97,
               onTap: isMatched
                   ? () => onOpenConversation?.call()
                   : interaction == ProfileInteractionState.pendingReceived
@@ -2846,8 +2897,12 @@ class _CtaBar extends StatelessWidget {
                           ? () => onSendInterest?.call()
                           : null,
               child: AnimatedContainer(
-                duration: AppDimensions.durationTransition,
-                height: AppDimensions.buttonHeight,
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                constraints:
+                    const BoxConstraints(minHeight: AppDimensions.buttonHeight),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 decoration: BoxDecoration(
                   color: isActive
                       ? AppColors.champagneGold.withValues(alpha: 0.15)
@@ -2858,29 +2913,28 @@ class _CtaBar extends StatelessWidget {
                       ? Border.all(color: AppColors.champagneGold)
                       : null,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      icon,
-                      size: 19,
-                      color: isActive
-                          ? AppColors.champagneGold
-                          : AppColors.obsidianNight,
+                child: Semantics(
+                  liveRegion: busy ||
+                      interaction == ProfileInteractionState.pendingSent,
+                  child: AnimatedSwitcher(
+                    duration: duration,
+                    child: Row(
+                      key: ValueKey((interaction, busy, isCooldown)),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (busy)
+                          SilarahActivityIndicator(size: 18, color: foreground)
+                        else
+                          Icon(icon, size: 19, color: foreground),
+                        const SizedBox(width: 8),
+                        Flexible(
+                            child: UiText(label,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.button
+                                    .copyWith(color: foreground, height: 1.3))),
+                      ],
                     ),
-                    const SizedBox(width: AppDimensions.space8),
-                    Flexible(
-                      child: UiText(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: isActive
-                            ? AppTypography.button
-                                .copyWith(color: AppColors.champagneGold)
-                            : AppTypography.button,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

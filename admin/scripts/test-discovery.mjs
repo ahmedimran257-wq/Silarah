@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { discoveryStatus, reminderHealth } from "../src/lib/discovery.ts";
+import { directoryStatus, discoveryStatus, reminderHealth } from "../src/lib/discovery.ts";
 
 const profile = (eligible, ...reasons) => discoveryStatus({ eligible, exclusion_reasons: reasons });
 assert.equal(profile(true).label, "Eligible");
@@ -32,3 +32,14 @@ assert.match(check(reminder, oldPause).detail, /automatic pause/);
 assert.equal(check(reminder, { ...oldPause, active: false }).warning, false);
 assert.equal(check(reminder).label, "Scheduled");
 console.log("PASS: unavailable, missing, disabled or failed reminders and the retired pause job.");
+
+assert.equal(profile(false, "account_deleted", "profile_paused").label, "Deletion requested");
+assert.equal(profile(false, "onboarding_incomplete", "profile_paused").label, "Incomplete signup");
+assert.doesNotMatch(profile(false, "onboarding_incomplete", "profile_paused").message, /paused/i);
+assert.equal(profile(false, "profile_suspended", "onboarding_incomplete").status, "hidden");
+assert.equal(profile(false, "approved_primary_photo_missing").label, "Main photo required");
+assert.equal(directoryStatus("signup_started").label, "Signup started");
+assert.equal(directoryStatus("pending_deletion").label, "Deletion requested");
+assert.equal(directoryStatus("paused").status, "paused");
+assert.equal(directoryStatus("incomplete").label, "Incomplete signup");
+console.log("PASS: pre-profile signups, incomplete accounts, missing photos, suspensions, pauses and deletions.");

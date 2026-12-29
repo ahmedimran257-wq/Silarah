@@ -94,6 +94,7 @@ class ProfileQualityCard extends StatefulWidget {
     required this.subtitle,
     this.nameBadge,
     this.identityStatus,
+    this.actions,
     this.membership,
     this.tips,
   });
@@ -119,6 +120,7 @@ class ProfileQualityCard extends StatefulWidget {
 
   /// Photo verification seal or link; null while the status loads.
   final Widget? identityStatus;
+  final Widget? actions;
 
   /// Paid Premium status, directly under the member's identity.
   final Widget? membership;
@@ -218,14 +220,18 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
 
     return Container(
       decoration: BoxDecoration(
-          color: AppColors.surfaceGlass,
+          color: AppColors.surfaceElevated,
           border: Border.all(color: AppColors.cardBorder),
-          borderRadius: BorderRadius.circular(16)),
+          borderRadius: BorderRadius.circular(18)),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(context, l10n),
+          if (widget.actions != null) ...[
+            const SizedBox(height: 12),
+            widget.actions!,
+          ],
           if (widget.membership != null) _reveal(0.15, widget.membership!),
           if (!widget.stepsKnown && widget.loadingSteps)
             const ExcludeSemantics(
@@ -263,6 +269,8 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
           ],
           if (widget.stepsKnown && tips != null) ...[
             ExpansionTile(
+              expansionAnimationStyle:
+                  _reduceMotion ? AnimationStyle.noAnimation : null,
               dense: true,
               minTileHeight: 48,
               tilePadding: EdgeInsets.zero,
@@ -339,29 +347,23 @@ class _ProfileQualityCardState extends State<ProfileQualityCard>
                   style: AppTypography.captionMedium
                       .copyWith(color: AppColors.champagneGold)),
               const SizedBox(height: AppDimensions.space6),
-              Row(children: [
-                Flexible(
-                  child: UiText.verbatim(
-                    widget.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.userName.copyWith(fontSize: 21),
-                  ),
-                ),
-                if (widget.nameBadge != null) ...[
-                  const SizedBox(width: AppDimensions.space8),
-                  widget.nameBadge!,
-                ],
-              ]),
-              const SizedBox(height: AppDimensions.space2),
-              UiText.verbatim(
-                widget.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.caption,
-              ),
+              Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    UiText.verbatim(widget.name,
+                        style: AppTypography.bodyMedium.copyWith(
+                            fontWeight: FontWeight.w700,
+                            height: 1.22,
+                            fontSize: 21)),
+                    if (widget.nameBadge != null) widget.nameBadge!,
+                  ]),
+              const SizedBox(height: 3),
+              UiText.verbatim(widget.subtitle,
+                  style: AppTypography.caption.copyWith(fontSize: 14)),
               if (widget.identityStatus != null) ...[
-                const SizedBox(height: AppDimensions.space8),
+                const SizedBox(height: 4),
                 widget.identityStatus!,
               ],
             ],

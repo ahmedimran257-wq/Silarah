@@ -1,14 +1,4 @@
-//
-//   • Horizontal paged carousel — one card at a time
-//   • viewportFraction 0.88 → adjacent cards peek at 0.95 scale
-//   • Cursor-based pagination via DiscoveryFeedCubit
-//   • Skeleton loaders on initial load AND page-load-more
-//   • Filter bar (horizontal scrollable chips)
-//   • Every 10th card: "Someone you might connect with" label
-//   • Recent exposure, revisits and hidden cards are private to the viewer.
-//   • Dot indicator (max 7, sliding window)
-//   • Interest ceremony → cubit + overlay
-//   • Bookmark toggle with persistence via BookmarkService
+// A vertical, lazy list. Exposure and actions belong to profile IDs, never row indices.
 import 'package:silarah/l10n/ui_copy.dart';
 import 'dart:async';
 
@@ -62,13 +52,27 @@ class DiscoveryFeedScreen extends StatefulWidget {
 
 class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
     with AutomaticKeepAliveClientMixin {
-  late final PageController _pageCtrl;
-  int _currentPage = 0;
+  final _scroll = ScrollController(keepScrollOffset: false);
+  bool _choosingInterest = false;
   bool _changingCard = false;
   _ProfileRequest? _openingProfile;
   // Bookmarks now use profile IDs (String) for persistence
   Set<String> _bookmarked = {};
+  int _bookmarkRevision = 0;
   final Set<String> _bookmarkWritesInFlight = <String>{};
+  final Map<String, Future<bool>> _seen = {};
+  Future<bool> _recordSeen(String id) {
+    // A recycled sliver must not write a second impression for the same listing.
+    final feed = context.read<DiscoveryFeedCubit>();
+    return _seen.putIfAbsent(id, () {
+      final request = feed.trackCard(id);
+      request.then((ok) {
+        if (!ok && identical(_seen[id], request)) _seen.remove(id);
+      });
+      return request;
+    });
+  }
+
   final Set<String> _interestWritesInFlight = <String>{};
   Timer? _rematchCountdownTimer;
   DateTime? _nextRematchCountdownTick;
@@ -91,7 +95,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   @override
   void initState() {
     super.initState();
-    _pageCtrl = PageController(viewportFraction: 0.88, keepPage: false);
+    _scroll.addListener(_requestNextPage);
     // The shell may have prefetched page one before this tab mounted.
     final initial = context.read<DiscoveryFeedCubit>().state;
     _lastObservedFilter = initial.activeFilter;
@@ -111,7 +115,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   @override
   void dispose() {
     _rematchCountdownTimer?.cancel();
-    _pageCtrl.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -148,44 +152,80 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   }
 
   Future<void> _loadBookmarks() async {
+    final revision = ++_bookmarkRevision;
     try {
       final ids = await BookmarkService.load();
-      if (mounted) setState(() => _bookmarked = ids);
+      if (mounted && revision == _bookmarkRevision) {
+        setState(() => _bookmarked = ids);
+      }
     } catch (_) {
-      if (mounted) setState(() => _bookmarked = {});
+      // Keep the last confirmed state after a transient read failure.
     }
   }
 
-  void _onPageChanged(int page) {
-    if (!mounted) return;
-    if (page != _currentPage) _openingProfile = null;
-    setState(() => _currentPage = page);
-    // Trigger pagination when 2 cards from the end
-    final feedState = context.read<DiscoveryFeedCubit>().state;
-    final hidden = context.read<BlockReportCubit>().state.hiddenProfileIds;
-    final profiles = feedState.profiles
-        .where((entry) => !hidden.contains(entry.profile.id))
-        .toList(growable: false);
+  void _requestNextPage() {
+    if (!mounted ||
+        _scroll.positions.length != 1 ||
+        !_scroll.position.hasContentDimensions ||
+        _scroll.position.extentAfter > 400) {
+      return;
+    }
+    final feed = context.read<DiscoveryFeedCubit>();
+    if (feed.state.status == FeedStatus.loaded &&
+        feed.state.hasMore &&
+        feed.state.failureKind == null) {
+      unawaited(feed.loadMore());
+    }
+  }
 
-    final total = profiles.length;
-    if (page >= total - 2 && feedState.status == FeedStatus.loaded) {
-      context.read<DiscoveryFeedCubit>().loadMore();
+  void _returnToTop({bool animate = false}) {
+    if (_scroll.positions.length != 1 ||
+        !_scroll.position.hasContentDimensions) {
+      return;
+    }
+    if (!animate || MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+    } else {
+      unawaited(_scroll.animateTo(0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic));
     }
   }
 
   Future<void> _handleSendInterest(int index, FeedProfile fp) async {
     final profileId = fp.profile.id;
-    if (_interestWritesInFlight.contains(profileId)) return;
-    if (!await context.read<InterestsCubit>().canStartInterest() || !mounted) {
+    if (_choosingInterest || _interestWritesInFlight.contains(profileId)) {
       return;
     }
-    // G2: Show note sheet before sending (consistent with profile detail)
-    final note = await showInterestNoteSheet(
-      context,
-      firstName: fp.profile.firstName,
-    );
-    if (note == null || !mounted) return; // cancelled
-
+    _choosingInterest = true;
+    String? note;
+    try {
+      if (!await context.read<InterestsCubit>().canStartInterest() ||
+          !mounted ||
+          ModalRoute.isCurrentOf(context) != true ||
+          !TickerMode.valuesOf(context).enabled) {
+        return;
+      }
+      note =
+          await showInterestNoteSheet(context, firstName: fp.profile.firstName);
+    } finally {
+      _choosingInterest = false;
+    }
+    if (note == null ||
+        !mounted ||
+        context.read<AccountStandingCubit>().state.blocksDiscovery ||
+        context
+            .read<BlockReportCubit>()
+            .state
+            .hiddenProfileIds
+            .contains(profileId) ||
+        !context
+            .read<DiscoveryFeedCubit>()
+            .state
+            .profiles
+            .any((candidate) => candidate.profile.id == profileId)) {
+      return;
+    }
     setState(() => _interestWritesInFlight.add(profileId));
     bool sent;
     try {
@@ -209,41 +249,34 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
   Future<void> _handleBookmark(int index, FeedProfile fp) async {
     final id = fp.profile.id;
     if (_bookmarkWritesInFlight.contains(id)) return;
-    // Keep the server-side record used to authorize a saved profile.
-    if (!_bookmarked.contains(id)) {
-      _bookmarkWritesInFlight.add(id);
-      final result = await _recordVisibleProfileView(id);
-      _bookmarkWritesInFlight.remove(id);
-      if (!mounted) return;
-
-      if (result == ProfileViewResult.unavailable) {
-        _showProfileUnavailable();
-        return;
-      }
-    }
-    _bookmarkWritesInFlight.add(id);
-    HapticFeedback.selectionClick();
-    final previous = Set<String>.from(_bookmarked);
-    setState(() {
-      if (_bookmarked.contains(id)) {
-        _bookmarked.remove(id);
-      } else {
-        _bookmarked.add(id);
-      }
-    });
-
-    final targetSaved = _bookmarked.contains(id);
+    final targetSaved = !_bookmarked.contains(id);
+    setState(() => _bookmarkWritesInFlight.add(id));
     try {
+      if (targetSaved) {
+        final result = await _recordVisibleProfileView(id);
+        if (!mounted) return;
+        if (result == ProfileViewResult.unavailable ||
+            context
+                .read<BlockReportCubit>()
+                .state
+                .hiddenProfileIds
+                .contains(id) ||
+            context.read<AccountStandingCubit>().state.blocksDiscovery) {
+          _showProfileUnavailable();
+          return;
+        }
+      }
       final saved = await BookmarkService.setSaved(id, targetSaved);
-      if (mounted) setState(() => _bookmarked = saved);
+      if (!mounted) return;
+      ++_bookmarkRevision;
+      setState(() => _bookmarked = saved);
+      HapticFeedback.selectionClick();
     } catch (_) {
-      if (mounted) setState(() => _bookmarked = previous);
-      _bookmarkWritesInFlight.remove(id);
+      if (mounted) _showProfileUnavailable();
       return;
+    } finally {
+      if (mounted) setState(() => _bookmarkWritesInFlight.remove(id));
     }
-
-    _bookmarkWritesInFlight.remove(id);
-
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
@@ -293,7 +326,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
     // Claim the tap before the network check. A newer selection owns its own
     // request, even if the viewer swipes away and back to the same member.
     final request = _ProfileRequest(id);
-    _openingProfile = request;
+    setState(() => _openingProfile = request);
     final feed = context.read<DiscoveryFeedCubit>();
     try {
       final result = await _recordVisibleProfileView(id);
@@ -320,6 +353,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
         return;
       }
 
+      setState(() => _openingProfile = null);
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => ProfileDetailScreen(
@@ -329,9 +363,14 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
         ),
       );
     } finally {
-      if (identical(_openingProfile, request)) _openingProfile = null;
+      if (mounted && identical(_openingProfile, request)) {
+        setState(() => _openingProfile = null);
+      }
     }
-    if (mounted) await feed.recoverPublicPhotos(openedId: id);
+    if (mounted && !feed.isClosed) {
+      unawaited(_loadBookmarks());
+      await feed.recoverPublicPhotos(openedId: id);
+    }
   }
 
   Future<ProfileViewResult> _recordVisibleProfileView(String profileUserId) =>
@@ -339,7 +378,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
 
   void _switch(DiscoveryLane lane) {
     _openingProfile = null;
-    _currentPage = 0;
+    _returnToTop();
     unawaited(context.read<DiscoveryFeedCubit>().switchLane(lane));
   }
 
@@ -418,7 +457,7 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
               current.kind != AccountStandingKind.unavailable &&
               previous.blocksDiscovery != current.blocksDiscovery,
           listener: (context, standing) {
-            _currentPage = 0;
+            _returnToTop();
             final feed = context.read<DiscoveryFeedCubit>();
             if (standing.blocksDiscovery) {
               feed.discardViewerCards();
@@ -448,17 +487,20 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
                   state.profiles.isNotEmpty &&
                   _firstVisibleId != state.profiles.first.profile.id)) {
             _lastObservedFilter = state.activeFilter;
-            _currentPage = 0;
+            _returnToTop();
+          }
+          if (state.status == FeedStatus.loading ||
+              state.lane != DiscoveryLane.fresh) {
+            _seen.clear();
+          } else if (_seen.isNotEmpty) {
+            final ids = state.profiles.map((row) => row.profile.id).toSet();
+            _seen.removeWhere((id, _) => !ids.contains(id));
           }
           _firstVisibleId = state.profiles.firstOrNull?.profile.id;
           _scheduleRematchCountdown(state.profiles);
-          if (_currentPage >= state.profiles.length &&
-              state.profiles.isNotEmpty) {
-            _currentPage = state.profiles.length - 1;
-          }
-          if (_pageCtrl.positions.length == 1 &&
-              _currentPage < state.profiles.length) {
-            _pageCtrl.jumpToPage(_currentPage);
+          if (state.status == FeedStatus.loaded && state.hasMore) {
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _requestNextPage());
           }
         },
         builder: (context, feedState) {
@@ -477,288 +519,239 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
               .where((p) => !hiddenProfileIds.contains(p.profile.id))
               .toList();
           final lane = feedState.lane;
-          final cardId = _currentPage < visible.length
-              ? visible[_currentPage].profile.id
-              : null;
-          return RefreshIndicator(
-            color: AppColors.champagneGold,
-            backgroundColor: AppColors.obsidianNight,
-            onRefresh: () async {
-              await context.read<DiscoveryFeedCubit>().loadInitial(force: true);
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDimensions.space24,
-                      AppDimensions.space16,
-                      AppDimensions.space24,
-                      AppDimensions.space12,
-                    ),
-                    child: Row(
-                      children: [
-                        if (lane == DiscoveryLane.fresh)
-                          Expanded(
-                              child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Row(children: [
-                                        UiText('سيلارا',
+          return NotificationListener<ScrollStartNotification>(
+              onNotification: (n) {
+                if (n.depth == 0 &&
+                    n.metrics.axis == Axis.vertical &&
+                    _openingProfile != null) {
+                  setState(() => _openingProfile = null);
+                }
+                return false;
+              },
+              child: RefreshIndicator(
+                  color: AppColors.champagneGold,
+                  backgroundColor: AppColors.obsidianNight,
+                  onRefresh: () async {
+                    await context
+                        .read<DiscoveryFeedCubit>()
+                        .loadInitial(force: true);
+                  },
+                  child: CustomScrollView(
+                    key: const Key('discovery-list'),
+                    controller: _scroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppDimensions.space24,
+                            AppDimensions.space16,
+                            AppDimensions.space24,
+                            AppDimensions.space12,
+                          ),
+                          child: Row(
+                            children: [
+                              if (lane == DiscoveryLane.fresh)
+                                Expanded(
+                                    child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: UiText.verbatim(
+                                            Localizations.localeOf(context)
+                                                        .languageCode ==
+                                                    'ar'
+                                                ? 'سيلارا'
+                                                : 'Silarah',
                                             textScaler: TextScaler.noScaling,
-                                            style: AppTypography.wordmark
-                                                .copyWith(fontSize: 26)),
-                                        const SizedBox(
-                                            width: AppDimensions.space8),
-                                        UiText('SILARAH',
-                                            textScaler: TextScaler.noScaling,
-                                            style: AppTypography.wordmark),
-                                      ]))))
-                        else ...[
-                          BackButton(
-                              onPressed: () => _switch(DiscoveryLane.fresh)),
-                          Expanded(
-                              child: UiText.verbatim(
-                                  (lane == DiscoveryLane.revisit
-                                      ? BrowseText.revisit
-                                      : BrowseText.hidden)(context),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.body)),
-                        ],
-                        if (!restricted) ...[
-                          const ViewedProfilesButton(highlighted: false),
-                          _NotificationButton(),
-                          DiscoveryOptions(
-                              lane: lane,
-                              onSwitch: _switch,
-                              onHide: cardId == null ||
-                                      feedState.status != FeedStatus.loaded
-                                  ? null
-                                  : () => _toggleHidden(cardId, lane)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Filter bar
-                SliverToBoxAdapter(child: DiscoveryFilterBar(onSaved: () async {
-                  await Navigator.of(context).push<void>(MaterialPageRoute(
-                      builder: (_) => const ShortlistScreen.saved()));
-                  if (mounted) await _loadBookmarks();
-                })),
-                const SliverToBoxAdapter(
-                    child: SizedBox(height: AppDimensions.space16)),
-
-                // Card carousel
-                SliverFillRemaining(
-                  hasScrollBody: true,
-                  child: restricted
-                      ? const SilarahEmptyState(
-                          key: ValueKey('discovery-restricted'),
-                          visual: SilarahEmptyVisual.neutral,
-                          title: 'Discovery unavailable',
-                          subtitle:
-                              'Profiles are hidden while your account is restricted. Support can review this decision.',
-                        )
-                      : _buildCarousel(
-                          feedState,
-                          interests,
-                          canMessage,
-                          hiddenProfileIds,
+                                            style: AppTypography.bodyMedium
+                                                .copyWith(
+                                                    fontSize: 29,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: -.8))))
+                              else ...[
+                                BackButton(
+                                    onPressed: () =>
+                                        _switch(DiscoveryLane.fresh)),
+                                Expanded(
+                                    child: UiText.verbatim(
+                                        (lane == DiscoveryLane.revisit
+                                            ? BrowseText.revisit
+                                            : BrowseText.hidden)(context),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.body)),
+                              ],
+                              if (!restricted) ...[
+                                const ViewedProfilesButton(highlighted: false),
+                                const SizedBox(width: 6),
+                                _NotificationButton(),
+                                DiscoveryOptions(lane: lane, onSwitch: _switch),
+                              ],
+                            ],
+                          ),
                         ),
-                ),
-              ],
-            ),
-          );
+                      ),
+
+                      // Filter bar
+                      SliverToBoxAdapter(
+                          child: DiscoveryFilterBar(onSaved: () async {
+                        await Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                                builder: (_) => const ShortlistScreen.saved()));
+                        if (mounted) await _loadBookmarks();
+                      })),
+                      const SliverToBoxAdapter(
+                          child: SizedBox(height: AppDimensions.space16)),
+
+                      if (restricted)
+                        const SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: SilarahEmptyState(
+                              key: ValueKey('discovery-restricted'),
+                              visual: SilarahEmptyVisual.neutral,
+                              title: 'Discovery unavailable',
+                              subtitle:
+                                  'Profiles are hidden while your account is restricted. Support can review this decision.',
+                            ))
+                      else
+                        ..._feedSlivers(
+                            feedState, interests, canMessage, visible),
+                    ],
+                  )));
         },
       ),
     );
   }
 
-  Widget _buildCarousel(
-    DiscoveryFeedState feedState,
-    InterestsState interests,
-    bool canMessage,
-    Set<String> hiddenProfileIds,
-  ) {
-    // Full-screen skeleton on initial load
+  List<Widget> _feedSlivers(DiscoveryFeedState feedState,
+      InterestsState interests, bool canMessage, List<FeedProfile> profiles) {
+    final cubit = context.read<DiscoveryFeedCubit>();
+    final lane = feedState.lane;
+    final loadingMore = feedState.status == FeedStatus.loadingMore;
     if (feedState.status == FeedStatus.initial ||
         feedState.status == FeedStatus.loading) {
-      return _InitialShimmer();
+      return [SliverToBoxAdapter(child: _InitialShimmer())];
     }
-
-    final cubit = context.read<DiscoveryFeedCubit>();
-    Widget finish() => DiscoveryFinish(
-        lane: feedState.lane,
-        onSwitch: _switch,
-        onAdjust: () =>
-            showDiscoveryFilterSheet(context, initial: feedState.activeFilter));
-    if (feedState.status == FeedStatus.empty) {
-      if (feedState.lane != DiscoveryLane.fresh) {
-        return finish();
-      }
-      return _EmptyFeed(filter: feedState.activeFilter);
-    }
-
     if (feedState.status == FeedStatus.error) {
-      return _DiscoveryError(
-        kind: feedState.failureKind ?? DiscoveryFailureKind.unavailable,
-        message: feedState.errorMessage ??
-            'Profiles are temporarily unavailable. Please try again.',
-        onRetry: () =>
-            context.read<DiscoveryFeedCubit>().loadInitial(force: true),
-      );
+      return [
+        SliverFillRemaining(
+            child: _DiscoveryError(
+                kind: feedState.failureKind ?? DiscoveryFailureKind.unavailable,
+                message: feedState.errorMessage ??
+                    'Profiles are temporarily unavailable. Please try again.',
+                onRetry: () => cubit.loadInitial(force: true)))
+      ];
     }
-
-    final profiles = feedState.profiles
-        .where((entry) => !hiddenProfileIds.contains(entry.profile.id))
-        .toList(growable: false);
     if (profiles.isEmpty) {
-      return _EmptyFeed(filter: feedState.activeFilter);
+      return [
+        SliverFillRemaining(
+            child: lane == DiscoveryLane.fresh
+                ? _EmptyFeed(filter: feedState.activeFilter)
+                : DiscoveryFinish(
+                    lane: lane,
+                    onSwitch: _switch,
+                    onAdjust: () => showDiscoveryFilterSheet(context,
+                        initial: feedState.activeFilter)))
+      ];
     }
-    final isLoadingMore = feedState.status == FeedStatus.loadingMore;
-
-    final done = !feedState.hasMore && feedState.lane == DiscoveryLane.fresh;
-    final itemCount = profiles.length + (isLoadingMore ? 1 : 0);
-
-    final carousel = PageView.builder(
-      controller: _pageCtrl,
-      itemCount: itemCount,
-      onPageChanged: _onPageChanged,
-      itemBuilder: (context, index) {
-        // Skeleton card at the end while loading more
-        if (index >= profiles.length) {
-          return _scaledCard(
-            index,
-            _cardPadding(child: const SilarahProfileCardShimmer()),
-          );
-        }
-
-        final fp = profiles[index];
-        final p = fp.profile;
-        final action = _profileAction(index, fp, interests, canMessage);
-
-        final card = _scaledCard(
-          index,
-          _cardPadding(
-            child: Column(
-              children: [
-                // The PageView clips outside its viewport. Let the localized
-                // suggestion take its own height, clear of the photo badges.
-                if (fp.isWildCard)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDimensions.space12,
-                      0,
-                      AppDimensions.space12,
-                      AppDimensions.space6,
-                    ),
-                    child: _WildCardLabel(),
-                  ),
-                // Only the photo participates in the shared-element flight.
-                // Transforming the entire text-rich card on reverse navigation
-                // can leave baseline/ghost artifacts on some Android GPUs.
-                Flexible(
-                  child: SilarahProfileCard(
-                    displayName: p.displayName,
-                    age: p.age,
-                    cityName: p.cityName,
-                    sect: p.sect,
-                    deenLevel: p.deenLevel,
-                    profession: p.occupation,
-                    photoUrl: p.photoUrl,
-                    blurhash: p.blurhash,
-                    photoCount: p.photoCount,
-                    isPhotoPrivate: p.isPhotoPrivate,
-                    isVerified: p.isVerified,
-                    isGuardianManaged: p.isGuardianProfile,
-                    lastActiveLabel: cubit.isEarlier(p.id)
-                        ? BrowseText.earlier(context)
-                        : cubit.isUpdated(p.id)
-                            ? BrowseText.updated(context)
-                            : _localizedLastActive(context, fp.lastActiveAt),
-                    isFocused: true, // Scale handled externally now
-                    cardScale: 1,
-                    isBookmarked: _bookmarked.contains(p.id),
-                    interestActionLabel: action.label,
-                    isInterestActionEnabled: action.onTap != null,
-                    // A past match is history only while there is no
-                    // current one; "Previously matched" beside Open Chat is
-                    // contradictory.
-                    previousMatchLabel: p.previousMatchAt == null ||
-                            interests.interactionWith(p.id) ==
-                                ProfileInteractionState.matched ||
-                            p.relationshipState == 'matched'
-                        ? null
-                        : AppLocalizations.of(context).discovery_previous_match(
-                            MaterialLocalizations.of(context).formatMediumDate(
-                              p.previousMatchAt!.toLocal(),
-                            ),
-                          ),
-                    photoHeroTag: 'profile_photo_${p.id}',
-                    onTap: () => _openProfile(fp),
-                    onSendInterest: action.onTap,
-                    onBookmark: () => _handleBookmark(index, fp),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-        // Keep the last card visible. A restart is explicit, never a loop.
-        if (!done || index != profiles.length - 1 || profiles.length == 1) {
-          return card;
-        }
-        return Column(children: [
-          Expanded(child: card),
-          TextButton.icon(
-              onPressed: () {
-                if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
-              },
-              icon: const Icon(Icons.replay_rounded, size: 18),
-              label: UiText.verbatim(BrowseText.restart(context)))
-        ]);
-      },
-    );
-    return Stack(
-      children: [
-        DiscoveryExposure(
-            profileId: feedState.lane == DiscoveryLane.fresh &&
-                    (feedState.status == FeedStatus.loaded || isLoadingMore) &&
-                    _currentPage < profiles.length
-                ? profiles[_currentPage].profile.id
-                : null,
-            onSeen: (id) => cubit.trackCard(id),
-            child: carousel),
-        if (feedState.status == FeedStatus.refreshing)
-          Positioned(
-            top: 0,
-            left: AppDimensions.space40,
-            right: AppDimensions.space40,
+    final indices = {
+      for (var i = 0; i < profiles.length; i++) profiles[i].profile.id: i
+    };
+    return [
+      if (feedState.status == FeedStatus.refreshing)
+        SliverToBoxAdapter(
             child: SilarahLinearProgress(
-              height: 1.5,
-              color: AppColors.champagneGold,
-              trackColor: AppColors.transparent,
-            ),
-          ),
-        if (feedState.failureKind != null)
-          Positioned(
-            top: AppDimensions.space8,
-            left: AppDimensions.space24,
-            right: AppDimensions.space24,
+                height: 1.5,
+                color: AppColors.champagneGold,
+                trackColor: AppColors.transparent)),
+      if (feedState.failureKind != null)
+        SliverToBoxAdapter(
             child: _DiscoveryConnectionNotice(
-              kind: feedState.failureKind!,
-              message: feedState.errorMessage ?? '',
-              onRetry: () =>
-                  context.read<DiscoveryFeedCubit>().loadInitial(force: true),
-            ),
-          ),
-      ],
-    );
+                kind: feedState.failureKind!,
+                message: feedState.errorMessage ?? '',
+                onRetry: () => cubit.loadInitial(force: true))),
+      SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          sliver: SliverList.builder(
+              itemCount: profiles.length,
+              findChildIndexCallback: (key) =>
+                  key is ValueKey<String> ? indices[key.value] : null,
+              itemBuilder: (context, index) {
+                final fp = profiles[index];
+                final p = fp.profile;
+                final action = _profileAction(index, fp, interests, canMessage);
+                return DiscoveryExposure(
+                    key: ValueKey<String>(p.id),
+                    profileId: lane == DiscoveryLane.fresh &&
+                            (feedState.status == FeedStatus.loaded ||
+                                loadingMore)
+                        ? p.id
+                        : null,
+                    onSeen: _recordSeen,
+                    child: Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          if (fp.isWildCard)
+                            Padding(
+                                padding: const EdgeInsets.only(bottom: 7),
+                                child: _WildCardLabel()),
+                          SilarahProfileCard(
+                            displayName: p.displayName,
+                            age: p.age,
+                            cityName: p.cityName,
+                            sect: p.sect,
+                            deenLevel: p.deenLevel,
+                            profession: p.occupation,
+                            photoUrl: p.photoUrl,
+                            blurhash: p.blurhash,
+                            photoCount: p.photoCount,
+                            isPhotoPrivate: p.isPhotoPrivate,
+                            isVerified: p.isVerified,
+                            isGuardianManaged: p.isGuardianProfile,
+                            lastActiveLabel: cubit.isEarlier(p.id)
+                                ? BrowseText.earlier(context)
+                                : cubit.isUpdated(p.id)
+                                    ? BrowseText.updated(context)
+                                    : _localizedLastActive(
+                                        context, fp.lastActiveAt),
+                            isBookmarked: _bookmarked.contains(p.id),
+                            opening: _openingProfile?.id == p.id,
+                            saving: _bookmarkWritesInFlight.contains(p.id),
+                            interestActionLabel: action.label,
+                            isInterestActionEnabled: action.onTap != null,
+                            previousMatchLabel: p.previousMatchAt == null ||
+                                    interests.interactionWith(p.id) ==
+                                        ProfileInteractionState.matched ||
+                                    p.relationshipState == 'matched'
+                                ? null
+                                : AppLocalizations.of(context)
+                                    .discovery_previous_match(
+                                        MaterialLocalizations.of(context)
+                                            .formatMediumDate(
+                                                p.previousMatchAt!.toLocal())),
+                            photoHeroTag: 'profile_photo_${p.id}',
+                            onTap: () => _openProfile(fp),
+                            onSendInterest: action.onTap,
+                            onBookmark: () => _handleBookmark(index, fp),
+                            hideLabel: (lane == DiscoveryLane.passed
+                                ? BrowseText.restore
+                                : BrowseText.pass)(context),
+                            onHide: feedState.status != FeedStatus.loaded
+                                ? null
+                                : () => _toggleHidden(p.id, lane),
+                          ),
+                        ])));
+              })),
+      if (loadingMore) SliverToBoxAdapter(child: _InitialShimmer()),
+      if (!feedState.hasMore && profiles.length > 2)
+        SliverToBoxAdapter(
+            child: Center(
+                child: TextButton.icon(
+                    onPressed: () => _returnToTop(animate: true),
+                    icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                    label: UiText.verbatim(BrowseText.restart(context))))),
+    ];
   }
 
   String _localizedLastActive(BuildContext context, DateTime? lastActiveAt) {
@@ -833,31 +826,6 @@ class _DiscoveryFeedScreenState extends State<DiscoveryFeedScreen>
           onTap: () => _handleSendInterest(index, profile),
         );
     }
-  }
-
-  Widget _scaledCard(int index, Widget child) {
-    return AnimatedBuilder(
-      animation: _pageCtrl,
-      child: RepaintBoundary(child: child),
-      builder: (context, child) {
-        final page = _pageCtrl.positions.length == 1
-            ? (_pageCtrl.page ?? _currentPage.toDouble())
-            : _currentPage.toDouble();
-        final offset = (index - page).abs();
-        final scale = (1.0 - (offset * 0.05)).clamp(0.95, 1.0);
-        return Transform.scale(scale: scale, child: child);
-      },
-    );
-  }
-
-  Widget _cardPadding({required Widget child}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space6,
-        vertical: AppDimensions.space4,
-      ),
-      child: child,
-    );
   }
 }
 
@@ -1012,18 +980,19 @@ class _ProfileRequest {
   final String id;
 }
 
-// Initial Shimmer (3-card stack)
 class _InitialShimmer extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppDimensions.space6,
-        vertical: AppDimensions.space4,
-      ),
-      child: SilarahProfileCardShimmer(),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Semantics(
+          label: context.uiCopy('Preparing profile recommendations'),
+          child: SilarahBreathing(
+              builder: (_, pulse) => Container(
+                  height: 212,
+                  decoration: BoxDecoration(
+                      color: Color.lerp(AppColors.surfaceGlass,
+                          AppColors.surfaceGlassHover, pulse),
+                      borderRadius: BorderRadius.circular(18))))));
 }
 
 // Empty Feed State

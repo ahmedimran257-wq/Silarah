@@ -1,3 +1,4 @@
+import { directoryStatus } from "@/lib/discovery";
 import { ArrowLeft, BadgeCheck, Camera, Flag, Gift, Phone, ShieldAlert, UserRoundSearch } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -90,7 +91,9 @@ export default async function MemberReviewPage({
     ? await getReportCallContext(activeReport.id).catch((): ReportCallContext | null => null)
     : null;
   const returnTo = `/users/${review.userId}${reportId ? `?report=${reportId}` : ""}`;
-  const status = review.isBanned ? "banned" : review.isShadowbanned ? "shadowbanned" : review.visibility;
+  const status = review.deletedAt ? "pending_deletion" : review.isBanned ? "banned" : review.isShadowbanned ? "shadowbanned"
+    : ["suspended", "deactivated"].includes(review.visibility) ? review.visibility
+    : !review.onboardingCompleted ? "incomplete" : review.visibility;
   const restricted = review.visibility === "suspended" || review.isShadowbanned || review.isBanned;
   const canBan = can(admin.role, "banAccounts");
   const place = [review.city, review.region, review.countryCode].filter(Boolean).join(", ");
@@ -172,7 +175,7 @@ export default async function MemberReviewPage({
       ) : null}
 
       <div className="row">
-        <StatusPill status={status} />
+        <StatusPill {...directoryStatus(status)} />
         {review.hasVerificationBadge ? <span className="pill ok"><BadgeCheck size={12} /> Photo verified</span> : <span className="pill plain">Not photo verified</span>}
         <StatusPill status={review.subscriptionStatus || "none"} label={!review.subscriptionStatus || review.subscriptionStatus === "none" ? "Free" : undefined} />
         <span className="pill plain">{review.completenessScore ?? 0}% complete</span>
@@ -182,7 +185,7 @@ export default async function MemberReviewPage({
           </Link>
         ) : null}
         {review.approvedAt ? <span className="pill plain">approved {formatDate(review.approvedAt)}</span> : <span className="pill warn">Not approved for Discover</span>}
-        {review.deletedAt ? <span className="pill danger">Account deleted {formatDate(review.deletedAt)}</span> : null}
+        {review.deletedAt ? <span className="pill danger">Deletion requested {formatDate(review.deletedAt)}</span> : null}
         {review.suspendedReason ? <span className="pill danger">Suspended: {review.suspendedReason}</span> : null}
       </div>
 

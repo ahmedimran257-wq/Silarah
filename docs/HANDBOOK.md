@@ -33,7 +33,44 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (24 December 2026)
+## 2. Status (29 December 2026)
+
+**India 1.2.5 (51700).** The owner approved the India release. Check Play
+Console for review status and availability. The compact Discover list counts a
+fresh profile only after a settled two-second exposure. Test private media,
+fast taps, saved profiles, hide and undo, and large text in both directions.
+Bios use upright Inter. Diet, smoking, vaping and hookah are optional in
+Edit Profile. Photo privacy precedes upload. A main photo remains mandatory.
+
+Migrations 384 and 385 are installed on staging and production. Migration
+384 adds the masked, audited directory RPC
+`admin_user_directory_keyset_v2`. Deploy it before the matching admin UI.
+An account without a profile, unfinished signup, pending deletion and a
+paused profile have different states. Calendar-day metrics use India time.
+The active-user metric still covers the last 24 hours.
+
+Migration 385 prevents no-op photo saves and cleanup of inactive
+uploads from invalidating a reviewed badge. A new or removed primary photo,
+a move out of the primary slot, and a safety restriction still pause it.
+Never restore a paused badge from the row ID alone. Require a new review.
+Run `supabase/tests/admin_signup_visibility_test.sql` and
+`supabase/tests/verified_primary_photo_guard_test.sql` on staging. Both
+roll back synthetic data.
+
+My Profile now groups Edit and View with the member's identity. Saved
+profiles precede the upgrade card. Trust checks expand for details. An
+unavailable account status cannot imply that a photo is missing. Sent and
+Received share a pressable profile row. Profile Details reserves space for
+translated actions and confirms an interest inline. The note choices scroll
+above the two send buttons. Only the four approved wire values can be sent.
+
+Run `test/profile_surfaces_test.dart` for small-screen and accessibility
+checks. For a physical staging phone, `tool/build_india_pilot.ps1 -ProfileSurfaceTest`
+builds a self-running test APK with fictional accounts and in-memory interest
+writes. It uses the staging package. Check for 30 unique
+`SILARAH_SURFACES_OK` entries and the final test result. The OnePlus passed
+all three themes in all ten languages on 29 December. Rebuild without the
+switch and reinstall the regular staging APK with `adb install -r` afterward.
 
 **India 1.2.4 (51600).** The owner approved release. Migration 383 is
 installed on staging and production. Both versions of the call history RPC
