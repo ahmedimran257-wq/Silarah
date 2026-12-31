@@ -307,6 +307,42 @@ BEGIN
   PERFORM pg_temp.ok('Activity shown on cards stays rounded to five minutes', rounded);
 END $boundaries$;
 
+-- A boost is a live ranking input. It must never change what a viewer can see.
+DO $boost$
+DECLARE
+  original jsonb;
+  promoted jsonb;
+  target uuid := (SELECT pid FROM members WHERE label = 'private');
+  target_card jsonb;
+  previous_score float8;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.sign_in('viewer');
+  original := pg_temp.page();
+  RESET ROLE;
+  SELECT (c->>'rank_score')::float8 INTO STRICT previous_score
+  FROM jsonb_array_elements(original) c WHERE (c->>'profile_id')::uuid = target;
+  UPDATE public.profiles SET is_boosted = true, boost_expires_at = now() + interval '1 second'
+  WHERE id IN (SELECT pid FROM members WHERE label IN ('private','blocked','incognito'));
+  SET LOCAL ROLE authenticated;
+  promoted := pg_temp.page();
+  RESET ROLE;
+  SELECT c INTO STRICT target_card FROM jsonb_array_elements(promoted) c
+    WHERE (c->>'profile_id')::uuid = target;
+  PERFORM pg_temp.ok('Active boost adds exactly 15 points',
+    abs((target_card->>'rank_score')::float8 - previous_score - 15) < 1e-8);
+  PERFORM pg_temp.ok('Boost leaves private photos and hidden accounts protected',
+    target_card->>'photo_url' IS NULL AND target_card->>'blurhash' IS NULL AND
+    NOT pg_temp.labels(promoted) && ARRAY['blocked','incognito']);
+  UPDATE public.profiles SET boost_expires_at = now() WHERE id = target;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.ok('Boost ends at the exact expiry and restores the original page',
+    pg_temp.page() = original);
+  RESET ROLE;
+  UPDATE public.profiles SET is_boosted = false, boost_expires_at = NULL
+  WHERE id IN (SELECT pid FROM members WHERE label IN ('private','blocked','incognito'));
+END $boost$;
+
 -- Compare each cutoff with a second outside. Joining uses profile creation,
 -- independent of last login and a subsequent edit or approval.
 UPDATE public.profiles p SET

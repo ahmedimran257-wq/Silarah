@@ -33,7 +33,26 @@ sign-in with a verified email or Continue with Google.
 - Public website: `site/` (silarah.com) and `site-app/` (app.silarah.com),
   Cloudflare Pages.
 
-## 2. Status (29 December 2026)
+## 2. Status (31 December 2026)
+
+**Migration 386 is live on staging and production.** The installed SQL,
+function definitions and permissions match. No app, website or Edge
+Function deployment is needed.
+Discovery reads the boost flag and expiry from the profile it already
+joined. Keep the rank projection separate from the cursor comparison so
+the database can reuse the score. System health groups the latest 30,000
+run IDs once for all jobs, then looks up each last run by primary key.
+The staff check, error redaction and failure window are unchanged.
+
+In one staging transaction the old and new responses matched for all four
+synthetic Discovery scenarios and the scheduled jobs list. Median database
+time dropped from 38 to 27 ms for a later page and from 186 to 12 ms for
+the job list. First pages and state filters were about the same. These
+measurements exclude network and rendering time. With 200 synthetic profiles,
+all 44 pages across six browse modes matched the previous version. Rerun
+`python tool/benchmark_staging_discovery.py` and the rollback suites
+`inactivity_discovery_test.sql`, `job_history_test.sql` and
+`staff_alerts_test.sql` under `supabase/tests/` on staging.
 
 **India 1.2.6 (51800) signup hotfix.** In 51700 the app still required four
 lifestyle answers that had moved to Edit Profile. Step 4 now uses one rule
