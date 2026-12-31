@@ -35,9 +35,14 @@ sign-in with a verified email or Continue with Google.
 
 ## 2. Status (31 December 2026)
 
+### Server and admin handoff
+
 **Migration 386 is live on staging and production.** The installed SQL,
 function definitions and permissions match. No app, website or Edge
-Function deployment is needed.
+Function deployment is needed. Commit `babb97d` contains the migration and
+regression tests. Keep both projects' migration histories intact. The notes
+on versions 267–272 and 346–347 below still apply.
+
 Discovery reads the boost flag and expiry from the profile it already
 joined. Keep the rank projection separate from the cursor comparison so
 the database can reuse the score. System health groups the latest 30,000
@@ -53,6 +58,25 @@ all 44 pages across six browse modes matched the previous version. Rerun
 `python tool/benchmark_staging_discovery.py` and the rollback suites
 `inactivity_discovery_test.sql`, `job_history_test.sql` and
 `staff_alerts_test.sql` under `supabase/tests/` on staging.
+
+Verification covered 1,181 checks in 44 staging suites and 1,948 Flutter
+tests, including 72 authenticated location selections. The 200-profile
+transaction rolled back and the separate location account and sessions
+were removed. The production comparison found identical scheduled job
+results and boost calculations. The query plan read the history window
+once. No schedules, purchase rules or profile visibility rules changed.
+
+**Admin dependencies.** The audit on `babb97d` flagged the admin tooling.
+The follow-up updates the lockfile and limits the glob override to OpenNext's
+14.x dependency and the ws override to the affected Miniflare version.
+Keep js-yaml on the patched 4.x line. Revisit the overrides when upgrading
+OpenNext or Wrangler. Run `npm ci`, `npm audit`, the admin tests and
+`npx opennextjs-cloudflare build` from `admin/` before removing them.
+Use `npx wrangler deploy --dry-run` to check packaging without publishing.
+The dependency update is for the next admin build. It does not change
+the deployed Worker.
+
+### Android releases and previous deployments
 
 **India 1.2.6 (51800) signup hotfix.** In 51700 the app still required four
 lifestyle answers that had moved to Edit Profile. Step 4 now uses one rule
